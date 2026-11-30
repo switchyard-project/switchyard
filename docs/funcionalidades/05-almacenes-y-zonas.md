@@ -9,7 +9,7 @@ El [editor visual](07-editor-visual-del-almacen.md) amplía esta entrega: permit
 ## Una demo corta
 
 1. Arranca la API como indica [la guía](../ejecucion.md) y abre `/`.
-2. Crea «Almacén norte», con 10 filas y 12 columnas, y ábrelo.
+2. Crea «Almacén norte», con 10 filas y 12 columnas, y pulsa **Plano** en su tarjeta.
 3. Añade «Estantería A»: tipo estantería, fila 2, columna 3, alto 5 y ancho 2.
 4. Añade «Bahía de salida»: fila 9, columna 8, alto 1 y ancho 3.
 5. En **Robots**, registra `NORTE-01`. En **Tareas**, crea una recogida y un destino.
@@ -54,12 +54,18 @@ Una zona debe caber en el plano y no solaparse con otra. Dos zonas pueden tocars
 | `AddWarehouseColumn` | Añade la columna solo si falta, con valor 1 para los datos anteriores. Los nombres de tabla son constantes internas. |
 | Repositorios de robots y tareas | Guardan y filtran `warehouse_id`; `Claim` restringe la selección al almacén del robot. |
 | `warehouse-api.js` | Peticiones HTTP y comprobación de respuestas. |
-| `warehouse-context.js` | Lee `?warehouse=ID`, consulta el almacén y conserva su contexto en los enlaces. Sin selección vuelve al inicio; ante fallo deshabilita la operación y explica cómo reintentar. |
-| `warehouses-dashboard.js` | Dibuja enlaces a los almacenes y conecta el formulario con el ciclo de consultas compartido. |
+| `warehouse-context.js` | Lee `?warehouse=ID` y prepara los enlaces antes de consultar el almacén. Sin selección vuelve al inicio. Si la API falla, muestra el error y explica cómo reintentar. |
+| `warehouses-dashboard.js` | Dibuja los accesos de cada almacén, recupera el foco del enlace tras actualizar la lista y conecta el formulario con el ciclo de consultas compartido. |
 | `warehouse-dashboard.js` | Dibuja celdas y rectángulos con CSS Grid, añade una descripción textual de cada zona y conecta su formulario. |
 | `collection-panel.js` | Reutiliza consulta cada cinco segundos, envío, errores y conservación del último resultado; ahora admite también selects. |
 
 La selección está en la URL: dos pestañas pueden abrir almacenes distintos sin cambiarse mutuamente. Los textos recibidos se insertan con `textContent`, no como HTML.
+
+## Abrir una sección desde Almacenes
+
+Cada tarjeta ofrece **Plano**, **Robots** y **Tareas**. Los tres enlaces llevan el identificador del almacén de esa tarjeta. Dentro de una sección, la navegación toma el identificador de la URL desde el inicio, así que puedes cambiar de sección aunque siga pendiente la consulta del nombre del almacén.
+
+Las pruebas de Chromium comprueban los enlaces de dos almacenes en una ventana de 320 píxeles, el foco al actualizar la lista y el cambio de sección durante una consulta lenta. [Issue #29](https://github.com/switchyard-project/switchyard/issues/29)
 
 ## Migración sin borrar la demo anterior
 

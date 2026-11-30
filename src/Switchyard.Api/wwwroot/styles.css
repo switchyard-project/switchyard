@@ -643,11 +643,41 @@ select {
 }
 select:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .warehouse-list { display: grid; gap: 16px; padding: 20px; }
-.warehouse-card { display: block; border: 1px solid var(--border); border-radius: 12px; padding: 20px; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
-.warehouse-card:hover { border-color: var(--accent); background: var(--hover); }
+.warehouse-card {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    overflow-wrap: anywhere;
+}
+
 .warehouse-card h3 { margin: 0 0 8px; }
 .warehouse-card p { color: var(--muted); line-height: 1.6; }
-.warehouse-card span { font-weight: 700; color: var(--accent); }
+
+.warehouse-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.warehouse-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--control-border);
+    border-radius: 8px;
+    background: var(--control);
+    color: var(--text);
+    font-size: .875rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.warehouse-links a:hover {
+    border-color: var(--accent);
+    background: var(--hover);
+}
 .coordinate-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .coordinate-fields input { min-width: 0; }
 .workspace-label { max-width: 45%; overflow-wrap: anywhere; }

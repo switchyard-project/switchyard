@@ -6,14 +6,15 @@ export async function loadWarehouseContext() {
         location.replace("/");
         return null;
     }
+    for (const link of document.querySelectorAll("[data-warehouse-link]")) {
+        const url = new URL(link.href);
+        url.searchParams.set("warehouse", id);
+        link.href = url;
+    }
+
     try {
         const warehouse = await getWarehouse(id);
         document.querySelector("#warehouse-name").textContent = warehouse.name;
-        for (const link of document.querySelectorAll("[data-warehouse-link]")) {
-            const url = new URL(link.href);
-            url.searchParams.set("warehouse", id);
-            link.href = url;
-        }
         document.querySelector(".intro").append(` · ${warehouse.name}`);
         return warehouse;
     } catch (error) {
