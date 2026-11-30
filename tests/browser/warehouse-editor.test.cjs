@@ -270,6 +270,33 @@ test('keeps links in the same warehouse during a slow context lookup', async t =
     assert.equal(await page.getByRole('link', { name: 'Robots', exact: true }).getAttribute('aria-current'), 'page');
 });
 
+test('places a robot from the Robots panel and updates the existing plan after relocating it', async t => {
+    const { page, context, warehouse } = await fixture(t, { mobile: true });
+    const robotId = 'MAP-01';
+    await post('/api/robots', { id: robotId, warehouseId: warehouse.id });
+    const robots = await context.newPage();
+    await robots.goto(`${baseUrl}/robots.html?warehouse=${warehouse.id}`);
+    await robots.locator('#position-robot').selectOption(robotId);
+
+    const marker = page.locator('.map-robot').filter({ hasText: robotId });
+    assert.equal(await marker.count(), 0);
+    for (const [row, column] of [[2, 3], [4, 2]]) {
+        await robots.bringToFront();
+        await robots.locator('#position-row').fill(String(row));
+        await robots.locator('#position-column').fill(String(column));
+        await robots.getByRole('button', { name: 'Guardar posición' }).click();
+        const position = `Fila ${row}, columna ${column}`;
+        await robots.locator('.robot-position').filter({ hasText: position }).waitFor();
+
+        await page.bringToFront();
+        await page.locator('#map-robot-list li').filter({ hasText: position }).waitFor({ timeout: 10000 });
+        assert.equal(await marker.count(), 1);
+        assert.deepEqual(await marker.evaluate(node => [node.style.gridRow, node.style.gridColumn]),
+            [String(row), String(column)]);
+    }
+    assert.deepEqual(await robots.pageErrors(), []);
+});
+
 test('an automatic robot completes successive assignments made from the panel', { timeout: 30000 }, async t => {
     const { page, warehouse } = await fixture(t);
     const robotId = 'AUTO-01';

@@ -47,6 +47,32 @@ public sealed class RobotsController : ControllerBase
         return Ok(robot);
     }
 
+    [HttpPut("{id}/position")]
+    public ActionResult<RobotPosition> SetPosition(string id, RobotPosition position)
+    {
+        var robot = _robots.GetById(id);
+        if (robot is null)
+        {
+            return Problem(statusCode: StatusCodes.Status404NotFound, title: "No se ha encontrado el robot.");
+        }
+
+        var warehouse = _warehouses.GetById(robot.WarehouseId);
+        if (warehouse is null)
+        {
+            return NotFound();
+        }
+
+        if (position.Row < 1 || position.Row > warehouse.Rows
+            || position.Column < 1 || position.Column > warehouse.Columns)
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "La posición debe quedar dentro del almacén.");
+        }
+
+        return _robots.TrySetPosition(id, position)
+            ? Ok(position)
+            : Problem(statusCode: StatusCodes.Status409Conflict, title: "La celda está ocupada por un robot o una estantería.");
+    }
+
     [HttpGet]
     public ActionResult<IReadOnlyList<RobotResponse>> GetAll(long warehouseId = 1)
     {

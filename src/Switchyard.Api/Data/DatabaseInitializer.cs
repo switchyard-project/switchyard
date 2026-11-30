@@ -47,6 +47,13 @@ public static class DatabaseInitializer
                 columns INTEGER NOT NULL CHECK(columns BETWEEN 1 AND 50),
                 UNIQUE(warehouse_id, name)
             );
+            CREATE TABLE IF NOT EXISTS robot_positions (
+                robot_id TEXT PRIMARY KEY NOT NULL REFERENCES robots(id),
+                warehouse_id INTEGER NOT NULL REFERENCES warehouses(id),
+                row_index INTEGER NOT NULL CHECK(row_index BETWEEN 1 AND 50),
+                column_index INTEGER NOT NULL CHECK(column_index BETWEEN 1 AND 50),
+                UNIQUE(warehouse_id, row_index, column_index)
+            );
             """;
         command.ExecuteNonQuery();
         AddWarehouseColumn(command, "robots");

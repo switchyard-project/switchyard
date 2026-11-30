@@ -51,7 +51,10 @@ export async function getZones(id) {
 export async function createZone(id, data) {
     const value = await requestJson(`/api/warehouses/${id}/zones`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data)
-    }, messages);
+    }, {
+        ...messages,
+        409: "El nombre ya existe, la zona se solapa o la estantería cubriría un robot."
+    });
     if (!isZone(value)) throw new Error("No se recibió una zona válida.");
     return value;
 }

@@ -10,7 +10,7 @@
 - `Switchyard.Contracts`: tipos de los mensajes JSON; no contiene lógica de movimiento ni acceso a datos.
 - `Switchyard.Tests`: pruebas xUnit del contrato, el cliente y la persistencia en SQLite real.
 
-El servidor mantiene una tabla `robots` con el identificador y la fecha de alta UTC. La clave primaria impide duplicar registros, incluso ante solicitudes concurrentes. Esto todavía no permite conocer la posición o disponibilidad de un robot. El [documento de la funcionalidad](funcionalidades/01-registro-de-robots.md) recoge el contrato, los métodos y los límites de esta entrega.
+El servidor mantiene una tabla `robots` con el identificador y la fecha de alta UTC. La clave primaria impide duplicar registros, incluso ante solicitudes concurrentes. La tabla `robot_positions` conserva la [posición opcional de cada robot](funcionalidades/10-posiciones-de-robots.md). El panel muestra esa posición guardada. La detección de presencia sigue pendiente. El [documento de la funcionalidad](funcionalidades/01-registro-de-robots.md) recoge el contrato, los métodos y los límites de esta entrega.
 
 La tabla `transport_tasks` guarda la recogida, el destino, el identificador asignado y si se completó la entrega. Cada robot puede tener una tarea activa a la vez y su asignación se conserva al reiniciar. La [guía de tareas](funcionalidades/03-tareas-de-transporte.md) explica el contrato y la asignación concurrente.
 
@@ -18,7 +18,7 @@ La tabla `transport_tasks` guarda la recogida, el destino, el identificador asig
 
 Los requisitos de la asignatura son una aplicación distribuida con comunicación cliente-servidor mediante REST o SOAP, conservación del estado y un cliente .NET. La tecnología del frontend es libre.
 
-Usamos REST con JSON. Cada robot es un ejecutable .NET lanzado como un proceso independiente. El servidor central registra robots y les asigna trabajo. SQLite conserva las altas y el estado de las tareas. El panel actual permite registrar robots, crear tareas y consultar sus estados. El robot sigue solicitando y confirmando trabajo desde su proceso .NET. La visualización del almacén y los eventos de simulación siguen pendientes.
+Usamos REST con JSON. Cada robot es un ejecutable .NET lanzado como un proceso independiente. El servidor central registra robots y les asigna trabajo. SQLite conserva las altas y el estado de las tareas. El panel actual permite registrar robots, crear tareas y consultar sus estados. El robot sigue solicitando y confirmando trabajo desde su proceso .NET. El plano muestra las zonas y las posiciones configuradas. Los eventos de simulación siguen pendientes.
 
 Se podrá demostrar la comunicación entre procesos en un mismo ordenador. La API deberá poder configurarse por dirección para que también sea posible separar clientes y servidor en distintas máquinas.
 

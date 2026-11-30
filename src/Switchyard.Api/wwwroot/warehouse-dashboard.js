@@ -1,4 +1,5 @@
 import { getZones, createZone } from "./warehouse-api.js";
+import { getRobots } from "./robot-api.js";
 import { loadWarehouseContext } from "./warehouse-context.js";
 import { mountCollectionPanel } from "./collection-panel.js";
 import { mountWarehouseMap, zoneTypes } from "./warehouse-map.js";
@@ -51,9 +52,28 @@ if (warehouse) {
         document.querySelector("#draw-mode").focus();
     });
 
+    const positionError = document.querySelector("#position-load-error");
+    let loadingPositions = false;
+
+    async function refreshPositions() {
+        if (loadingPositions) return;
+        loadingPositions = true;
+        try {
+            editor.updateRobots(await getRobots(warehouse.id));
+            positionError.hidden = true;
+        } catch {
+            positionError.hidden = false;
+        } finally {
+            loadingPositions = false;
+        }
+    }
+
     mountCollectionPanel({
         form,
-        load: () => getZones(warehouse.id),
+        load: () => {
+            refreshPositions();
+            return getZones(warehouse.id);
+        },
         render: records => {
             zones = records;
             hasLoaded = true;

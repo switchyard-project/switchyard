@@ -44,7 +44,11 @@ public sealed class RobotRepository
         connection.Open();
 
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT id, registered_at, warehouse_id FROM robots WHERE id = $id;";
+        command.CommandText = """
+            SELECT r.id, r.registered_at, r.warehouse_id, p.row_index, p.column_index
+            FROM robots r LEFT JOIN robot_positions p ON p.robot_id = r.id
+            WHERE r.id = $id;
+            """;
         command.Parameters.AddWithValue("$id", id);
 
         using var reader = command.ExecuteReader();
@@ -57,7 +61,11 @@ public sealed class RobotRepository
         connection.Open();
 
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT id, registered_at, warehouse_id FROM robots WHERE warehouse_id = $warehouseId ORDER BY id;";
+        command.CommandText = """
+            SELECT r.id, r.registered_at, r.warehouse_id, p.row_index, p.column_index
+            FROM robots r LEFT JOIN robot_positions p ON p.robot_id = r.id
+            WHERE r.warehouse_id = $warehouseId ORDER BY r.id;
+            """;
 
         command.Parameters.AddWithValue("$warehouseId", warehouseId);
         using var reader = command.ExecuteReader();
@@ -70,10 +78,43 @@ public sealed class RobotRepository
         return robots;
     }
 
+    public bool TrySetPosition(string id, RobotPosition position)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+
+        using var command = connection.CreateCommand();
+        // Validate and write together so concurrent placements cannot claim the same cell.
+        command.CommandText = """
+            INSERT INTO robot_positions (robot_id, warehouse_id, row_index, column_index)
+            SELECT r.id, r.warehouse_id, $row, $column
+            FROM robots r JOIN warehouses w ON w.id = r.warehouse_id
+            WHERE r.id = $id AND $row BETWEEN 1 AND w.rows AND $column BETWEEN 1 AND w.columns
+                AND NOT EXISTS (
+                    SELECT 1 FROM robot_positions p
+                    WHERE p.warehouse_id = r.warehouse_id AND p.row_index = $row
+                        AND p.column_index = $column AND p.robot_id <> r.id
+                )
+                AND NOT EXISTS (
+                    SELECT 1 FROM warehouse_zones z
+                    WHERE z.warehouse_id = r.warehouse_id AND z.kind = 'shelf'
+                        AND $row >= z.start_row AND $row < z.start_row + z.rows
+                        AND $column >= z.start_column AND $column < z.start_column + z.columns
+                )
+            ON CONFLICT(robot_id) DO UPDATE SET row_index = excluded.row_index, column_index = excluded.column_index;
+            """;
+        command.Parameters.AddWithValue("$id", id);
+        command.Parameters.AddWithValue("$row", position.Row);
+        command.Parameters.AddWithValue("$column", position.Column);
+
+        return command.ExecuteNonQuery() == 1;
+    }
+
     private static RobotResponse ReadRobot(SqliteDataReader reader)
     {
+        var position = reader.IsDBNull(3) ? null : new RobotPosition(reader.GetInt32(3), reader.GetInt32(4));
         return new RobotResponse(
             reader.GetString(0),
-            DateTimeOffset.Parse(reader.GetString(1), CultureInfo.InvariantCulture), reader.GetInt64(2));
+            DateTimeOffset.Parse(reader.GetString(1), CultureInfo.InvariantCulture), reader.GetInt64(2), position);
     }
 }

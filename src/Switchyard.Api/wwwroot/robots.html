@@ -87,9 +87,34 @@
             </section>
         </div>
 
+        <section class="assignment-panel" aria-labelledby="position-heading">
+            <h2 id="position-heading">Colocar un robot en el plano</h2>
+            <p>Elige una celda libre. Las filas y columnas empiezan en 1, arriba a la izquierda.</p>
+            <form id="position-form" class="assignment-form">
+                <div>
+                    <label for="position-robot">Robot</label>
+                    <select id="position-robot" name="robotId" required disabled>
+                        <option value="">Elige un robot</option>
+                    </select>
+                </div>
+                <div class="coordinate-fields">
+                    <div>
+                        <label for="position-row">Fila</label>
+                        <input id="position-row" name="row" type="number" min="1" required disabled>
+                    </div>
+                    <div>
+                        <label for="position-column">Columna</label>
+                        <input id="position-column" name="column" type="number" min="1" required disabled>
+                    </div>
+                </div>
+                <button class="secondary-button" type="submit" disabled>Guardar posición</button>
+            </form>
+            <p id="position-message" class="form-message" role="status"></p>
+        </section>
+
         <aside class="scope-note" aria-label="Alcance del panel">
             <span class="scope-label">PASO A PASO</span>
-            <p><strong>Registrado no significa conectado.</strong> Este panel muestra altas guardadas. La actividad, los movimientos y las rutas llegarán en próximas entregas.</p>
+            <p><strong>Registrado no significa conectado.</strong> Este panel muestra altas y posiciones guardadas. La actividad, los movimientos y las rutas llegarán en próximas entregas.</p>
         </aside>
         <noscript><p class="list-error">Necesitas activar JavaScript para registrar robots y consultar la lista.</p></noscript>
     </main>
@@ -98,7 +123,7 @@
     <template id="robot-template">
         <article class="robot-row" role="listitem">
             <span class="robot-icon" aria-hidden="true">R</span>
-            <div class="robot-details"><h3></h3><p>Alta: <time></time></p></div>
+            <div class="robot-details"><h3></h3><p>Alta: <time></time></p><p class="robot-position"></p></div>
             <span class="record-label">Registrado</span>
         </article>
     </template>
