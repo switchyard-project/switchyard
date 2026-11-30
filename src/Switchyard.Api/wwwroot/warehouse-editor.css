@@ -32,6 +32,27 @@
 .map-legend { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 20px 0; font-size: .875rem; }
 .map-legend span { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
 .map-legend b { color: var(--zone-line, var(--muted)); font-size: 1.2rem; }
+.robot-legend { --zone-line: var(--info-text); }
+.robot-layer { display: contents; }
+.map-robot {
+    align-self: center;
+    min-width: 0;
+    margin: 3px;
+    padding: 3px;
+    border: 1px solid var(--info-text);
+    border-radius: 6px;
+    background: var(--info-fill);
+    color: var(--info-text);
+    font-size: .75rem;
+    font-weight: 700;
+    text-align: center;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 3;
+}
+.map-robot-list { padding-left: 20px; color: var(--muted); font-size: .875rem; line-height: 1.6; }
 .drawing-message { padding: 14px 16px; border-radius: 12px; background: var(--control); color: var(--success-text); line-height: 1.6; font-size: .875rem; }
 .drawing-message[data-state="error"] { background: var(--error-fill); color: var(--error-text); }
 .plan-sync { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-top: 20px; font-size: .875rem; color: var(--muted); }

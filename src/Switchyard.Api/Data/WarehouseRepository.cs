@@ -98,6 +98,11 @@ public sealed class WarehouseRepository
                     AND z.start_row < $startRow + $rows AND z.start_row + z.rows > $startRow
                     AND z.start_column < $startColumn + $columns AND z.start_column + z.columns > $startColumn
                 )
+                AND ($kind <> 'shelf' OR NOT EXISTS (
+                    SELECT 1 FROM robot_positions p WHERE p.warehouse_id = w.id
+                        AND p.row_index >= $startRow AND p.row_index < $startRow + $rows
+                        AND p.column_index >= $startColumn AND p.column_index < $startColumn + $columns
+                ))
             ON CONFLICT(warehouse_id, name) DO NOTHING RETURNING id;
             """;
         command.Parameters.AddWithValue("$warehouseId", warehouseId);

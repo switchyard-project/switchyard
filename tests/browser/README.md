@@ -23,4 +23,6 @@ Las pruebas cubren dibujo en ambos sentidos, confirmación explícita, persisten
 
 La suite también arranca un proceso .NET en modo automático, asigna tareas desde el panel y comprueba que aparecen completadas. Una tarea pendiente permanece disponible para asignar.
 
+La suite coloca y recoloca un robot desde el panel y comprueba que su marcador cambia de celda en un plano abierto en otra pestaña.
+
 Node, Playwright y axe son herramientas de desarrollo. El usuario de Switchyard sigue necesitando solo .NET y un navegador para ejecutar la aplicación.

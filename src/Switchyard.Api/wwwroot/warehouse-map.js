@@ -39,7 +39,33 @@ export function mountWarehouseMap({ warehouse, onDraft, onClear, onSelect }) {
     preview.className = "map-preview";
     preview.hidden = true;
     preview.setAttribute("aria-hidden", "true");
-    map.append(cells, preview);
+    const robotLayer = document.createElement("div");
+    robotLayer.className = "robot-layer";
+    robotLayer.setAttribute("aria-hidden", "true");
+    const robotList = document.querySelector("#map-robot-list");
+    map.append(cells, preview, robotLayer);
+
+    function updateRobots(robots) {
+        const markers = document.createDocumentFragment();
+        const labels = document.createDocumentFragment();
+        for (const robot of robots) {
+            if (!robot.position) continue;
+            const { row, column } = robot.position;
+            const marker = document.createElement("span");
+            marker.className = "map-robot";
+            marker.style.gridRow = row;
+            marker.style.gridColumn = column;
+            marker.textContent = robot.id;
+            markers.append(marker);
+
+            const label = document.createElement("li");
+            label.textContent = `${robot.id} · Fila ${row}, columna ${column}`;
+            labels.append(label);
+        }
+        robotList.hidden = labels.childElementCount === 0;
+        robotLayer.replaceChildren(markers);
+        robotList.replaceChildren(labels);
+    }
 
     function place(element, rectangle) {
         element.style.gridRow = `${rectangle.startRow} / span ${rectangle.rows}`;
@@ -180,7 +206,7 @@ export function mountWarehouseMap({ warehouse, onDraft, onClear, onSelect }) {
     showDraft(null);
 
     return {
-        updateZones, showDraft, selectZone,
+        updateZones, updateRobots, showDraft, selectZone,
         setDisabled(value) {
             disabled = value;
             if (value) cancelGesture();

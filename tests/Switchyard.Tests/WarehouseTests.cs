@@ -125,11 +125,114 @@ public sealed class WarehouseTests : IDisposable
             using var client = factory.CreateClient();
             var robot = Assert.Single((await client.GetFromJsonAsync<RobotResponse[]>("/api/robots"))!);
             Assert.Equal(1, robot.WarehouseId);
+            Assert.Null(robot.Position);
             var tasks = await client.GetFromJsonAsync<TransportTaskResponse[]>("/api/tasks");
             Assert.Equal(new[] { "completed", "assigned" }, tasks!.Select(task => task.Status));
             Assert.All(tasks!, task => { Assert.Equal("OLD", task.RobotId); Assert.Equal(1, task.WarehouseId); });
         }
     }
+
+    [Fact]
+    public async Task Position_ValidatesWarehouseBoundsAndRejectsShelfCells()
+    {
+        var warehouse = await CreateWarehouseAsync();
+        await RegisterRobotAsync("R01", warehouse.Id);
+        using var shelf = await _client.PostAsJsonAsync($"/api/warehouses/{warehouse.Id}/zones",
+            new { name = "Estantería", kind = "shelf", startRow = 2, startColumn = 2, rows = 2, columns = 2 });
+        shelf.EnsureSuccessStatusCode();
+        using var dock = await _client.PostAsJsonAsync($"/api/warehouses/{warehouse.Id}/zones",
+            new { name = "Bahía", kind = "dock", startRow = 4, startColumn = 4, rows = 1, columns = 1 });
+        dock.EnsureSuccessStatusCode();
+
+        using var outside = await SetPositionAsync("R01", 5, 1);
+        using var unknown = await SetPositionAsync("MISSING", 1, 1);
+        using var blocked = await SetPositionAsync("R01", 3, 3);
+        Assert.Equal(HttpStatusCode.BadRequest, outside.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, blocked.StatusCode);
+        Assert.Null((await _client.GetFromJsonAsync<RobotResponse>("/api/robots/R01"))!.Position);
+
+        using var saved = await SetPositionAsync("R01", 4, 4);
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        Assert.Equal(new RobotPosition(4, 4), await saved.Content.ReadFromJsonAsync<RobotPosition>());
+    }
+
+    [Fact]
+    public async Task Position_ConcurrentPlacementsAllowOnlyOneRobotPerCellInEachWarehouse()
+    {
+        await RegisterRobotAsync("R01", 1);
+        await RegisterRobotAsync("R02", 1);
+        var otherWarehouse = await CreateWarehouseAsync();
+        await RegisterRobotAsync("R03", otherWarehouse.Id);
+
+        var requests = await Task.WhenAll(
+            Task.Run(() => SetPositionAsync("R01", 2, 3)),
+            Task.Run(() => SetPositionAsync("R02", 2, 3)));
+        try
+        {
+            Assert.Single(requests, response => response.StatusCode == HttpStatusCode.OK);
+            Assert.Single(requests, response => response.StatusCode == HttpStatusCode.Conflict);
+        }
+        finally
+        {
+            foreach (var response in requests) response.Dispose();
+        }
+
+        using var other = await SetPositionAsync("R03", 2, 3);
+        Assert.Equal(HttpStatusCode.OK, other.StatusCode);
+        var robots = await _client.GetFromJsonAsync<RobotResponse[]>("/api/robots?warehouseId=1");
+        Assert.Equal(new RobotPosition(2, 3), Assert.Single(robots!, robot => robot.Position is not null).Position);
+        var otherRobots = await _client.GetFromJsonAsync<RobotResponse[]>($"/api/robots?warehouseId={otherWarehouse.Id}");
+        Assert.Equal(new RobotPosition(2, 3), Assert.Single(otherRobots!).Position);
+    }
+
+    [Fact]
+    public async Task PositionAndShelf_CompeteSafelyForTheSameCell()
+    {
+        await RegisterRobotAsync("R01", 1);
+        const string zonesPath = "/api/warehouses/1/zones";
+        var place = Task.Run(() => SetPositionAsync("R01", 4, 5));
+        var addShelf = Task.Run(() => _client.PostAsJsonAsync(zonesPath,
+            new { name = "Estantería", kind = "shelf", startRow = 4, startColumn = 5, rows = 1, columns = 1 }));
+        await Task.WhenAll(place, addShelf);
+        using var position = await place;
+        using var shelf = await addShelf;
+
+        Assert.Single(new[] { position, shelf }, response => response.IsSuccessStatusCode);
+        Assert.Single(new[] { position, shelf }, response => response.StatusCode == HttpStatusCode.Conflict);
+        var saved = await _client.GetFromJsonAsync<RobotResponse>("/api/robots/R01");
+        var zones = await _client.GetFromJsonAsync<ZoneResponse[]>(zonesPath);
+        Assert.Equal(position.IsSuccessStatusCode, saved!.Position is not null);
+        Assert.Equal(shelf.IsSuccessStatusCode ? 1 : 0, zones!.Length);
+    }
+
+    [Fact]
+    public async Task Position_RepositioningFreesTheOldCellAndPersistsAfterRestart()
+    {
+        await RegisterRobotAsync("R01", 1);
+        await RegisterRobotAsync("R02", 1);
+        using var first = await SetPositionAsync("R01", 1, 1);
+        using var moved = await SetPositionAsync("R01", 2, 1);
+        using var repeated = await SetPositionAsync("R01", 2, 1);
+        using var other = await SetPositionAsync("R02", 1, 1);
+        Assert.All(new[] { first, moved, repeated, other }, response => Assert.Equal(HttpStatusCode.OK, response.StatusCode));
+
+        _client.Dispose();
+        _factory.Dispose();
+        using var restarted = new TestApiFactory(Path.Combine(_directory, "switchyard.db"));
+        using var client = restarted.CreateClient();
+        var robot = await client.GetFromJsonAsync<RobotResponse>("/api/robots/R01");
+        Assert.Equal(new RobotPosition(2, 1), robot!.Position);
+    }
+
+    private async Task RegisterRobotAsync(string id, long warehouseId)
+    {
+        using var response = await _client.PostAsJsonAsync("/api/robots", new { id, warehouseId });
+        response.EnsureSuccessStatusCode();
+    }
+
+    private Task<HttpResponseMessage> SetPositionAsync(string id, int row, int column) =>
+        _client.PutAsJsonAsync($"/api/robots/{id}/position", new RobotPosition(row, column));
 
     private async Task<WarehouseResponse> CreateWarehouseAsync()
     {
