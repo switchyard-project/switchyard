@@ -1,0 +1,40 @@
+using Switchyard.Contracts;
+
+namespace Switchyard.Api.Data;
+
+internal static class GridPath
+{
+    private static readonly (int Row, int Column)[] Directions = [(-1, 0), (0, 1), (1, 0), (0, -1)];
+
+    public static RobotPosition? FindNext(RobotPosition start, RobotPosition target, bool[,] blocked)
+    {
+        if (start == target) return start;
+        if (blocked[target.Row, target.Column]) return null;
+
+        var visited = new HashSet<RobotPosition> { start };
+        var queue = new Queue<(RobotPosition Cell, RobotPosition? First)>();
+        queue.Enqueue((start, null));
+
+        while (queue.TryDequeue(out var entry))
+        {
+            foreach (var direction in Directions)
+            {
+                var row = entry.Cell.Row + direction.Row;
+                var column = entry.Cell.Column + direction.Column;
+                if (row < 1 || row >= blocked.GetLength(0) || column < 1 || column >= blocked.GetLength(1)
+                    || blocked[row, column])
+                {
+                    continue;
+                }
+
+                var next = new RobotPosition(row, column);
+                if (!visited.Add(next)) continue;
+                var first = entry.First ?? next;
+                if (next == target) return first;
+                queue.Enqueue((next, first));
+            }
+        }
+
+        return null;
+    }
+}

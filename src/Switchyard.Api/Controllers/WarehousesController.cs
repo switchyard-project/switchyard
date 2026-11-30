@@ -39,7 +39,7 @@ public sealed class WarehousesController(WarehouseRepository warehouses) : Contr
 
         var zone = warehouses.CreateZone(id, request);
         return zone is null
-            ? Problem(statusCode: 409, title: "El nombre ya existe, la zona se solapa con otra o la estantería cubriría un robot.")
+            ? Problem(statusCode: 409, title: "El nombre ya existe, la zona se solapa con otra o la estantería cubriría un robot o una celda de una tarea activa.")
             : CreatedAtAction(nameof(GetZones), new { id }, zone);
     }
 }

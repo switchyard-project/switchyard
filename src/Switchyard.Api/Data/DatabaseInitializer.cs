@@ -58,12 +58,32 @@ public static class DatabaseInitializer
         command.ExecuteNonQuery();
         AddWarehouseColumn(command, "robots");
         AddWarehouseColumn(command, "transport_tasks");
+        AddTaskMovementColumns(command);
         command.CommandText = "PRAGMA foreign_key_check;";
         using (var reader = command.ExecuteReader())
         {
             if (reader.Read()) throw new InvalidOperationException("La base contiene referencias inválidas; no se aplicó la migración.");
         }
         transaction.Commit();
+    }
+
+    private static void AddTaskMovementColumns(SqliteCommand command)
+    {
+        foreach (var (name, definition) in new[]
+        {
+            ("pickup_row", "INTEGER CHECK(pickup_row BETWEEN 1 AND 50)"),
+            ("pickup_column", "INTEGER CHECK(pickup_column BETWEEN 1 AND 50)"),
+            ("destination_row", "INTEGER CHECK(destination_row BETWEEN 1 AND 50)"),
+            ("destination_column", "INTEGER CHECK(destination_column BETWEEN 1 AND 50)"),
+            ("route_step", "INTEGER NOT NULL DEFAULT 0 CHECK(route_step >= 0)"),
+            ("picked_up", "INTEGER NOT NULL DEFAULT 0 CHECK(picked_up IN (0, 1))")
+        })
+        {
+            command.CommandText = $"SELECT COUNT(*) FROM pragma_table_info('transport_tasks') WHERE name = '{name}';";
+            if ((long)command.ExecuteScalar()! != 0) continue;
+            command.CommandText = $"ALTER TABLE transport_tasks ADD COLUMN {name} {definition};";
+            command.ExecuteNonQuery();
+        }
     }
 
     private static void AddWarehouseColumn(SqliteCommand command, string table)

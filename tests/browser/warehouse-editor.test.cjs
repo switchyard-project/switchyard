@@ -333,6 +333,48 @@ test('an automatic robot completes successive assignments made from the panel', 
     assert.equal(await row(pending.id).locator('.task-status').getAttribute('data-state'), 'pending');
 });
 
+test('a task created in the panel moves an automatic robot around a shelf on the live map', { timeout: 35000 }, async t => {
+    const { page, warehouse } = await fixture(t);
+    const robotId = 'ROUTE-01';
+    await post('/api/robots', { id: robotId, warehouseId: warehouse.id });
+    await post(`/api/warehouses/${warehouse.id}/zones`, {
+        name: 'Estantería en el trayecto', kind: 'shelf', startRow: 2, startColumn: 2, rows: 1, columns: 1
+    });
+    const placement = await fetch(`${baseUrl}/api/robots/${robotId}/position`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ row: 2, column: 1 })
+    });
+    assert.equal(placement.status, 200);
+
+    const robotDll = path.join(root, 'src/Switchyard.Robot/bin/Release/net10.0/Switchyard.Robot.dll');
+    const worker = spawn('dotnet', [robotDll, '--auto', robotId, baseUrl], { windowsHide: true, stdio: ['ignore', 'pipe', 'inherit'] });
+    const workerExit = once(worker, 'exit');
+    t.after(async () => {
+        if (worker.exitCode === null && worker.signalCode === null) worker.kill();
+        await workerExit;
+    });
+
+    await page.goto(`${baseUrl}/tasks.html?warehouse=${warehouse.id}`);
+    await page.getByLabel('Lugar de recogida').fill('Pasillo de recogida');
+    await page.getByLabel('Destino', { exact: true }).fill('Muelle');
+    await page.getByText('Recorrido por el plano', { exact: true }).click();
+    await page.getByLabel('Fila de recogida').fill('2');
+    await page.getByLabel('Columna de recogida').fill('3');
+    await page.getByLabel('Fila de destino').fill('2');
+    await page.getByLabel('Columna de destino').fill('5');
+    await page.getByRole('button', { name: 'Crear tarea', exact: true }).click();
+    await page.getByText('Pasillo de recogida · (2, 3)', { exact: true }).waitFor();
+    await page.locator('#assignment-task').selectOption({ index: 1 });
+    await page.locator('#assignment-robot').selectOption(robotId);
+    await page.getByRole('button', { name: 'Asignar tarea', exact: true }).click();
+    await page.locator('.task-status[data-state="assigned"]').waitFor();
+    await page.getByRole('link', { name: 'Plano', exact: true }).click();
+
+    await page.getByText(`${robotId} · Fila 1, columna 3`, { exact: true }).waitFor({ timeout: 14000 });
+    await page.getByText(`${robotId} · Fila 2, columna 5`, { exact: true }).waitFor({ timeout: 14000 });
+    await page.getByRole('link', { name: 'Tareas', exact: true }).click();
+    await page.locator('.task-status[data-state="completed"]').waitFor();
+});
+
 test('follows the system, preserves the editor when toggled and remembers the choice across pages and tabs', async t => {
     const { page, context, warehouse } = await fixture(t);
     await page.emulateMedia({ colorScheme: 'dark' });

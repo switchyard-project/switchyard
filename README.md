@@ -16,7 +16,7 @@
   <a href="docs/README.md">Documentación técnica</a>
 </p>
 
-> **Ya puedes probarlo:** registra robots desde el panel web o desde el cliente .NET. Crea tareas, elige qué robot las recibe desde la web y deja el cliente .NET en [modo automático](docs/funcionalidades/09-robot-automatico.md) para que confirme sus entregas simuladas. SQLite conserva las altas y las tareas. Ya puedes crear almacenes, dibujar sus zonas arrastrando y pulsarlas para ver sus medidas en metros. Puedes [colocar robots en celdas](docs/funcionalidades/10-posiciones-de-robots.md) y ver su posición en el plano. El movimiento y las rutas siguen pendientes.
+> **Ya puedes probarlo:** registra robots desde el panel web o desde el cliente .NET. Crea tareas, elige qué robot las recibe desde la web y deja el cliente .NET en [modo automático](docs/funcionalidades/09-robot-automatico.md) para que confirme sus entregas simuladas. SQLite conserva las altas y las tareas. Ya puedes crear almacenes, dibujar sus zonas arrastrando y pulsarlas para ver sus medidas en metros. Puedes [colocar robots en celdas](docs/funcionalidades/10-posiciones-de-robots.md) y ver su posición en el plano. En las [tareas con coordenadas](docs/funcionalidades/11-movimiento-en-el-plano.md), el robot pasa por la recogida y la entrega, y puedes seguir su recorrido en el plano.
 
 ## La idea
 
@@ -129,7 +129,7 @@ El mayor riesgo del proyecto es intentar resolver toda la robótica de un almac�
 | **4 · Cuando algo falla** | Introducimos obstáculos y desconexiones, detectamos bloqueos y probamos una recuperación acotada. |
 | **5 · Una demo reproducible** | Arrancamos diez procesos, mostramos el panel y documentamos cómo repetir el escenario. |
 
-El registro, el panel y el flujo de una tarea están implementados. Las etapas 2 a 5 siguen previstas. Para la primera versión quedan fuera los robots físicos, los mapas 3D, el aprendizaje automático y la alta disponibilidad del servidor. Preferimos una simulación pequeña que podamos entender, medir y defender bien.
+El registro, el panel, el flujo de una tarea y el primer movimiento por celdas están implementados. Las reservas de espacio de la etapa 2 y las etapas 3 a 5 siguen previstas. Para la primera versión quedan fuera los robots físicos, los mapas 3D, el aprendizaje automático y la alta disponibilidad del servidor. Preferimos una simulación pequeña que podamos entender, medir y defender bien.
 
 ### Una idea para más adelante: el almacén en el bolsillo
 

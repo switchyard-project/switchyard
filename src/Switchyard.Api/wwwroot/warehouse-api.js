@@ -53,7 +53,7 @@ export async function createZone(id, data) {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data)
     }, {
         ...messages,
-        409: "El nombre ya existe, la zona se solapa o la estantería cubriría un robot."
+        409: "El nombre ya existe, la zona se solapa o la estantería cubriría un robot o una celda de una tarea activa."
     });
     if (!isZone(value)) throw new Error("No se recibió una zona válida.");
     return value;

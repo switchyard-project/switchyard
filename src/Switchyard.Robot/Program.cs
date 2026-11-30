@@ -126,6 +126,12 @@ internal static class Program
             return 0;
         }
 
+        if (task.PickupCell is not null)
+        {
+            Console.Error.WriteLine($"Ejecuta el robot {robotId} con --auto para recorrer el plano.");
+            return 1;
+        }
+
         Console.WriteLine($"Tarea {task.Id} asignada a {robotId}: recoger en {task.Pickup} y entregar en {task.Destination}.");
         Console.WriteLine("Pulsa Intro para confirmar la entrega simulada.");
         if (Console.ReadLine() is null)

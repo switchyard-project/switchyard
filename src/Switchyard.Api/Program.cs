@@ -6,6 +6,7 @@ builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
 builder.Services.AddSingleton(services => new RobotRepository(GetDatabasePath(services)));
 builder.Services.AddSingleton(services => new TransportTaskRepository(GetDatabasePath(services)));
+builder.Services.AddSingleton(services => new TaskMovementRepository(GetDatabasePath(services)));
 
 builder.Services.AddSingleton(services => new WarehouseRepository(GetDatabasePath(services)));
 

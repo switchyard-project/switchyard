@@ -18,7 +18,7 @@ public sealed class TransportTaskRepository
         }.ToString();
     }
 
-    public TransportTaskResponse Create(CreateTransportTaskRequest request)
+    public TransportTaskResponse? Create(CreateTransportTaskRequest request)
     {
         var pickup = request.Pickup.Trim();
         var destination = request.Destination.Trim();
@@ -28,16 +28,32 @@ public sealed class TransportTaskRepository
 
         using var command = connection.CreateCommand();
         command.CommandText = """
-            INSERT INTO transport_tasks (pickup, destination, warehouse_id)
-            VALUES ($pickup, $destination, $warehouseId)
+            INSERT INTO transport_tasks (
+                pickup, destination, warehouse_id, pickup_row, pickup_column, destination_row, destination_column)
+            SELECT $pickup, $destination, $warehouseId, $pickupRow, $pickupColumn, $destinationRow, $destinationColumn
+            WHERE $pickupRow IS NULL OR NOT EXISTS (
+                SELECT 1 FROM warehouse_zones z
+                WHERE z.warehouse_id = $warehouseId AND z.kind = 'shelf'
+                    AND (($pickupRow >= z.start_row AND $pickupRow < z.start_row + z.rows
+                        AND $pickupColumn >= z.start_column AND $pickupColumn < z.start_column + z.columns)
+                    OR ($destinationRow >= z.start_row AND $destinationRow < z.start_row + z.rows
+                        AND $destinationColumn >= z.start_column AND $destinationColumn < z.start_column + z.columns))
+            )
             RETURNING id;
             """;
         command.Parameters.AddWithValue("$warehouseId", request.WarehouseId);
         command.Parameters.AddWithValue("$pickup", pickup);
         command.Parameters.AddWithValue("$destination", destination);
 
-        var id = (long)command.ExecuteScalar()!;
-        return new TransportTaskResponse(id, pickup, destination, TransportTaskResponse.Pending, null, request.WarehouseId);
+        command.Parameters.AddWithValue("$pickupRow", (object?)request.PickupCell?.Row ?? DBNull.Value);
+        command.Parameters.AddWithValue("$pickupColumn", (object?)request.PickupCell?.Column ?? DBNull.Value);
+        command.Parameters.AddWithValue("$destinationRow", (object?)request.DestinationCell?.Row ?? DBNull.Value);
+        command.Parameters.AddWithValue("$destinationColumn", (object?)request.DestinationCell?.Column ?? DBNull.Value);
+
+        return command.ExecuteScalar() is long id
+            ? new TransportTaskResponse(id, pickup, destination, TransportTaskResponse.Pending, null,
+                request.WarehouseId, request.PickupCell, request.DestinationCell)
+            : null;
     }
 
     public TransportTaskResponse? GetById(long id)
@@ -47,7 +63,8 @@ public sealed class TransportTaskRepository
 
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT id, pickup, destination, robot_id, completed, warehouse_id
+            SELECT id, pickup, destination, robot_id, completed, warehouse_id,
+                pickup_row, pickup_column, destination_row, destination_column, route_step
             FROM transport_tasks
             WHERE id = $id;
             """;
@@ -64,7 +81,8 @@ public sealed class TransportTaskRepository
 
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT id, pickup, destination, robot_id, completed, warehouse_id
+            SELECT id, pickup, destination, robot_id, completed, warehouse_id,
+                pickup_row, pickup_column, destination_row, destination_column, route_step
             FROM transport_tasks
             WHERE warehouse_id = $warehouseId
             ORDER BY id;
@@ -88,7 +106,8 @@ public sealed class TransportTaskRepository
 
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT id, pickup, destination, robot_id, completed, warehouse_id
+            SELECT id, pickup, destination, robot_id, completed, warehouse_id,
+                pickup_row, pickup_column, destination_row, destination_column, route_step
             FROM transport_tasks
             WHERE robot_id = $robotId AND completed = 0;
             """;
@@ -111,11 +130,12 @@ public sealed class TransportTaskRepository
             WHERE id = (
                 SELECT id FROM transport_tasks
                 WHERE warehouse_id = (SELECT warehouse_id FROM robots WHERE id = $robotId)
-                    AND completed = 0 AND (robot_id = $robotId OR robot_id IS NULL)
+                    AND completed = 0 AND (robot_id = $robotId OR (robot_id IS NULL AND pickup_row IS NULL))
                 ORDER BY robot_id IS NULL, id
                 LIMIT 1
             )
-            RETURNING id, pickup, destination, robot_id, completed, warehouse_id;
+            RETURNING id, pickup, destination, robot_id, completed, warehouse_id,
+                pickup_row, pickup_column, destination_row, destination_column, route_step;
             """;
         command.Parameters.AddWithValue("$robotId", robotId);
 
@@ -137,7 +157,8 @@ public sealed class TransportTaskRepository
                     SELECT 1 FROM transport_tasks other
                     WHERE other.robot_id = $robotId AND other.completed = 0 AND other.id <> $id
                 )
-            RETURNING id, pickup, destination, robot_id, completed, warehouse_id;
+            RETURNING id, pickup, destination, robot_id, completed, warehouse_id,
+                pickup_row, pickup_column, destination_row, destination_column, route_step;
             """;
         command.Parameters.AddWithValue("$id", id);
         command.Parameters.AddWithValue("$robotId", robotId);
@@ -154,8 +175,9 @@ public sealed class TransportTaskRepository
         command.CommandText = """
             UPDATE transport_tasks
             SET completed = 1
-            WHERE id = $id AND robot_id = $robotId
-            RETURNING id, pickup, destination, robot_id, completed, warehouse_id;
+            WHERE id = $id AND robot_id = $robotId AND (pickup_row IS NULL OR completed = 1)
+            RETURNING id, pickup, destination, robot_id, completed, warehouse_id,
+                pickup_row, pickup_column, destination_row, destination_column, route_step;
             """;
         command.Parameters.AddWithValue("$id", id);
         command.Parameters.AddWithValue("$robotId", robotId);
@@ -171,7 +193,10 @@ public sealed class TransportTaskRepository
             ? TransportTaskResponse.Completed
             : robotId is null ? TransportTaskResponse.Pending : TransportTaskResponse.Assigned;
 
+        var pickupCell = reader.IsDBNull(6) ? null : new RobotPosition(reader.GetInt32(6), reader.GetInt32(7));
+        var destinationCell = reader.IsDBNull(8) ? null : new RobotPosition(reader.GetInt32(8), reader.GetInt32(9));
         return new TransportTaskResponse(
-            reader.GetInt64(0), reader.GetString(1), reader.GetString(2), status, robotId, reader.GetInt64(5));
+            reader.GetInt64(0), reader.GetString(1), reader.GetString(2), status, robotId,
+            reader.GetInt64(5), pickupCell, destinationCell, reader.GetInt64(10));
     }
 }

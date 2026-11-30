@@ -22,9 +22,23 @@ public sealed class TransportTasksController : ControllerBase
     [HttpPost]
     public ActionResult<TransportTaskResponse> Create(CreateTransportTaskRequest request)
     {
-        if (_warehouses.GetById(request.WarehouseId) is null) return NotFound();
+        var warehouse = _warehouses.GetById(request.WarehouseId);
+        if (warehouse is null) return NotFound();
+
+        var pickup = request.PickupCell;
+        var destination = request.DestinationCell;
+        if ((pickup is null) != (destination is null)
+            || (pickup is not null && !IsInside(pickup, warehouse))
+            || (destination is not null && !IsInside(destination, warehouse)))
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest,
+                title: "Indica las dos celdas de la ruta dentro del almacén.");
+        }
+
         var task = _tasks.Create(request);
-        return CreatedAtAction(nameof(GetById), new { id = task.Id }, task);
+        return task is null
+            ? Problem(statusCode: StatusCodes.Status409Conflict, title: "La recogida o la entrega está sobre una estantería.")
+            : CreatedAtAction(nameof(GetById), new { id = task.Id }, task);
     }
 
     [HttpGet("{id:long}")]
@@ -95,6 +109,9 @@ public sealed class TransportTasksController : ControllerBase
 
         return Problem(
             statusCode: StatusCodes.Status409Conflict,
-            title: "Solo el robot asignado puede completar la tarea.");
+            title: "La tarea requiere su robot asignado y, si tiene ruta, haber llegado al destino.");
     }
+
+    private static bool IsInside(RobotPosition cell, WarehouseResponse warehouse) =>
+        cell.Row >= 1 && cell.Row <= warehouse.Rows && cell.Column >= 1 && cell.Column <= warehouse.Columns;
 }
