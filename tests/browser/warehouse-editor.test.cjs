@@ -211,6 +211,64 @@ test('keeps a rejected draft when another client saves an overlapping zone first
     assert.equal(await page.locator('.map-preview').getAttribute('data-invalid'), 'true');
 });
 
+test('opens each warehouse section directly from a narrow warehouse selector', async t => {
+    const north = await post('/api/warehouses', { name: 'Almacén norte', rows: 8, columns: 12 });
+    const south = await post('/api/warehouses', { name: 'Almacén sur', rows: 5, columns: 6 });
+    const context = await browser.newContext({ viewport: { width: 320, height: 740 }, isMobile: true });
+    t.after(() => context.close());
+    const page = await context.newPage();
+    await page.goto(baseUrl);
+    const northNav = page.getByRole('navigation', { name: north.name, exact: true });
+    const southNav = page.getByRole('navigation', { name: south.name, exact: true });
+    await northNav.waitFor({ timeout: 3000 });
+    for (const { name, id } of [north, south]) {
+        const nav = page.getByRole('navigation', { name, exact: true });
+        for (const [label, path] of [['Plano', 'warehouse'], ['Robots', 'robots'], ['Tareas', 'tasks']]) {
+            assert.equal(await nav.getByRole('link', { name: label, exact: true }).getAttribute('href'), `/${path}.html?warehouse=${id}`);
+        }
+    }
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+
+    const tasksLink = southNav.getByRole('link', { name: 'Tareas', exact: true });
+    await tasksLink.focus();
+    const refresh = page.waitForResponse(response => response.url() === `${baseUrl}/api/warehouses` && response.ok());
+    await page.locator('#refresh-button').evaluate(button => button.click());
+    await refresh;
+    await page.waitForFunction(() => !document.querySelector('#refresh-button').disabled);
+    assert.equal(await tasksLink.evaluate(link => document.activeElement === link), true);
+    await tasksLink.press('Enter');
+    await page.waitForURL(`**/tasks.html?warehouse=${south.id}`);
+    await page.waitForFunction(name => document.querySelector('#warehouse-name').textContent === name, south.name);
+});
+
+test('keeps links in the same warehouse during a slow context lookup', async t => {
+    const warehouse = await post('/api/warehouses', { name: 'Contexto lento', rows: 6, columns: 6 });
+    const context = await browser.newContext();
+    t.after(() => context.close());
+    const page = await context.newPage();
+    const warehouseUrl = `${baseUrl}/api/warehouses/${warehouse.id}`;
+    let firstLookup = true;
+    await page.route(warehouseUrl, route => {
+        if (firstLookup) {
+            firstLookup = false;
+            return;
+        }
+        return route.continue();
+    });
+    const lookup = page.waitForRequest(warehouseUrl);
+    await page.goto(`${baseUrl}/warehouse.html?warehouse=${warehouse.id}`, { waitUntil: 'domcontentloaded' });
+    await lookup;
+    assert.equal(await page.locator('#warehouse-name').textContent(), 'Cargando almacén…');
+
+    const nav = page.getByRole('navigation', { name: 'Secciones del almacén' });
+    const robotLink = nav.getByRole('link', { name: 'Robots', exact: true });
+    assert.equal(new URL(await robotLink.getAttribute('href'), baseUrl).searchParams.get('warehouse'), String(warehouse.id));
+    await robotLink.click();
+    await page.waitForURL(`**/robots.html?warehouse=${warehouse.id}`);
+    await page.waitForFunction(name => document.querySelector('#warehouse-name').textContent === name, warehouse.name);
+    assert.equal(await page.getByRole('link', { name: 'Robots', exact: true }).getAttribute('aria-current'), 'page');
+});
+
 test('follows the system, preserves the editor when toggled and remembers the choice across pages and tabs', async t => {
     const { page, context, warehouse } = await fixture(t);
     await page.emulateMedia({ colorScheme: 'dark' });
