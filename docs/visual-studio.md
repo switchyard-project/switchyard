@@ -22,17 +22,28 @@ La consola recoge la tarea asignada. Pulsa Intro para completarla y mira cómo c
 
 También puedes depurar el robot con Visual Studio: con la API ya en ejecución, selecciona el perfil `Robot.Work` en las propiedades de depuración del proyecto y usa **Depurar → Iniciar nueva instancia** desde el menú contextual de `Switchyard.Robot`. Si tu configuración no permite iniciar otra sesión, ejecuta la API sin depuración y deja `Switchyard.Robot` como proyecto de inicio para depurarlo.
 
+## Mantener un robot a la espera
+
+Con la API abierta y `R01` registrado, ejecuta en una segunda terminal de Visual Studio:
+
+```powershell
+dotnet run --project src/Switchyard.Robot --launch-profile Robot.Auto
+```
+
+La consola queda a la espera. En **Tareas**, asigna una entrega a `R01` y espera que pase a **Completada**. El robot puede recibir más asignaciones mientras siga abierto. Pulsa **Ctrl+C** en su terminal para detenerlo. Para ejecutarlo con el depurador, selecciona el perfil `Robot.Auto` en las propiedades de depuración de `Switchyard.Robot` y usa **Depurar → Iniciar nueva instancia** con la API ya arrancada. [Guía del modo automático](funcionalidades/09-robot-automatico.md)
+
 ## Perfiles compartidos
 
 | Proyecto / perfil | Qué inicia |
 | :--- | :--- |
 | `Switchyard.Api` / `Switchyard.Api` | API en el puerto 5080 y navegador en la página inicial. |
-| `Switchyard.Robot` / `Robot.Work` | `--work R01 http://localhost:5080`: recoge y completa una tarea. |
+| `Switchyard.Robot` / `Robot.Work` | `--work R01 http://localhost:5080` recoge una tarea y espera Intro para completarla. |
+| `Switchyard.Robot` / `Robot.Auto` | `--auto R01 http://localhost:5080` espera asignaciones y completa entregas simuladas. |
 | `Switchyard.Robot` / `Robot.Register` | `R01 http://localhost:5080`: registra R01 en el almacén de demostración y termina. |
 | `Switchyard.Contracts` | Biblioteca de mensajes; no se inicia. |
 | `Switchyard.Tests` | Se ejecuta desde el explorador de pruebas o `dotnet test`; no es un servicio. |
 
-Los perfiles están en `Properties/launchSettings.json` de cada proyecto. Puedes cambiar `R01` en **Propiedades → Depurar → Abrir interfaz de perfiles de inicio**. Para trabajar con un almacén distinto al de demostración, registra el robot desde la web de ese almacén y usa su identificador en `Robot.Work`. No vuelvas a registrarlo con `Robot.Register`: los identificadores son únicos para toda la instalación.
+Los perfiles están en `Properties/launchSettings.json` de cada proyecto. Puedes cambiar `R01` en **Propiedades → Depurar → Abrir interfaz de perfiles de inicio**. Para trabajar con un almacén distinto al de demostración, registra el robot desde la web de ese almacén y usa su identificador en `Robot.Work` o `Robot.Auto`. No vuelvas a registrarlo con `Robot.Register`: los identificadores son únicos para toda la instalación.
 
 No se configura un arranque simultáneo de API y robot: el orden de inicio de proyectos no garantiza que el servidor ya acepte conexiones cuando el cliente haga su única petición. Primero arranca la API y prepara el trabajo; después inicia tantos procesos de cliente como necesites, con identificadores distintos. Cada proceso real es un cliente independiente.
 
@@ -48,7 +59,7 @@ dotnet run --project src/Switchyard.Robot --launch-profile Robot.Work
 
 La apertura automática del navegador depende del IDE; con `dotnet run` abre tú `http://localhost:5080`. Los argumentos explícitos después de `--` tienen prioridad sobre los del perfil. `--no-launch-profile` permite ejecutar sin aplicarlo.
 
-Si 5080 ya está ocupado, detén tu otra instancia o cambia tanto la URL de la API como la del robot. Si `R01` ya está registrado, el alta devuelve conflicto: no borres la base para solucionarlo; usa el registro existente o un ID nuevo. Si no hay tareas, el robot lo explica y termina.
+Si 5080 ya está ocupado, detén tu otra instancia o cambia tanto la URL de la API como la del robot. Si `R01` ya está registrado, el alta devuelve conflicto: no borres la base para solucionarlo; usa el registro existente o un ID nuevo. Si el robot está en modo `--work` y no hay tareas, lo explica y termina. En modo `--auto` sigue esperando.
 
 ## Decisiones y comprobaciones
 

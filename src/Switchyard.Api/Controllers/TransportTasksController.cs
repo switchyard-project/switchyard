@@ -43,6 +43,18 @@ public sealed class TransportTasksController : ControllerBase
         return Ok(_tasks.GetAll(warehouseId));
     }
 
+    [HttpGet("/api/robots/{robotId}/tasks/assigned")]
+    public ActionResult<TransportTaskResponse> GetAssignedTask(string robotId)
+    {
+        if (_robots.GetById(robotId) is null)
+        {
+            return Problem(statusCode: StatusCodes.Status404NotFound, title: "No se ha encontrado el robot.");
+        }
+
+        var task = _tasks.GetAssignedTask(robotId);
+        return task is null ? NoContent() : Ok(task);
+    }
+
     [HttpPost("/api/robots/{robotId}/tasks/claim")]
     public ActionResult<TransportTaskResponse> Claim(string robotId)
     {
