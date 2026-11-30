@@ -1,3 +1,5 @@
+using Switchyard.Contracts;
+
 namespace Switchyard.Robot;
 
 internal static class AutomaticWorker
@@ -18,7 +20,18 @@ internal static class AutomaticWorker
                 if (pendingCompletionId is null)
                 {
                     var task = await api.GetAssignedTaskAsync(robotId, cancellationToken);
-                    if (task is not null)
+                    if (task?.PickupCell is not null)
+                    {
+                        var step = await api.AdvanceTaskAsync(robotId, task.Id, task.Step + 1, cancellationToken);
+                        Console.WriteLine(step.Status switch
+                        {
+                            RobotStepResponse.Unplaced => $"Tarea {task.Id}: coloca el robot en el plano.",
+                            RobotStepResponse.Blocked => $"Tarea {task.Id}: paso bloqueado, se volverá a buscar ruta.",
+                            RobotStepResponse.Completed => $"Tarea {task.Id} completada en ({step.Position!.Row}, {step.Position.Column}).",
+                            _ => $"Tarea {task.Id}: ({step.Position!.Row}, {step.Position.Column}), rumbo a {(step.PickedUp ? "entrega" : "recogida")}."
+                        });
+                    }
+                    else if (task is not null)
                     {
                         Console.WriteLine($"Tarea {task.Id}: simulando recogida en {task.Pickup} y entrega en {task.Destination}.");
                         await Task.Delay(SimulatedDeliveryDuration, cancellationToken);

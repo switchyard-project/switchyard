@@ -103,6 +103,13 @@ public sealed class WarehouseRepository
                         AND p.row_index >= $startRow AND p.row_index < $startRow + $rows
                         AND p.column_index >= $startColumn AND p.column_index < $startColumn + $columns
                 ))
+                AND ($kind <> 'shelf' OR NOT EXISTS (
+                    SELECT 1 FROM transport_tasks t WHERE t.warehouse_id = w.id AND t.completed = 0
+                        AND ((t.pickup_row >= $startRow AND t.pickup_row < $startRow + $rows
+                            AND t.pickup_column >= $startColumn AND t.pickup_column < $startColumn + $columns)
+                        OR (t.destination_row >= $startRow AND t.destination_row < $startRow + $rows
+                            AND t.destination_column >= $startColumn AND t.destination_column < $startColumn + $columns))
+                ))
             ON CONFLICT(warehouse_id, name) DO NOTHING RETURNING id;
             """;
         command.Parameters.AddWithValue("$warehouseId", warehouseId);

@@ -68,6 +68,10 @@ if (warehouse) {
         }
     }
 
+    setInterval(() => {
+        if (!document.hidden) refreshPositions();
+    }, 1000);
+
     mountCollectionPanel({
         form,
         load: () => {

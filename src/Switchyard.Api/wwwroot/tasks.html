@@ -59,13 +59,33 @@
                         <input id="task-destination" name="destination" placeholder="Ej. Muelle 1" required maxlength="60"
                             pattern=".*\S.*" aria-describedby="task-help" disabled>
                     </div>
-                    <p id="task-help" class="field-help">Entre 1 y 60 caracteres por campo. Por ahora son nombres de lugares para la demo.</p>
+                    <p id="task-help" class="field-help">Entre 1 y 60 caracteres por campo.</p>
+                    <details>
+                        <summary>Recorrido por el plano</summary>
+                        <p class="field-help">Rellena las cuatro coordenadas para activar el recorrido. Las filas y columnas empiezan en 1.</p>
+                        <div class="form-field">
+                            <label for="pickup-row">Fila de recogida</label>
+                            <input id="pickup-row" name="pickupRow" type="number" min="1" disabled>
+                        </div>
+                        <div class="form-field">
+                            <label for="pickup-column">Columna de recogida</label>
+                            <input id="pickup-column" name="pickupColumn" type="number" min="1" disabled>
+                        </div>
+                        <div class="form-field">
+                            <label for="destination-row">Fila de destino</label>
+                            <input id="destination-row" name="destinationRow" type="number" min="1" disabled>
+                        </div>
+                        <div class="form-field">
+                            <label for="destination-column">Columna de destino</label>
+                            <input id="destination-column" name="destinationColumn" type="number" min="1" disabled>
+                        </div>
+                    </details>
                     <button id="create-button" class="primary-button" type="submit" disabled>Crear tarea</button>
                     <p id="form-message" class="form-message" role="status" aria-live="polite" aria-atomic="true"></p>
                 </form>
                 <div class="registration-note">
                     <span aria-hidden="true">+</span>
-                    <p>La tarea queda pendiente hasta que la asignes aquí o un robot solicite trabajo desde la consola.</p>
+                    <p>Asigna aquí las tareas con recorrido. Las tareas de solo texto también pueden solicitarse desde la consola.</p>
                 </div>
             </section>
 
@@ -108,7 +128,7 @@
 
         <aside class="scope-note" aria-label="Alcance de la demo">
             <span class="scope-label">ENTREGA SIMULADA</span>
-            <p><strong>El robot confirma desde la consola.</strong> La asignación y la entrega se guardan en el servidor. Todavía no hay movimientos ni rutas; el estado no indica que el robot esté conectado.</p>
+            <p><strong>Para ver el recorrido, coloca el robot en el plano y arranca su cliente en modo automático.</strong> Las tareas con coordenadas se completan al llegar al destino después de la recogida.</p>
         </aside>
         <noscript><p class="list-error">Necesitas activar JavaScript para crear tareas y consultar la lista.</p></noscript>
     </main>

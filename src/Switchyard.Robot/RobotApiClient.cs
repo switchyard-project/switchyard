@@ -55,6 +55,27 @@ public sealed class RobotApiClient
         return await ReadTaskAsync(response, robotId, TransportTaskResponse.Assigned, cancellationToken);
     }
 
+    public async Task<RobotStepResponse> AdvanceTaskAsync(
+        string robotId, long taskId, long step, CancellationToken cancellationToken = default)
+    {
+        var robotPath = $"api/robots/{Uri.EscapeDataString(robotId)}";
+        using var response = await _httpClient.PutAsync(
+            $"{robotPath}/tasks/{taskId}/steps/{step}", null, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        var result = await response.Content.ReadFromJsonAsync<RobotStepResponse>(cancellationToken);
+        if (result is not ({ Status: RobotStepResponse.Unplaced, Position: null }
+            or
+            {
+                Status: RobotStepResponse.Moving or RobotStepResponse.Blocked or RobotStepResponse.Completed,
+                Position: { Row: > 0, Column: > 0 }
+            }))
+        {
+            throw new JsonException("La respuesta no contiene el paso esperado.");
+        }
+
+        return result;
+    }
+
     public async Task<TransportTaskResponse> CompleteTaskAsync(
         string robotId, long taskId, CancellationToken cancellationToken = default)
     {

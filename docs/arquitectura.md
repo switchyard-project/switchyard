@@ -1,6 +1,6 @@
 # Arquitectura del proyecto
 
-**Estado actual.** La API REST guarda altas de robots y tareas de transporte en SQLite. Un robot registrado puede solicitar una tarea y confirmar su entrega simulada. La coordinación espacial sigue pendiente.
+**Estado actual.** La API REST guarda altas de robots y tareas de transporte en SQLite. Un robot registrado puede solicitar una tarea y confirmar su entrega simulada. Las tareas con coordenadas se pueden [recorrer celda a celda](funcionalidades/11-movimiento-en-el-plano.md).
 
 ## Lo que existe hoy
 
@@ -18,7 +18,7 @@ La tabla `transport_tasks` guarda la recogida, el destino, el identificador asig
 
 Los requisitos de la asignatura son una aplicación distribuida con comunicación cliente-servidor mediante REST o SOAP, conservación del estado y un cliente .NET. La tecnología del frontend es libre.
 
-Usamos REST con JSON. Cada robot es un ejecutable .NET lanzado como un proceso independiente. El servidor central registra robots y les asigna trabajo. SQLite conserva las altas y el estado de las tareas. El panel actual permite registrar robots, crear tareas y consultar sus estados. El robot sigue solicitando y confirmando trabajo desde su proceso .NET. El plano muestra las zonas y las posiciones configuradas. Los eventos de simulación siguen pendientes.
+Usamos REST con JSON. Cada robot es un ejecutable .NET lanzado como un proceso independiente. El servidor central registra robots y les asigna trabajo. SQLite conserva las altas y el estado de las tareas. El panel actual permite registrar robots, crear tareas y consultar sus estados. El robot sigue solicitando y confirmando trabajo desde su proceso .NET. El plano muestra las zonas y consulta las posiciones guardadas cada segundo mientras está visible. Los eventos de simulación siguen pendientes.
 
 Se podrá demostrar la comunicación entre procesos en un mismo ordenador. La API deberá poder configurarse por dirección para que también sea posible separar clientes y servidor en distintas máquinas.
 
@@ -26,7 +26,7 @@ Se podrá demostrar la comunicación entre procesos en un mismo ordenador. La AP
 
 - Mapa bidimensional en cuadrícula, con estanterías, celdas transitables y puntos de recogida y entrega.
 - Movimientos a celdas vecinas en los cuatro sentidos, sin diagonales.
-- Avance por turnos lógicos coordinados por el servidor. El protocolo de autorización y confirmación de cada movimiento está pendiente de concretar.
+- Avance de una celda por petición del cliente, calculada y guardada por el servidor. Los turnos compartidos y las reservas futuras siguen pendientes.
 - Un único servidor coordinador en la primera versión. Esto simplifica la exclusión mutua, pero introduce un punto único de fallo.
 - Diez clientes independientes como objetivo de la demo. No es una capacidad medida todavía.
 
@@ -43,7 +43,7 @@ El panel no sustituye a los procesos de los robots. Animar diez iconos dentro de
 
 ## Rutas, reservas y bloqueos
 
-Como punto de partida evaluaremos A* para la búsqueda de caminos. Encontrar un camino sobre un mapa estático no basta para coordinar robots: también hay que gestionar cuándo puede utilizarse cada espacio.
+El primer recorrido usa búsqueda en anchura (BFS) porque todos los pasos cuestan lo mismo. Cada petición calcula el camino con las estanterías y los robots que ocupan el plano en ese momento.
 
 La reserva y la autorización de movimientos deberán impedir que dos robots ocupen la misma celda en el mismo turno y que intercambien posiciones atravesándose en un pasillo. La comprobación y la concesión de una reserva deberán ser atómicas frente a solicitudes concurrentes.
 
@@ -57,13 +57,13 @@ Compararemos el cálculo secuencial y el paralelo con las mismas peticiones y ma
 
 ## Estado y fallos
 
-La base ya conserva el estado y la asignación de cada tarea. Al incorporar movimiento, también deberá conservar el último estado confirmado de cada robot. Queda por decidir cómo almacenar las reservas y cómo reconciliarlas al reiniciar.
+La base conserva la asignación, la posición confirmada, el número de paso y si consta la recogida. El cliente puede continuar la entrega al volver a arrancar. Queda por decidir cómo almacenar las reservas y cómo reconciliarlas al reiniciar.
 
 Los clientes enviarán señales periódicas de actividad. Un tiempo de espera permitirá marcar un robot como no disponible, pero la falta de respuesta no prueba que haya abandonado su celda. Su última posición y cualquier movimiento sin confirmar deberán mantenerse como ocupación posible hasta resolver la incertidumbre.
 
 La primera recuperación se limitará a reasignar una tarea de recogida que el robot desconectado todavía no hubiera iniciado. Si ya transportaba una carga, la tarea quedará pendiente de una recuperación específica; no supondremos que la carga aparece en otro robot.
 
-También habrá que definir identificadores de operación y reglas de idempotencia: reintentar una petición después de perder una respuesta no deberá duplicar una tarea ni ejecutar dos veces un movimiento.
+Los movimientos se identifican por robot, tarea y número de paso. Un reintento de un paso ya guardado devuelve el estado actual sin aplicar el movimiento otra vez.
 
 ## Decisiones pendientes
 
@@ -100,8 +100,8 @@ El diseño estrecho se comprueba en navegador; una prueba con teléfono físico 
 6. Un escenario de bloqueo que active la política de recuperación o muestre que no hay una salida segura.
 7. Comparación reproducible del cálculo secuencial y paralelo.
 
-Estas comprobaciones de coordinación son objetivos de desarrollo. Ya se han probado el registro y la consulta por HTTP, el rechazo de duplicados simultáneos y la conservación de las altas tras reiniciar. También se han probado la asignación y la finalización de tareas, conservadas tras reiniciar. Todavía no hay movimientos ni reservas que reanudar.
+Estas comprobaciones de coordinación son objetivos de desarrollo. Ya se han probado el registro y la consulta por HTTP, el rechazo de duplicados simultáneos y la conservación de las altas tras reiniciar. También se han probado la asignación y la finalización de tareas, conservadas tras reiniciar. También se ha comprobado que un recorrido continúa después de reiniciar la API. Las reservas de turnos futuros siguen pendientes.
 
 ## Almacenes configurables implementados
 
-La instalación admite varios almacenes con dimensiones y zonas rectangulares persistidas. Cada robot y tarea pertenece a uno; la reclamación de tareas respeta esa pertenencia. El plano todavía no calcula rutas ni vincula los nombres de recogida y destino a coordenadas. Esta separación organiza el trabajo; no proporciona aislamiento de seguridad entre empresas. Consulta [almacenes y zonas](funcionalidades/05-almacenes-y-zonas.md).
+La instalación admite varios almacenes con dimensiones y zonas rectangulares persistidas. Cada robot y tarea pertenece a uno; la reclamación de tareas respeta esa pertenencia. Las tareas pueden guardar coordenadas de recogida y destino dentro del almacén, además de sus nombres. Esta separación organiza el trabajo; no proporciona aislamiento de seguridad entre empresas. Consulta [almacenes y zonas](funcionalidades/05-almacenes-y-zonas.md).

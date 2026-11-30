@@ -18,6 +18,7 @@ El [README principal](../README.md) presenta la aplicación. Aquí guardaremos l
 | [08 · Modos claro y oscuro](funcionalidades/08-modos-claro-y-oscuro.md) | Preferencia del navegador, paleta compartida y consistencia de las cuatro páginas. |
 | [09 · Robot automático](funcionalidades/09-robot-automatico.md) | Espera de asignaciones, confirmaciones automáticas y reintentos del cliente .NET. |
 | [10 · Posiciones de robots](funcionalidades/10-posiciones-de-robots.md) | Colocación en el plano, ocupación de celdas y persistencia. |
+| [11 · Movimiento en el plano](funcionalidades/11-movimiento-en-el-plano.md) | Recogida y entrega por coordenadas, búsqueda de camino y actualización del plano. |
 | [Criterios de código](criterios-de-codigo.md) | Cómo mantener el código sencillo, legible y verificable en las siguientes entregas. |
 | [Cómo trabajamos](flujo-de-trabajo.md) | Responsables, issues, ramas, commits, pull requests y criterios de revisión. Punto de entrada para colaboradores. |
 | [Arquitectura del proyecto](arquitectura.md) | Qué componentes existen y qué sigue propuesto para la coordinación de robots. |
@@ -25,7 +26,7 @@ El [README principal](../README.md) presenta la aplicación. Aquí guardaremos l
 
 ## Lo que iremos documentando
 
-Cada funcionalidad tendrá su documento en `funcionalidades/`, con el comportamiento, los métodos que lo implementan, las decisiones y sus comprobaciones. El primer documento cubre el registro; los algoritmos de rutas y reservas se documentarán cuando se implementen.
+Cada funcionalidad tendrá su documento en `funcionalidades/`, con el comportamiento, los métodos que lo implementan, las decisiones y sus comprobaciones. El primer documento cubre el registro y el de movimiento explica la búsqueda inicial de rutas.
 
 Cada documento deberá dejar claro qué está implementado, cómo se comprueba y qué limitaciones tiene. Los comandos de instalación y arranque se escribirán y verificarán con el código real.
 

@@ -30,14 +30,14 @@ La tabla `robot_positions` guarda una fila por robot y usa una restricción úni
 | [RobotRepository](../../src/Switchyard.Api/Data/RobotRepository.cs) | `TrySetPosition` comprueba que la celda está libre y guarda la posición en una sentencia. `GetById` y `GetAll` leen la posición cuando existe. |
 | [WarehouseRepository](../../src/Switchyard.Api/Data/WarehouseRepository.cs) | `CreateZone` comprueba en la propia escritura que una estantería no cubra una posición de robot. |
 | [Formulario de posición](../../src/Switchyard.Api/wwwroot/robot-position-form.js) | Recoge coordenadas, guarda por HTTP y solicita la lista actualizada. |
-| [Plano](../../src/Switchyard.Api/wwwroot/warehouse-dashboard.js) | Solicita posiciones con el mismo ciclo de consultas del plano. [Los marcadores](../../src/Switchyard.Api/wwwroot/warehouse-map.js) se sitúan en la cuadrícula y sus coordenadas se leen también en texto. |
+| [Plano](../../src/Switchyard.Api/wwwroot/warehouse-dashboard.js) | Solicita las posiciones una vez por segundo con el plano visible. [Los marcadores](../../src/Switchyard.Api/wwwroot/warehouse-map.js) se sitúan en la cuadrícula y sus coordenadas se leen también en texto. |
 
-Las posiciones se consultan cada cinco segundos con la pestaña visible, al volver a la pestaña y al pulsar **Actualizar**. Si falla su consulta, el plano conserva los últimos marcadores y avisa. La edición de zonas conserva su propia consulta.
+Las posiciones se consultan cada segundo con la pestaña visible, al volver a la pestaña y al pulsar **Actualizar**. Si falla su consulta, el plano conserva los últimos marcadores y avisa. La edición de zonas conserva su propia consulta.
 
 ## Preguntas para la defensa
 
 - **¿Qué ocurre si dos robots se colocan a la vez en una celda?** SQLite ejecuta las escrituras de una en una. Cada escritura comprueba la ocupación y guarda en la misma sentencia. La segunda ve el resultado de la primera y devuelve conflicto. El mismo criterio se aplica si la otra escritura intenta crear una estantería.
-- **¿Esto ya es movimiento?** La posición proviene de la configuración del panel. Las rutas, los movimientos por turnos y las reservas entre celdas se incorporarán en próximas entregas.
+- **¿Para qué sirve la posición inicial?** Es el punto de partida para que el robot pueda [recorrer una tarea](11-movimiento-en-el-plano.md).
 
 ## Comprobaciones
 

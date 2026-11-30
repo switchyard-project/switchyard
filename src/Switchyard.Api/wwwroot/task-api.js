@@ -22,12 +22,15 @@ export async function getTasks(warehouseId = 1) {
     return tasks;
 }
 
-export async function createTask(pickup, destination, warehouseId = 1) {
+export async function createTask(pickup, destination, warehouseId = 1, route = {}) {
     const task = await requestJson(tasksUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pickup, destination, warehouseId })
-    }, { 400: "Revisa la recogida y el destino: cada campo necesita entre 1 y 60 caracteres y no puede contener solo espacios." });
+        body: JSON.stringify({ pickup, destination, warehouseId, ...route })
+    }, {
+        400: "Revisa los nombres y comprueba que las coordenadas estén dentro del almacén.",
+        409: "La recogida o la entrega está en una estantería. Elige una celda libre junto a ella."
+    });
 
     if (!isTask(task) || task.warehouseId !== warehouseId || task.status !== "pending"
         || task.pickup !== pickup.trim() || task.destination !== destination.trim()) {
