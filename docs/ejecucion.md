@@ -109,7 +109,7 @@ Si una creación no recibe respuesta, actualiza y comprueba la lista antes de re
 | Pasar una URL incorrecta | Mensaje de uso y salida `1`, antes de hacer la petición. |
 | No recibir respuesta en 10 segundos | El cliente informa del tiempo de espera y termina con salida `1`. |
 
-Un error de red o un tiempo de espera no prueba que el servidor no haya guardado el registro. Antes de repetir el alta, consulta el identificador cuando la API vuelva a estar disponible. No hay reintentos automáticos.
+Un error de red o un tiempo de espera no prueba que el servidor no haya guardado el registro. Antes de repetir el alta, consulta el identificador cuando la API vuelva a estar disponible. El cliente envía el alta una sola vez.
 
 ## Configuración y otro equipo
 
@@ -164,6 +164,8 @@ La página inicial ahora permite crear o elegir un almacén. Desde su plano pued
 
 En **Tareas**, usa **Asignar una tarea** para elegir una entrega pendiente y un robot sin tarea activa. Al ejecutar `--work ID`, ese robot recoge primero la asignación que le has dado. Pulsa Intro en su consola para finalizarla. Consulta [la explicación y la demo](funcionalidades/06-asignacion-desde-la-web.md).
 
+Para que el robot espere y complete sin pulsar Intro, arráncalo en [modo automático](funcionalidades/09-robot-automatico.md) antes de asignarle la tarea.
+
 ## Perfiles de inicio
 
-La API incluye el perfil `Switchyard.Api` con puerto 5080; el cliente ofrece `Robot.Work` y `Robot.Register`. Para arrancar desde Visual Studio, sigue [la guía de proyectos de inicio](visual-studio.md). En terminal puedes seleccionarlos con `--launch-profile`; los argumentos escritos después de `--` siguen teniendo prioridad.
+La API incluye el perfil `Switchyard.Api` con puerto 5080. El cliente ofrece `Robot.Work`, `Robot.Auto` y `Robot.Register`. Para arrancar desde Visual Studio, sigue [la guía de proyectos de inicio](visual-studio.md). En terminal puedes seleccionarlos con `--launch-profile`; los argumentos escritos después de `--` siguen teniendo prioridad.

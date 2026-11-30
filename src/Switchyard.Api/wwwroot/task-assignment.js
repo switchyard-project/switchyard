@@ -46,7 +46,7 @@ export function mountAssignmentForm(warehouseId, refresh) {
         message.textContent = "Guardando asignación…";
         try {
             await assignTask(taskId, robotId, warehouseId);
-            message.textContent = `Tarea #${taskId} asignada a ${robotId}. Ya puede recogerla desde su consola.`;
+            message.textContent = `Tarea #${taskId} asignada a ${robotId}.`;
         } catch (error) {
             message.textContent = `${error.message} Si no llegó la respuesta, consulta el estado antes de reintentar: puede haberse guardado.`;
         } finally {

@@ -1,6 +1,7 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
+const { once } = require('node:events');
 const { mkdtemp, rm } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
@@ -267,6 +268,42 @@ test('keeps links in the same warehouse during a slow context lookup', async t =
     await page.waitForURL(`**/robots.html?warehouse=${warehouse.id}`);
     await page.waitForFunction(name => document.querySelector('#warehouse-name').textContent === name, warehouse.name);
     assert.equal(await page.getByRole('link', { name: 'Robots', exact: true }).getAttribute('aria-current'), 'page');
+});
+
+test('an automatic robot completes successive assignments made from the panel', { timeout: 30000 }, async t => {
+    const { page, warehouse } = await fixture(t);
+    const robotId = 'AUTO-01';
+    await post('/api/robots', { id: robotId, warehouseId: warehouse.id });
+    const createTask = pickup => post('/api/tasks', { pickup, destination: 'Muelle', warehouseId: warehouse.id });
+    const pending = await createTask('Sin asignar');
+    const first = await createTask('Estantería A');
+    const second = await createTask('Estantería B');
+
+    const robotDll = path.join(root, 'src/Switchyard.Robot/bin/Release/net10.0/Switchyard.Robot.dll');
+    const worker = spawn('dotnet', [robotDll, '--auto', robotId, baseUrl], { windowsHide: true, stdio: ['ignore', 'pipe', 'inherit'] });
+    const workerExit = once(worker, 'exit');
+    t.after(async () => {
+        if (worker.exitCode === null && worker.signalCode === null) worker.kill();
+        await workerExit;
+    });
+    const [opening] = await Promise.race([once(worker.stdout, 'data'), workerExit.then(() => {
+        throw new Error('Automatic robot exited before waiting for work.');
+    })]);
+    assert.match(String(opening), /en espera/);
+
+    await page.goto(`${baseUrl}/tasks.html?warehouse=${warehouse.id}`);
+    const row = id => page.locator('.task-row').filter({
+        has: page.getByRole('heading', { name: `Tarea #${id}`, exact: true })
+    });
+
+    for (const task of [first, second]) {
+        await page.locator('#assignment-task').selectOption(String(task.id));
+        await page.locator('#assignment-robot').selectOption(robotId);
+        await page.getByRole('button', { name: 'Asignar tarea', exact: true }).click();
+        await row(task.id).locator('.task-status[data-state="completed"]').waitFor({ timeout: 12000 });
+    }
+
+    assert.equal(await row(pending.id).locator('.task-status').getAttribute('data-state'), 'pending');
 });
 
 test('follows the system, preserves the editor when toggled and remembers the choice across pages and tabs', async t => {

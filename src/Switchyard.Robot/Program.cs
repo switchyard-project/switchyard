@@ -7,7 +7,8 @@ internal static class Program
 {
     private static async Task<int> Main(string[] args)
     {
-        var runTask = args.Length > 0 && args[0] == "--work";
+        var mode = args.FirstOrDefault();
+        var runTask = mode is "--work" or "--auto";
         if (runTask)
         {
             args = args[1..];
@@ -17,6 +18,7 @@ internal static class Program
         {
             Console.Error.WriteLine("Uso: Switchyard.Robot <ID> [URL del servidor]");
             Console.Error.WriteLine("Para pedir una tarea: Switchyard.Robot --work <ID> [URL del servidor]");
+            Console.Error.WriteLine("Para esperar asignaciones: Switchyard.Robot --auto <ID> [URL del servidor]");
             return 1;
         }
 
@@ -41,6 +43,11 @@ internal static class Program
 
         try
         {
+            if (mode == "--auto")
+            {
+                return await RunAutomaticAsync(api, args[0]);
+            }
+
             if (runTask)
             {
                 return await RunTaskAsync(api, args[0]);
@@ -58,6 +65,10 @@ internal static class Program
         catch (HttpRequestException exception) when (!runTask && exception.StatusCode == HttpStatusCode.BadRequest)
         {
             Console.Error.WriteLine("La API ha rechazado el identificador. Usa 1–32 caracteres: A–Z, 0–9, guion o guion bajo, empezando por una letra o un número.");
+        }
+        catch (HttpRequestException exception) when (mode == "--auto" && exception.StatusCode == HttpStatusCode.NotFound)
+        {
+            Console.Error.WriteLine($"No se encontró el robot {args[0]}. Regístralo antes de esperar asignaciones.");
         }
         catch (HttpRequestException exception)
         {
@@ -78,6 +89,32 @@ internal static class Program
         }
 
         return 1;
+    }
+
+    private static async Task<int> RunAutomaticAsync(RobotApiClient api, string robotId)
+    {
+        using var cancellation = new CancellationTokenSource();
+        ConsoleCancelEventHandler cancel = (_, args) =>
+        {
+            args.Cancel = true;
+            cancellation.Cancel();
+        };
+
+        Console.CancelKeyPress += cancel;
+        try
+        {
+            await AutomaticWorker.RunAsync(api, robotId, cancellation.Token);
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            Console.WriteLine($"Robot {robotId} detenido.");
+        }
+        finally
+        {
+            Console.CancelKeyPress -= cancel;
+        }
+
+        return 0;
     }
 
     private static async Task<int> RunTaskAsync(RobotApiClient api, string robotId)

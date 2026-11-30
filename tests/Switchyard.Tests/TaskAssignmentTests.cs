@@ -36,6 +36,37 @@ public sealed class TaskAssignmentTests : IDisposable
     }
 
     [Fact]
+    public async Task GetAssignedTask_OnlyReturnsTheRobotsActiveAssignment()
+    {
+        var robot = new RobotApiClient(_client);
+        await robot.RegisterAsync("R01");
+        await robot.RegisterAsync("R02");
+        var pending = await CreateTaskAsync();
+        var task = await CreateTaskAsync();
+
+        Assert.Null(await robot.GetAssignedTaskAsync("R01"));
+        using var assigned = await AssignAsync(task.Id, "R01");
+        assigned.EnsureSuccessStatusCode();
+
+        var activeTask = await robot.GetAssignedTaskAsync("R01");
+        Assert.NotNull(activeTask);
+        Assert.Equal(task.Id, activeTask.Id);
+        Assert.Null(await robot.GetAssignedTaskAsync("R02"));
+        var unchanged = await _client.GetFromJsonAsync<TransportTaskResponse>($"/api/tasks/{pending.Id}");
+        Assert.Equal(pending, unchanged);
+
+        await robot.CompleteTaskAsync("R01", task.Id);
+        Assert.Null(await robot.GetAssignedTaskAsync("R01"));
+    }
+
+    [Fact]
+    public async Task GetAssignedTask_WithUnknownRobot_ReturnsNotFound()
+    {
+        using var response = await _client.GetAsync("/api/robots/MISSING/tasks/assigned");
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Assign_RejectsBusyRobotAndTaskOwnedByAnotherRobot()
     {
         await _client.PostAsJsonAsync("/api/robots", new { id = "R01" });

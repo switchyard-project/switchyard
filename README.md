@@ -16,7 +16,7 @@
   <a href="docs/README.md">Documentación técnica</a>
 </p>
 
-> **Ya puedes probarlo:** registra robots desde el panel web o desde el cliente .NET. Crea tareas, elige qué robot las recibe desde la web y sigue cómo el cliente .NET las recoge y confirma su entrega simulada. SQLite conserva las altas y las tareas. Ya puedes crear almacenes, dibujar sus zonas arrastrando y pulsarlas para ver sus medidas en metros. El movimiento y las rutas siguen pendientes.
+> **Ya puedes probarlo:** registra robots desde el panel web o desde el cliente .NET. Crea tareas, elige qué robot las recibe desde la web y deja el cliente .NET en [modo automático](docs/funcionalidades/09-robot-automatico.md) para que confirme sus entregas simuladas. SQLite conserva las altas y las tareas. Ya puedes crear almacenes, dibujar sus zonas arrastrando y pulsarlas para ver sus medidas en metros. El movimiento y las rutas siguen pendientes.
 
 ## La idea
 

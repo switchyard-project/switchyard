@@ -81,6 +81,23 @@ public sealed class TransportTaskRepository
         return tasks;
     }
 
+    public TransportTaskResponse? GetAssignedTask(string robotId)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT id, pickup, destination, robot_id, completed, warehouse_id
+            FROM transport_tasks
+            WHERE robot_id = $robotId AND completed = 0;
+            """;
+        command.Parameters.AddWithValue("$robotId", robotId);
+
+        using var reader = command.ExecuteReader();
+        return reader.Read() ? ReadTask(reader) : null;
+    }
+
     public TransportTaskResponse? Claim(string robotId)
     {
         using var connection = new SqliteConnection(_connectionString);

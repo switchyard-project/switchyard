@@ -29,6 +29,19 @@ public sealed class RobotApiClient
         return robot;
     }
 
+    public async Task<TransportTaskResponse?> GetAssignedTaskAsync(
+        string robotId, CancellationToken cancellationToken = default)
+    {
+        var robotPath = $"api/robots/{Uri.EscapeDataString(robotId)}";
+        using var response = await _httpClient.GetAsync($"{robotPath}/tasks/assigned", cancellationToken);
+        if (response.StatusCode == HttpStatusCode.NoContent)
+        {
+            return null;
+        }
+
+        return await ReadTaskAsync(response, robotId, TransportTaskResponse.Assigned, cancellationToken);
+    }
+
     public async Task<TransportTaskResponse?> ClaimTaskAsync(
         string robotId, CancellationToken cancellationToken = default)
     {

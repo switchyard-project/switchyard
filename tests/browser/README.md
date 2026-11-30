@@ -21,4 +21,6 @@ En Linux puede ser necesario `npx playwright install --with-deps chromium`. La C
 
 Las pruebas cubren dibujo en ambos sentidos, confirmación explícita, persistencia tras recargar, coordenadas manuales, solapamientos, cancelación, fallo de red, foco y selección durante consultas, interacción táctil, planos de 50 × 50 m y conflictos con otro cliente. También comprueban ambos temas en las cuatro páginas, preferencia del sistema, navegación y recarga, sincronización entre pestañas y almacenamiento bloqueado. El selector también se comprueba a 320 píxeles con dos almacenes y navegación por teclado. Una consulta de contexto retenida verifica que el enlace conserva el almacén mientras carga. Axe comprueba un conjunto de reglas WCAG A/AA en la vista móvil; no sustituye una auditoría manual completa ni una prueba con un teléfono físico.
 
+La suite también arranca un proceso .NET en modo automático, asigna tareas desde el panel y comprueba que aparecen completadas. Una tarea pendiente permanece disponible para asignar.
+
 Node, Playwright y axe son herramientas de desarrollo. El usuario de Switchyard sigue necesitando solo .NET y un navegador para ejecutar la aplicación.

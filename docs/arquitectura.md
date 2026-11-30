@@ -6,7 +6,7 @@
 
 - `Switchyard.Api` usa ASP.NET Core sobre .NET 10 y expone el registro y la gestión de tareas.
 - `Switchyard.Api/wwwroot`: paneles de robots y tareas en HTML, CSS y módulos JavaScript. Usan la misma API REST; la página visible consulta su lista cada cinco segundos y permite actualizar manualmente. Comparten transporte HTTP y gestión de carga, errores y envíos.
-- `Switchyard.Robot` es el cliente de consola .NET. Registra un robot o, con `--work`, pide y completa una tarea por HTTP.
+- `Switchyard.Robot` es el cliente de consola .NET. Registra robots, hace una entrega manual con `--work` o espera asignaciones y confirma entregas simuladas con [`--auto`](funcionalidades/09-robot-automatico.md).
 - `Switchyard.Contracts`: tipos de los mensajes JSON; no contiene lógica de movimiento ni acceso a datos.
 - `Switchyard.Tests`: pruebas xUnit del contrato, el cliente y la persistencia en SQLite real.
 
