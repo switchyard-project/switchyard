@@ -16,7 +16,7 @@ El [README principal](../README.md) presenta la aplicación. Aquí guardaremos l
 | [06 · Asignación desde la web](funcionalidades/06-asignacion-desde-la-web.md) | Elección de robot, concurrencia con la consola y defensa de las decisiones. |
 | [07 · Editor visual](funcionalidades/07-editor-visual-del-almacen.md) | Dibujo por arrastre, fichas, escala en metros y pruebas del navegador. |
 | [08 · Modos claro y oscuro](funcionalidades/08-modos-claro-y-oscuro.md) | Preferencia del navegador, paleta compartida y consistencia de las cuatro páginas. |
-| [09 · Robot automático](funcionalidades/09-robot-automatico.md) | Espera de asignaciones, confirmaciones automáticas y reintentos del cliente .NET. |
+| [09 · Robot automático](funcionalidades/09-robot-automatico.md) | Espera de asignaciones, confirmaciones automáticas y reintentos del cliente .NET. Consulta también el [regreso a carga](funcionalidades/13-regreso-a-carga.md). |
 | [10 · Posiciones de robots](funcionalidades/10-posiciones-de-robots.md) | Colocación en el plano, ocupación de celdas y persistencia. |
 | [11 · Movimiento en el plano](funcionalidades/11-movimiento-en-el-plano.md) | Recogida y entrega por coordenadas, búsqueda de camino y actualización del plano. |
 | [12 · Elegir zonas al crear una tarea](funcionalidades/12-tareas-desde-zonas.md) | Selección por nombre y cálculo de la celda de acceso a una zona. |

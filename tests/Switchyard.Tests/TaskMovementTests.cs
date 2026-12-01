@@ -127,6 +127,127 @@ public sealed class TaskMovementTests : IDisposable
         Assert.Equal(HttpStatusCode.Conflict, occupied.StatusCode);
     }
 
+    [Fact]
+    public async Task ChargingUsesAReachableFreeCellAndRejectsDuplicateStepsFromTheSamePosition()
+    {
+        var warehouse = await CreateWarehouseAsync(3, 5);
+        var robot = new RobotApiClient(_client);
+        var start = new RobotPosition(2, 1);
+        await RegisterAsync("R01", warehouse);
+        await RegisterAsync("R02", warehouse);
+        await PlaceAsync("R01", start);
+        await PlaceAsync("R02", new RobotPosition(1, 1));
+        using var shelf = await AddShelfAsync(warehouse, 2, 2);
+        shelf.EnsureSuccessStatusCode();
+        await AddChargingAsync(warehouse, 1, 1);
+        await AddChargingAsync(warehouse, 2, 4);
+        var delivery = await FinishAtAsync(warehouse, robot, start);
+
+        var attempts = await Task.WhenAll(RequestChargingStepAsync(start), RequestChargingStepAsync(start));
+        try
+        {
+            var move = Assert.Single(attempts, attempt => attempt.StatusCode == HttpStatusCode.OK);
+            Assert.Single(attempts, attempt => attempt.StatusCode == HttpStatusCode.NoContent);
+            Assert.Equal(new RobotPosition(3, 1), await move.Content.ReadFromJsonAsync<RobotPosition>());
+        }
+        finally
+        {
+            foreach (var attempt in attempts) attempt.Dispose();
+        }
+
+        Assert.Equal(new RobotPosition(3, 2), await robot.MoveTowardsChargingAsync("R01"));
+        Assert.Equal(new RobotPosition(3, 3), await robot.MoveTowardsChargingAsync("R01"));
+        Assert.Equal(new RobotPosition(2, 3), await robot.MoveTowardsChargingAsync("R01"));
+        Assert.Equal(new RobotPosition(2, 4), await robot.MoveTowardsChargingAsync("R01"));
+        Assert.Null(await robot.MoveTowardsChargingAsync("R01"));
+        var completed = await _client.GetFromJsonAsync<TransportTaskResponse>($"/api/tasks/{delivery}");
+        Assert.Equal(TransportTaskResponse.Completed, completed!.Status);
+    }
+
+    [Fact]
+    public async Task RobotReturnsOnlyAfterADeliveryAndAnAssignmentInterruptsCharging()
+    {
+        var warehouse = await CreateWarehouseAsync(1, 5);
+        var robot = new RobotApiClient(_client);
+        var start = new RobotPosition(1, 1);
+        var middle = new RobotPosition(1, 2);
+        await RegisterAsync("R01", warehouse);
+        await AddChargingAsync(warehouse, 1, 5);
+        await PlaceAsync("R01", start);
+
+        Assert.Null(await robot.MoveTowardsChargingAsync("R01"));
+        await FinishAtAsync(warehouse, robot, start);
+        Assert.Equal(middle, await robot.MoveTowardsChargingAsync("R01"));
+
+        var next = await CreateTaskAsync(warehouse, middle, start);
+        await AssignAsync(next.Id, "R01");
+        using var stale = await RequestChargingStepAsync(middle);
+        Assert.Equal(HttpStatusCode.NoContent, stale.StatusCode);
+        Assert.Equal(RobotStepResponse.Completed, (await robot.AdvanceTaskAsync("R01", next.Id, 1)).Status);
+        Assert.Equal(middle, await robot.MoveTowardsChargingAsync("R01"));
+    }
+
+    [Fact]
+    public async Task ChargingWaitsForAPassageAndLeavesUnfinishedTaskEndpointsFree()
+    {
+        var warehouse = await CreateWarehouseAsync(2, 4);
+        var robot = new RobotApiClient(_client);
+        var start = new RobotPosition(1, 1);
+        var charger = new RobotPosition(1, 4);
+        await RegisterAsync("R01", warehouse);
+        await RegisterAsync("R02", warehouse);
+        await PlaceAsync("R01", start);
+        await PlaceAsync("R02", new RobotPosition(1, 3));
+        using var shelf = await _client.PostAsJsonAsync($"/api/warehouses/{warehouse}/zones", new
+        {
+            name = "Lateral",
+            kind = "shelf",
+            startRow = 2,
+            startColumn = 2,
+            rows = 1,
+            columns = 3
+        });
+        shelf.EnsureSuccessStatusCode();
+        await AddChargingAsync(warehouse, charger.Row, charger.Column);
+        await FinishAtAsync(warehouse, robot, start);
+
+        Assert.Null(await robot.MoveTowardsChargingAsync("R01"));
+        await PlaceAsync("R02", new RobotPosition(2, 1));
+        var pending = await CreateTaskAsync(warehouse, new RobotPosition(1, 3), charger);
+        Assert.Null(await robot.MoveTowardsChargingAsync("R01"));
+
+        await AssignAsync(pending.Id, "R01");
+        await robot.AdvanceTaskAsync("R01", pending.Id, 1);
+        await robot.AdvanceTaskAsync("R01", pending.Id, 2);
+        Assert.Equal(RobotStepResponse.Completed, (await robot.AdvanceTaskAsync("R01", pending.Id, 3)).Status);
+        Assert.Null(await robot.MoveTowardsChargingAsync("R01"));
+    }
+
+    private async Task<long> FinishAtAsync(long warehouse, RobotApiClient robot, RobotPosition cell)
+    {
+        var task = await CreateTaskAsync(warehouse, cell, cell);
+        await AssignAsync(task.Id, "R01");
+        Assert.Equal(RobotStepResponse.Completed, (await robot.AdvanceTaskAsync("R01", task.Id, 1)).Status);
+        return task.Id;
+    }
+
+    private Task<HttpResponseMessage> RequestChargingStepAsync(RobotPosition from) =>
+        _client.PutAsJsonAsync("/api/robots/R01/charging-step", from);
+
+    private async Task AddChargingAsync(long warehouse, int row, int column)
+    {
+        using var response = await _client.PostAsJsonAsync($"/api/warehouses/{warehouse}/zones", new
+        {
+            name = $"Carga {row} {column}",
+            kind = "charging",
+            startRow = row,
+            startColumn = column,
+            rows = 1,
+            columns = 1
+        });
+        response.EnsureSuccessStatusCode();
+    }
+
     private async Task<long> CreateWarehouseAsync(int rows, int columns)
     {
         using var response = await _client.PostAsJsonAsync("/api/warehouses", new { name = "Prueba", rows, columns });

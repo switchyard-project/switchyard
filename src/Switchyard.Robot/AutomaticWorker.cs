@@ -37,6 +37,10 @@ internal static class AutomaticWorker
                         await Task.Delay(SimulatedDeliveryDuration, cancellationToken);
                         pendingCompletionId = task.Id;
                     }
+                    else if (await api.MoveTowardsChargingAsync(robotId, cancellationToken) is { } chargingPosition)
+                    {
+                        Console.WriteLine($"Regreso a carga: ({chargingPosition.Row}, {chargingPosition.Column}).");
+                    }
                 }
 
                 if (pendingCompletionId is long taskId)

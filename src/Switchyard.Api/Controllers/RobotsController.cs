@@ -10,11 +10,13 @@ public sealed class RobotsController : ControllerBase
 {
     private readonly WarehouseRepository _warehouses;
     private readonly RobotRepository _robots;
+    private readonly TaskMovementRepository _movement;
 
-    public RobotsController(RobotRepository robots, WarehouseRepository warehouses)
+    public RobotsController(RobotRepository robots, WarehouseRepository warehouses, TaskMovementRepository movement)
     {
         _robots = robots;
         _warehouses = warehouses;
+        _movement = movement;
     }
 
     [HttpPost]
@@ -71,6 +73,16 @@ public sealed class RobotsController : ControllerBase
         return _robots.TrySetPosition(id, position)
             ? Ok(position)
             : Problem(statusCode: StatusCodes.Status409Conflict, title: "La celda está ocupada por un robot o una estantería.");
+    }
+
+    [HttpPut("{id}/charging-step")]
+    public ActionResult<RobotPosition> MoveTowardsCharging(string id, RobotPosition expectedPosition)
+    {
+        if (_robots.GetById(id) is null) return NotFound();
+        if (expectedPosition.Row < 1 || expectedPosition.Column < 1) return BadRequest();
+
+        var next = _movement.AdvanceTowardsCharging(id, expectedPosition);
+        return next is null ? NoContent() : Ok(next);
     }
 
     [HttpGet]

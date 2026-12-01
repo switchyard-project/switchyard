@@ -8,8 +8,13 @@ internal static class GridPath
 
     public static RobotPosition? FindNext(RobotPosition start, RobotPosition target, bool[,] blocked)
     {
-        if (start == target) return start;
         if (blocked[target.Row, target.Column]) return null;
+        return FindNext(start, blocked, position => position == target);
+    }
+
+    public static RobotPosition? FindNext(RobotPosition start, bool[,] blocked, Func<RobotPosition, bool> isTarget)
+    {
+        if (isTarget(start)) return start;
 
         var visited = new HashSet<RobotPosition> { start };
         var queue = new Queue<(RobotPosition Cell, RobotPosition? First)>();
@@ -30,7 +35,7 @@ internal static class GridPath
                 var next = new RobotPosition(row, column);
                 if (!visited.Add(next)) continue;
                 var first = entry.First ?? next;
-                if (next == target) return first;
+                if (isTarget(next)) return first;
                 queue.Enqueue((next, first));
             }
         }
