@@ -3,6 +3,7 @@ import { mountAssignmentForm } from "./task-assignment.js";
 import { loadWarehouseContext } from "./warehouse-context.js";
 import { getTasks, createTask } from "./task-api.js";
 import { mountCollectionPanel } from "./collection-panel.js";
+import { mountTaskLocations } from "./task-locations.js";
 
 const taskList = document.querySelector("#task-list");
 const taskTemplate = document.querySelector("#task-template");
@@ -10,20 +11,6 @@ const statusLabels = { pending: "Pendiente", assigned: "Asignada", completed: "C
 
 function placeLabel(name, cell) {
     return cell ? `${name} · (${cell.row}, ${cell.column})` : name;
-}
-
-function readRoute(data) {
-    const coordinates = ["pickupRow", "pickupColumn", "destinationRow", "destinationColumn"]
-        .map(name => data.get(name));
-    if (coordinates.every(value => value === "")) return {};
-    if (coordinates.some(value => value === "")) {
-        throw new Error("Indica la fila y la columna de la recogida y del destino.");
-    }
-    const [pickupRow, pickupColumn, destinationRow, destinationColumn] = coordinates.map(Number);
-    return {
-        pickupCell: { row: pickupRow, column: pickupColumn },
-        destinationCell: { row: destinationRow, column: destinationColumn }
-    };
 }
 
 function renderTasks(tasks) {
@@ -51,15 +38,22 @@ if (warehouse) {
     const form = document.querySelector("#task-form");
     for (const name of ["pickupRow", "destinationRow"]) form.elements[name].max = warehouse.rows;
     for (const name of ["pickupColumn", "destinationColumn"]) form.elements[name].max = warehouse.columns;
+    const locations = mountTaskLocations(form, warehouse);
     const panel = mountCollectionPanel({
         form,
         load: async () => {
-            const [tasks, latestRobots] = await Promise.all([getTasks(warehouse.id), getRobots(warehouse.id)]);
+            const [tasks, latestRobots] = await Promise.all([
+                getTasks(warehouse.id), getRobots(warehouse.id), locations.refresh()
+            ]);
             robots = latestRobots;
             return tasks;
         },
         render: renderTasks,
-        create: data => createTask(data.get("pickup"), data.get("destination"), warehouse.id, readRoute(data)),
+        create: data => {
+            const { pickup, destination, route } = locations.read(data);
+            return createTask(pickup, destination, warehouse.id, route);
+        },
+        onCreated: locations.syncMode,
         createdMessage: task => `Tarea #${task.id} creada. Ya está pendiente de asignación.`,
         uncertaintyMessage: "Si no recibiste confirmación, actualiza y comprueba la lista antes de crear otra: podría haberse guardado."
     });

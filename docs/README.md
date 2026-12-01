@@ -19,6 +19,7 @@ El [README principal](../README.md) presenta la aplicación. Aquí guardaremos l
 | [09 · Robot automático](funcionalidades/09-robot-automatico.md) | Espera de asignaciones, confirmaciones automáticas y reintentos del cliente .NET. |
 | [10 · Posiciones de robots](funcionalidades/10-posiciones-de-robots.md) | Colocación en el plano, ocupación de celdas y persistencia. |
 | [11 · Movimiento en el plano](funcionalidades/11-movimiento-en-el-plano.md) | Recogida y entrega por coordenadas, búsqueda de camino y actualización del plano. |
+| [12 · Elegir zonas al crear una tarea](funcionalidades/12-tareas-desde-zonas.md) | Selección por nombre y cálculo de la celda de acceso a una zona. |
 | [Criterios de código](criterios-de-codigo.md) | Cómo mantener el código sencillo, legible y verificable en las siguientes entregas. |
 | [Cómo trabajamos](flujo-de-trabajo.md) | Responsables, issues, ramas, commits, pull requests y criterios de revisión. Punto de entrada para colaboradores. |
 | [Arquitectura del proyecto](arquitectura.md) | Qué componentes existen y qué sigue propuesto para la coordinación de robots. |
