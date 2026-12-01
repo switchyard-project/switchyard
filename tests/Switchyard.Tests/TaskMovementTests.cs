@@ -27,7 +27,7 @@ public sealed class TaskMovementTests : IDisposable
         using var shelf = await AddShelfAsync(warehouse, 2, 2);
         Assert.Equal(HttpStatusCode.Created, shelf.StatusCode);
         var task = await CreateTaskAsync(warehouse, new RobotPosition(2, 3), new RobotPosition(2, 4));
-        Assert.Null(await robot.ClaimTaskAsync("R01"));
+        Assert.Equal(task.Id, (await robot.ClaimTaskAsync("R01"))!.Id);
         await AssignAsync(task.Id, "R01");
 
         using var earlyCompletion = await _client.PutAsync($"/api/robots/R01/tasks/{task.Id}/completion", null);

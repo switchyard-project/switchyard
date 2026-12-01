@@ -11,10 +11,12 @@ public sealed class TransportTasksController : ControllerBase
     private readonly WarehouseRepository _warehouses;
     private readonly TransportTaskRepository _tasks;
     private readonly RobotRepository _robots;
+    private readonly EventRepository _events;
 
-    public TransportTasksController(TransportTaskRepository tasks, RobotRepository robots, WarehouseRepository warehouses)
+    public TransportTasksController(TransportTaskRepository tasks, RobotRepository robots, WarehouseRepository warehouses, EventRepository events)
     {
         _tasks = tasks;
+        _events = events;
         _robots = robots;
         _warehouses = warehouses;
     }
@@ -41,6 +43,24 @@ public sealed class TransportTasksController : ControllerBase
             : CreatedAtAction(nameof(GetById), new { id = task.Id }, task);
     }
 
+    [HttpPut("{id:long}")]
+    public ActionResult<TransportTaskResponse> Update(long id, CreateTransportTaskRequest request)
+    {
+        var warehouse = _warehouses.GetById(request.WarehouseId);
+        if (warehouse is null || _tasks.GetById(id) is null) return NotFound();
+        if ((request.PickupCell is null) != (request.DestinationCell is null)
+            || (request.PickupCell is not null && !IsInside(request.PickupCell, warehouse))
+            || (request.DestinationCell is not null && !IsInside(request.DestinationCell, warehouse)))
+            return Problem(statusCode: 400, title: "Indica las dos celdas dentro del almacén.");
+        var task = _tasks.Update(id, request);
+        return task is null ? Problem(statusCode: 409,
+            title: "Solo se pueden editar tareas pendientes, en su almacén y sin cubrir estanterías.") : Ok(task);
+    }
+
+    [HttpDelete("{id:long}")]
+    public IActionResult Delete(long id) => _tasks.Delete(id) ? NoContent() : Problem(statusCode: 409,
+        title: "La tarea no existe o ya ha sido asignada. Actualiza la lista.");
+
     [HttpGet("{id:long}")]
     public ActionResult<TransportTaskResponse> GetById(long id)
     {
@@ -65,6 +85,7 @@ public sealed class TransportTasksController : ControllerBase
             return Problem(statusCode: StatusCodes.Status404NotFound, title: "No se ha encontrado el robot.");
         }
 
+        if (User.HasClaim("robot_id", robotId)) _events.Touch(robotId);
         var task = _tasks.GetAssignedTask(robotId);
         return task is null ? NoContent() : Ok(task);
     }
@@ -77,6 +98,7 @@ public sealed class TransportTasksController : ControllerBase
             return Problem(statusCode: StatusCodes.Status404NotFound, title: "No se ha encontrado el robot.");
         }
 
+        if (User.HasClaim("robot_id", robotId)) _events.Touch(robotId);
         var task = _tasks.Claim(robotId);
         return task is null ? NoContent() : Ok(task);
     }

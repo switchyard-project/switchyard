@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Hosting;
+using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Switchyard.Tests;
@@ -12,8 +14,36 @@ internal sealed class TestApiFactory : WebApplicationFactory<Program>
         _databasePath = databasePath;
     }
 
+    public new HttpClient CreateClient()
+    {
+        var client = CreateAnonymousClient();
+        SignInAsync(client, "tests@switchyard.local", "Tests.Password-2026!").GetAwaiter().GetResult();
+        return client;
+    }
+
+    public HttpClient CreateAnonymousClient() => base.CreateClient();
+
+    public static async Task SignInAsync(HttpClient client, string email, string password)
+    {
+        await RefreshCsrfAsync(client);
+        using var response = await client.PostAsJsonAsync("/api/auth/login", new { email, password });
+        response.EnsureSuccessStatusCode();
+        await RefreshCsrfAsync(client);
+    }
+
+    public static async Task RefreshCsrfAsync(HttpClient client)
+    {
+        var csrf = await client.GetFromJsonAsync<JsonElement>("/api/auth/csrf");
+        client.DefaultRequestHeaders.Remove("X-CSRF-TOKEN");
+        client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", csrf.GetProperty("token").GetString());
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        builder.UseEnvironment("Development");
         builder.UseSetting("Database:Path", _databasePath);
+        builder.UseSetting("Demo:Enabled", "false");
+        builder.UseSetting("Bootstrap:AdminEmail", "tests@switchyard.local");
+        builder.UseSetting("Bootstrap:AdminPassword", "Tests.Password-2026!");
     }
 }

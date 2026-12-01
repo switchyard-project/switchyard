@@ -82,19 +82,34 @@ public sealed class WarehouseRepository
         return zones;
     }
 
-    public ZoneResponse? CreateZone(long warehouseId, CreateZoneRequest request)
+    public ZoneResponse? CreateZone(long warehouseId, CreateZoneRequest request) => SaveZone(warehouseId, request, null);
+
+    public ZoneResponse? UpdateZone(long warehouseId, long zoneId, CreateZoneRequest request) => SaveZone(warehouseId, request, zoneId);
+
+    private ZoneResponse? SaveZone(long warehouseId, CreateZoneRequest request, long? zoneId)
     {
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
         using var command = connection.CreateCommand();
         // Checking overlap and inserting share one write, so concurrent requests cannot both win.
         command.CommandText = """
-            INSERT INTO warehouse_zones (warehouse_id, name, kind, start_row, start_column, rows, columns)
-            SELECT $warehouseId, $name, $kind, $startRow, $startColumn, $rows, $columns
+            INSERT INTO warehouse_zones (id, warehouse_id, name, kind, start_row, start_column, rows, columns)
+            SELECT $zoneId, $warehouseId, $name, $kind, $startRow, $startColumn, $rows, $columns
             FROM warehouses w WHERE w.id = $warehouseId
+                AND ($zoneId IS NULL OR EXISTS (SELECT 1 FROM warehouse_zones WHERE id = $zoneId AND warehouse_id = w.id))
+                AND ($zoneId IS NULL OR NOT EXISTS (
+                    SELECT 1 FROM warehouse_zones old JOIN transport_tasks t ON t.warehouse_id = old.warehouse_id
+                    WHERE old.id = $zoneId AND t.completed = 0
+                        AND (old.kind <> $kind OR old.start_row <> $startRow OR old.start_column <> $startColumn
+                            OR old.rows <> $rows OR old.columns <> $columns)
+                        AND ((t.pickup_row >= old.start_row AND t.pickup_row < old.start_row + old.rows
+                            AND t.pickup_column >= old.start_column AND t.pickup_column < old.start_column + old.columns)
+                        OR (t.destination_row >= old.start_row AND t.destination_row < old.start_row + old.rows
+                            AND t.destination_column >= old.start_column AND t.destination_column < old.start_column + old.columns))
+                ))
                 AND $startRow + $rows - 1 <= w.rows AND $startColumn + $columns - 1 <= w.columns
                 AND NOT EXISTS (
-                    SELECT 1 FROM warehouse_zones z WHERE z.warehouse_id = w.id
+                    SELECT 1 FROM warehouse_zones z WHERE z.warehouse_id = w.id AND z.id <> COALESCE($zoneId, 0)
                     AND z.start_row < $startRow + $rows AND z.start_row + z.rows > $startRow
                     AND z.start_column < $startColumn + $columns AND z.start_column + z.columns > $startColumn
                 )
@@ -110,18 +125,44 @@ public sealed class WarehouseRepository
                         OR (t.destination_row >= $startRow AND t.destination_row < $startRow + $rows
                             AND t.destination_column >= $startColumn AND t.destination_column < $startColumn + $columns))
                 ))
-            ON CONFLICT(warehouse_id, name) DO NOTHING RETURNING id;
+            ON CONFLICT(id) DO UPDATE SET name = excluded.name, kind = excluded.kind,
+                start_row = excluded.start_row, start_column = excluded.start_column,
+                rows = excluded.rows, columns = excluded.columns
+            RETURNING id;
             """;
         command.Parameters.AddWithValue("$warehouseId", warehouseId);
+        command.Parameters.AddWithValue("$zoneId", (object?)zoneId ?? DBNull.Value);
         command.Parameters.AddWithValue("$name", request.Name.Trim());
         command.Parameters.AddWithValue("$kind", request.Kind);
         command.Parameters.AddWithValue("$startRow", request.StartRow);
         command.Parameters.AddWithValue("$startColumn", request.StartColumn);
         command.Parameters.AddWithValue("$rows", request.Rows);
         command.Parameters.AddWithValue("$columns", request.Columns);
-        var id = command.ExecuteScalar();
+        object? id;
+        try { id = command.ExecuteScalar(); }
+        catch (SqliteException error) when (error.SqliteErrorCode == 19) { return null; }
         return id is long value ? new ZoneResponse(value, request.Name.Trim(), request.Kind,
             request.StartRow, request.StartColumn, request.Rows, request.Columns) : null;
+    }
+
+    public bool DeleteZone(long warehouseId, long zoneId)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            DELETE FROM warehouse_zones WHERE id = $id AND warehouse_id = $warehouseId
+            AND NOT EXISTS (
+                SELECT 1 FROM transport_tasks t WHERE t.warehouse_id = $warehouseId AND t.completed = 0
+                AND ((t.pickup_row >= start_row AND t.pickup_row < start_row + rows
+                    AND t.pickup_column >= start_column AND t.pickup_column < start_column + columns)
+                OR (t.destination_row >= start_row AND t.destination_row < start_row + rows
+                    AND t.destination_column >= start_column AND t.destination_column < start_column + columns))
+            );
+            """;
+        command.Parameters.AddWithValue("$id", zoneId);
+        command.Parameters.AddWithValue("$warehouseId", warehouseId);
+        return command.ExecuteNonQuery() == 1;
     }
 
     private static WarehouseResponse ReadWarehouse(SqliteDataReader reader) =>

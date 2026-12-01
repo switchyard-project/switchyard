@@ -64,7 +64,7 @@ public sealed class TransportTaskRepository
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT id, pickup, destination, robot_id, completed, warehouse_id,
-                pickup_row, pickup_column, destination_row, destination_column, route_step
+                pickup_row, pickup_column, destination_row, destination_column, route_step, picked_up
             FROM transport_tasks
             WHERE id = $id;
             """;
@@ -82,7 +82,7 @@ public sealed class TransportTaskRepository
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT id, pickup, destination, robot_id, completed, warehouse_id,
-                pickup_row, pickup_column, destination_row, destination_column, route_step
+                pickup_row, pickup_column, destination_row, destination_column, route_step, picked_up
             FROM transport_tasks
             WHERE warehouse_id = $warehouseId
             ORDER BY id;
@@ -107,7 +107,7 @@ public sealed class TransportTaskRepository
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT id, pickup, destination, robot_id, completed, warehouse_id,
-                pickup_row, pickup_column, destination_row, destination_column, route_step
+                pickup_row, pickup_column, destination_row, destination_column, route_step, picked_up
             FROM transport_tasks
             WHERE robot_id = $robotId AND completed = 0;
             """;
@@ -130,12 +130,12 @@ public sealed class TransportTaskRepository
             WHERE id = (
                 SELECT id FROM transport_tasks
                 WHERE warehouse_id = (SELECT warehouse_id FROM robots WHERE id = $robotId)
-                    AND completed = 0 AND (robot_id = $robotId OR (robot_id IS NULL AND pickup_row IS NULL))
+                    AND completed = 0 AND (robot_id = $robotId OR (robot_id IS NULL AND (pickup_row IS NULL OR EXISTS (SELECT 1 FROM robot_positions WHERE robot_id=$robotId))))
                 ORDER BY robot_id IS NULL, id
                 LIMIT 1
             )
             RETURNING id, pickup, destination, robot_id, completed, warehouse_id,
-                pickup_row, pickup_column, destination_row, destination_column, route_step;
+                pickup_row, pickup_column, destination_row, destination_column, route_step, picked_up;
             """;
         command.Parameters.AddWithValue("$robotId", robotId);
 
@@ -158,7 +158,7 @@ public sealed class TransportTaskRepository
                     WHERE other.robot_id = $robotId AND other.completed = 0 AND other.id <> $id
                 )
             RETURNING id, pickup, destination, robot_id, completed, warehouse_id,
-                pickup_row, pickup_column, destination_row, destination_column, route_step;
+                pickup_row, pickup_column, destination_row, destination_column, route_step, picked_up;
             """;
         command.Parameters.AddWithValue("$id", id);
         command.Parameters.AddWithValue("$robotId", robotId);
@@ -177,13 +177,55 @@ public sealed class TransportTaskRepository
             SET completed = 1
             WHERE id = $id AND robot_id = $robotId AND (pickup_row IS NULL OR completed = 1)
             RETURNING id, pickup, destination, robot_id, completed, warehouse_id,
-                pickup_row, pickup_column, destination_row, destination_column, route_step;
+                pickup_row, pickup_column, destination_row, destination_column, route_step, picked_up;
             """;
         command.Parameters.AddWithValue("$id", id);
         command.Parameters.AddWithValue("$robotId", robotId);
 
         using var reader = command.ExecuteReader();
         return reader.Read() ? ReadTask(reader) : null;
+    }
+
+    public TransportTaskResponse? Update(long id, CreateTransportTaskRequest request)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            UPDATE transport_tasks SET pickup = $pickup, destination = $destination,
+                pickup_row = $pickupRow, pickup_column = $pickupColumn,
+                destination_row = $destinationRow, destination_column = $destinationColumn
+            WHERE id = $id AND warehouse_id = $warehouseId AND robot_id IS NULL AND completed = 0
+            AND NOT EXISTS (
+                SELECT 1 FROM warehouse_zones z WHERE z.warehouse_id = $warehouseId AND z.kind = 'shelf'
+                AND (($pickupRow >= z.start_row AND $pickupRow < z.start_row + z.rows
+                    AND $pickupColumn >= z.start_column AND $pickupColumn < z.start_column + z.columns)
+                OR ($destinationRow >= z.start_row AND $destinationRow < z.start_row + z.rows
+                    AND $destinationColumn >= z.start_column AND $destinationColumn < z.start_column + z.columns))
+            )
+            RETURNING id, pickup, destination, robot_id, completed, warehouse_id,
+                pickup_row, pickup_column, destination_row, destination_column, route_step, picked_up;
+            """;
+        command.Parameters.AddWithValue("$id", id);
+        command.Parameters.AddWithValue("$warehouseId", request.WarehouseId);
+        command.Parameters.AddWithValue("$pickup", request.Pickup.Trim());
+        command.Parameters.AddWithValue("$destination", request.Destination.Trim());
+        command.Parameters.AddWithValue("$pickupRow", (object?)request.PickupCell?.Row ?? DBNull.Value);
+        command.Parameters.AddWithValue("$pickupColumn", (object?)request.PickupCell?.Column ?? DBNull.Value);
+        command.Parameters.AddWithValue("$destinationRow", (object?)request.DestinationCell?.Row ?? DBNull.Value);
+        command.Parameters.AddWithValue("$destinationColumn", (object?)request.DestinationCell?.Column ?? DBNull.Value);
+        using var reader = command.ExecuteReader();
+        return reader.Read() ? ReadTask(reader) : null;
+    }
+
+    public bool Delete(long id)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM transport_tasks WHERE id = $id AND robot_id IS NULL AND completed = 0;";
+        command.Parameters.AddWithValue("$id", id);
+        return command.ExecuteNonQuery() == 1;
     }
 
     private static TransportTaskResponse ReadTask(SqliteDataReader reader)
@@ -197,6 +239,6 @@ public sealed class TransportTaskRepository
         var destinationCell = reader.IsDBNull(8) ? null : new RobotPosition(reader.GetInt32(8), reader.GetInt32(9));
         return new TransportTaskResponse(
             reader.GetInt64(0), reader.GetString(1), reader.GetString(2), status, robotId,
-            reader.GetInt64(5), pickupCell, destinationCell, reader.GetInt64(10));
+            reader.GetInt64(5), pickupCell, destinationCell, reader.GetInt64(10), reader.GetBoolean(11));
     }
 }

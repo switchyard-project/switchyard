@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Switchyard.Api.Data;
+using Switchyard.Api.Security;
 using Switchyard.Contracts;
 
 namespace Switchyard.Api.Controllers;
@@ -23,7 +24,8 @@ public sealed class RobotsController : ControllerBase
     public ActionResult<RobotResponse> Register(RegisterRobotRequest request)
     {
         if (_warehouses.GetById(request.WarehouseId) is null) return NotFound();
-        var robot = new RobotResponse(request.Id, DateTimeOffset.UtcNow, request.WarehouseId);
+        var id = request.Name is null ? request.Id : Guid.NewGuid().ToString("N").ToUpperInvariant();
+        var robot = new RobotResponse(id, DateTimeOffset.UtcNow, request.WarehouseId, Name: request.Name?.Trim() ?? id);
         if (!_robots.TryAdd(robot))
         {
             return Problem(
@@ -33,6 +35,13 @@ public sealed class RobotsController : ControllerBase
         }
 
         return CreatedAtAction(nameof(GetById), new { id = robot.Id }, robot);
+    }
+
+    [HttpPost("{id}/credential")]
+    public IActionResult CreateCredential(string id, [FromServices] AccountRepository accounts)
+    {
+        if (_robots.GetById(id) is null) return NotFound();
+        return Ok(new { token = accounts.IssueRobotToken(id) });
     }
 
     [HttpGet("{id}")]

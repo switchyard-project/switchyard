@@ -1,9 +1,17 @@
 using Switchyard.Api.Data;
+using Switchyard.Api.Demo;
+using Switchyard.Api.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.AddAccessControl();
+builder.Services.AddControllers(options => options.Filters.AddService<AccessFilter>());
+builder.Services.AddSingleton(services => new AccountRepository(GetDatabasePath(services)));
 builder.Services.AddProblemDetails();
+builder.Services.AddSingleton(services => new EventRepository(GetDatabasePath(services)));
+builder.Services.AddHostedService<RobotMonitor>();
+builder.Services.AddSingleton<DemoFleet>();
+builder.Services.AddHostedService(services => services.GetRequiredService<DemoFleet>());
 builder.Services.AddSingleton(services => new RobotRepository(GetDatabasePath(services)));
 builder.Services.AddSingleton(services => new TransportTaskRepository(GetDatabasePath(services)));
 builder.Services.AddSingleton(services => new TaskMovementRepository(GetDatabasePath(services)));
@@ -13,9 +21,12 @@ builder.Services.AddSingleton(services => new WarehouseRepository(GetDatabasePat
 var app = builder.Build();
 
 DatabaseInitializer.Initialize(GetDatabasePath(app.Services));
+app.Services.GetRequiredService<DemoFleet>().Warehouse = DemoInitializer.Initialize(GetDatabasePath(app.Services),
+    app.Environment, app.Configuration, app.Services.GetRequiredService<AccountRepository>());
 app.UseExceptionHandler();
 app.UseDefaultFiles();
 app.UseStaticFiles();
+app.UseAccessControl();
 app.MapControllers();
 app.Run();
 

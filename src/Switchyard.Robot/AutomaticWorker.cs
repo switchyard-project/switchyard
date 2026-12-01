@@ -19,7 +19,7 @@ internal static class AutomaticWorker
             {
                 if (pendingCompletionId is null)
                 {
-                    var task = await api.GetAssignedTaskAsync(robotId, cancellationToken);
+                    var task = await api.ClaimTaskAsync(robotId, cancellationToken);
                     if (task?.PickupCell is not null)
                     {
                         var step = await api.AdvanceTaskAsync(robotId, task.Id, task.Step + 1, cancellationToken);
