@@ -12,10 +12,10 @@ Una tarea puede indicar las celdas de recogida y entrega. Cuando se la asignas a
    dotnet run --project src/Switchyard.Robot --configuration Release -- --auto RUTA-01 http://localhost:5080
    ```
 
-4. En **Tareas**, escribe un nombre para la recogida y otro para el destino. Abre **Recorrido por el plano** e indica recogida en fila 2, columna 3 y entrega en fila 2, columna 5. Crea la tarea y asígnasela al robot.
+4. En **Tareas**, selecciona **Entrada manual** y escribe un nombre para la recogida y otro para el destino. Abre **Recorrido por el plano** e indica recogida en fila 2, columna 3 y entrega en fila 2, columna 5. Crea la tarea y asígnasela al robot.
 5. Abre **Plano**. El robot rodea la estantería por la fila 1 y termina en la fila 2, columna 5. Vuelve a **Tareas** para comprobar que figura como completada.
 
-Asigna las tareas con recorrido desde el panel de **Tareas**. Si el robot empieza sin posición, espera a que la guardes en **Robots**. Si otro robot bloquea el paso, espera y vuelve a buscar un camino en la siguiente petición. Las tareas creadas con solo nombres conservan la entrega simulada de la [versión anterior](09-robot-automatico.md).
+Asigna las tareas con recorrido desde el panel de **Tareas**. También puedes [elegir zonas por nombre](12-tareas-desde-zonas.md) para crear una tarea con coordenadas. Si el robot empieza sin posición, espera a que la guardes en **Robots**. Si otro robot bloquea el paso, espera y vuelve a buscar un camino en la siguiente petición. Las tareas creadas con solo nombres conservan la entrega simulada de la [versión anterior](09-robot-automatico.md).
 
 ## Contrato y persistencia
 

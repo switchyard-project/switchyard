@@ -354,6 +354,8 @@ test('a task created in the panel moves an automatic robot around a shelf on the
     });
 
     await page.goto(`${baseUrl}/tasks.html?warehouse=${warehouse.id}`);
+    await page.getByLabel('Zona de recogida').waitFor();
+    await page.getByLabel('Cómo indicar los lugares').selectOption('manual');
     await page.getByLabel('Lugar de recogida').fill('Pasillo de recogida');
     await page.getByLabel('Destino', { exact: true }).fill('Muelle');
     await page.getByText('Recorrido por el plano', { exact: true }).click();
@@ -373,6 +375,45 @@ test('a task created in the panel moves an automatic robot around a shelf on the
     await page.getByText(`${robotId} · Fila 2, columna 5`, { exact: true }).waitFor({ timeout: 14000 });
     await page.getByRole('link', { name: 'Tareas', exact: true }).click();
     await page.locator('.task-status[data-state="completed"]').waitFor();
+});
+
+test('creates tasks from saved zones, keeps selections through refresh and marks shelves without access', async t => {
+    const { page, warehouse } = await fixture(t, { rows: 4, columns: 6 });
+    const addZone = (name, kind, startRow, startColumn, rows = 1, columns = 1) =>
+        post(`/api/warehouses/${warehouse.id}/zones`, { name, kind, startRow, startColumn, rows, columns });
+    const shelf = await addZone('Estante A', 'shelf', 1, 1);
+    await addZone('Estante al lado', 'shelf', 1, 2);
+    const isolated = await addZone('Estante encerrado', 'shelf', 1, 6);
+    await addZone('Estante oeste', 'shelf', 1, 5);
+    await addZone('Estante sur', 'shelf', 2, 6);
+    const dock = await addZone('Bahía de salida', 'dock', 4, 5, 1, 2);
+    await page.goto(`${baseUrl}/tasks.html?warehouse=${warehouse.id}`);
+    const pickup = page.getByLabel('Zona de recogida');
+    const destination = page.getByLabel('Zona de destino');
+    await pickup.selectOption(String(shelf.id));
+    await destination.selectOption(String(dock.id));
+    assert.equal(await pickup.locator(`option[value="${isolated.id}"]`).isDisabled(), true);
+    assert.match(await pickup.locator(`option[value="${isolated.id}"]`).textContent(), /sin acceso/);
+    assert.equal(await page.getByLabel('Lugar de recogida').isVisible(), false);
+
+    const charging = await addZone('Cargador nuevo', 'charging', 4, 1, 1, 2);
+    await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
+    await destination.locator(`option[value="${charging.id}"]`).waitFor({ state: 'attached' });
+    assert.equal(await pickup.inputValue(), String(shelf.id));
+    assert.equal(await destination.inputValue(), String(dock.id));
+    await page.getByRole('button', { name: 'Crear tarea', exact: true }).click();
+    await page.getByText('Estante A · (2, 1)', { exact: true }).waitFor();
+    await page.getByText('Bahía de salida · (4, 5)', { exact: true }).waitFor();
+
+    await pickup.selectOption(String(dock.id));
+    await destination.selectOption(String(charging.id));
+    await page.getByRole('button', { name: 'Crear tarea', exact: true }).click();
+    await page.getByText('Cargador nuevo · (4, 1)', { exact: true }).waitFor();
+    const [first, second] = await page.request.get(`${baseUrl}/api/tasks?warehouseId=${warehouse.id}`)
+        .then(response => response.json());
+    assert.deepEqual(first.pickupCell, { row: 2, column: 1 });
+    assert.deepEqual(first.destinationCell, { row: 4, column: 5 });
+    assert.deepEqual(second.destinationCell, { row: 4, column: 1 });
 });
 
 test('follows the system, preserves the editor when toggled and remembers the choice across pages and tabs', async t => {

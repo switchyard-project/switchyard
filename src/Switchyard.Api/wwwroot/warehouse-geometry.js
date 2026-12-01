@@ -29,3 +29,26 @@ export function placementError(rectangle, warehouse, zones) {
     }
     return null;
 }
+
+export function zoneAccessCell(zone, warehouse, zones) {
+    const { startRow, startColumn, rows, columns } = zone;
+    if (zone.kind !== "shelf") return { row: startRow, column: startColumn };
+
+    const candidates = [];
+    for (let column = startColumn; column < startColumn + columns; column++) {
+        candidates.push({ row: startRow - 1, column });
+    }
+    for (let row = startRow; row < startRow + rows; row++) {
+        candidates.push({ row, column: startColumn + columns });
+    }
+    for (let column = startColumn; column < startColumn + columns; column++) {
+        candidates.push({ row: startRow + rows, column });
+    }
+    for (let row = startRow; row < startRow + rows; row++) {
+        candidates.push({ row, column: startColumn - 1 });
+    }
+    return candidates.find(({ row, column }) => row >= 1 && row <= warehouse.rows
+        && column >= 1 && column <= warehouse.columns
+        && !zones.some(other => other.kind === "shelf" && row >= other.startRow && row < other.startRow + other.rows
+            && column >= other.startColumn && column < other.startColumn + other.columns)) ?? null;
+}

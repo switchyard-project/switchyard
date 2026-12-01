@@ -679,6 +679,8 @@ select:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
     background: var(--hover);
 }
 .coordinate-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.task-location-fields { border: 0; margin: 0; padding: 0; min-width: 0; }
+#task-location-note:empty { display: none; }
 .coordinate-fields input { min-width: 0; }
 .workspace-label { max-width: 45%; overflow-wrap: anywhere; }
 @media (max-width: 700px) {

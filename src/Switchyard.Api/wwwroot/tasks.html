@@ -50,36 +50,56 @@
                 <p>Indica dónde empieza la entrega y a dónde debe llegar.</p>
                 <form id="task-form">
                     <div class="form-field">
-                        <label for="task-pickup">Lugar de recogida</label>
-                        <input id="task-pickup" name="pickup" placeholder="Ej. Estante A" required maxlength="60"
-                            pattern=".*\S.*" aria-describedby="task-help" disabled>
+                        <label for="task-location-mode">Cómo indicar los lugares</label>
+                        <select id="task-location-mode" name="locationMode" disabled>
+                            <option value="zones">Zonas del plano</option>
+                            <option value="manual">Entrada manual</option>
+                        </select>
+                        <p id="task-location-note" class="field-help"></p>
                     </div>
-                    <div class="form-field">
-                        <label for="task-destination">Destino</label>
-                        <input id="task-destination" name="destination" placeholder="Ej. Muelle 1" required maxlength="60"
-                            pattern=".*\S.*" aria-describedby="task-help" disabled>
-                    </div>
-                    <p id="task-help" class="field-help">Entre 1 y 60 caracteres por campo.</p>
-                    <details>
-                        <summary>Recorrido por el plano</summary>
-                        <p class="field-help">Rellena las cuatro coordenadas para activar el recorrido. Las filas y columnas empiezan en 1.</p>
+                    <fieldset id="task-zone-fields" class="task-location-fields" hidden disabled>
                         <div class="form-field">
-                            <label for="pickup-row">Fila de recogida</label>
-                            <input id="pickup-row" name="pickupRow" type="number" min="1" disabled>
+                            <label for="task-pickup-zone">Zona de recogida</label>
+                            <select id="task-pickup-zone" name="pickupZone" required></select>
                         </div>
                         <div class="form-field">
-                            <label for="pickup-column">Columna de recogida</label>
-                            <input id="pickup-column" name="pickupColumn" type="number" min="1" disabled>
+                            <label for="task-destination-zone">Zona de destino</label>
+                            <select id="task-destination-zone" name="destinationZone" required></select>
+                        </div>
+                    </fieldset>
+                    <fieldset id="task-manual-fields" class="task-location-fields">
+                        <div class="form-field">
+                            <label for="task-pickup">Lugar de recogida</label>
+                            <input id="task-pickup" name="pickup" placeholder="Ej. Estante A" required maxlength="60"
+                                pattern=".*\S.*" aria-describedby="task-help" disabled>
                         </div>
                         <div class="form-field">
-                            <label for="destination-row">Fila de destino</label>
-                            <input id="destination-row" name="destinationRow" type="number" min="1" disabled>
+                            <label for="task-destination">Destino</label>
+                            <input id="task-destination" name="destination" placeholder="Ej. Muelle 1" required maxlength="60"
+                                pattern=".*\S.*" aria-describedby="task-help" disabled>
                         </div>
-                        <div class="form-field">
-                            <label for="destination-column">Columna de destino</label>
-                            <input id="destination-column" name="destinationColumn" type="number" min="1" disabled>
-                        </div>
-                    </details>
+                        <p id="task-help" class="field-help">Entre 1 y 60 caracteres por campo.</p>
+                        <details>
+                            <summary>Recorrido por el plano</summary>
+                            <p class="field-help">Rellena las cuatro coordenadas para activar el recorrido. Las filas y columnas empiezan en 1.</p>
+                            <div class="form-field">
+                                <label for="pickup-row">Fila de recogida</label>
+                                <input id="pickup-row" name="pickupRow" type="number" min="1" disabled>
+                            </div>
+                            <div class="form-field">
+                                <label for="pickup-column">Columna de recogida</label>
+                                <input id="pickup-column" name="pickupColumn" type="number" min="1" disabled>
+                            </div>
+                            <div class="form-field">
+                                <label for="destination-row">Fila de destino</label>
+                                <input id="destination-row" name="destinationRow" type="number" min="1" disabled>
+                            </div>
+                            <div class="form-field">
+                                <label for="destination-column">Columna de destino</label>
+                                <input id="destination-column" name="destinationColumn" type="number" min="1" disabled>
+                            </div>
+                        </details>
+                    </fieldset>
                     <button id="create-button" class="primary-button" type="submit" disabled>Crear tarea</button>
                     <p id="form-message" class="form-message" role="status" aria-live="polite" aria-atomic="true"></p>
                 </form>
