@@ -444,3 +444,38 @@ test('the theme selector still works when local storage is blocked', async t => 
     await page.getByRole('button', { name: 'Activar modo claro', exact: true }).click();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
 });
+
+test('shows an automatic robot return to a charger after finishing its delivery', { timeout: 35000 }, async t => {
+    const { page, warehouse } = await fixture(t, { rows: 1, columns: 6 });
+    const robotId = 'CHARGE-01';
+    await post('/api/robots', { id: robotId, warehouseId: warehouse.id });
+    await post(`/api/warehouses/${warehouse.id}/zones`, {
+        name: 'Cargador', kind: 'charging', startRow: 1, startColumn: 1, rows: 1, columns: 1
+    });
+    const placement = await page.request.put(`${baseUrl}/api/robots/${robotId}/position`, {
+        data: { row: 1, column: 2 }
+    });
+    assert.equal(placement.status(), 200);
+    const task = await post('/api/tasks', {
+        warehouseId: warehouse.id, pickup: 'Recogida', destination: 'Entrega',
+        pickupCell: { row: 1, column: 3 }, destinationCell: { row: 1, column: 5 }
+    });
+
+    const robotDll = path.join(root, 'src/Switchyard.Robot/bin/Release/net10.0/Switchyard.Robot.dll');
+    const worker = spawn('dotnet', [robotDll, '--auto', robotId, baseUrl], { windowsHide: true, stdio: ['ignore', 'pipe', 'inherit'] });
+    const workerExit = once(worker, 'exit');
+    t.after(async () => {
+        if (worker.exitCode === null && worker.signalCode === null) worker.kill();
+        await workerExit;
+    });
+
+    const cell = column => page.getByText(`${robotId} · Fila 1, columna ${column}`, { exact: true });
+    await cell(2).waitFor();
+    assert.equal((await page.request.put(`${baseUrl}/api/tasks/${task.id}/assignment`, { data: { robotId } })).status(), 200);
+    await cell(5).waitFor({ timeout: 12000 });
+    const delivered = await page.request.get(`${baseUrl}/api/tasks/${task.id}`).then(response => response.json());
+    assert.equal(delivered.status, 'completed');
+    await cell(1).waitFor({ timeout: 14000 });
+    const afterReturn = await page.request.get(`${baseUrl}/api/tasks/${task.id}`).then(response => response.json());
+    assert.deepEqual(afterReturn, delivered);
+});

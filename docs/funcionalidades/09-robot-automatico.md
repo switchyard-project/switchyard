@@ -2,6 +2,8 @@
 
 El modo `--auto` mantiene el cliente .NET abierto. Cuando alguien asigna una tarea al robot desde el panel, el cliente consulta la asignación, simula el transporte durante dos segundos y confirma la entrega por HTTP. Luego vuelve a esperar. [Issue #31](https://github.com/switchyard-project/switchyard/issues/31)
 
+Tras completar una entrega, un robot colocado también puede [volver a un punto de carga](13-regreso-a-carga.md) mientras espera otra asignación.
+
 ## Demostración
 
 1. Arranca la API y abre el almacén desde el navegador. En **Robots**, registra `R01` o usa un robot ya registrado en ese almacén.

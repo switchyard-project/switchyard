@@ -76,6 +76,30 @@ public sealed class RobotApiClient
         return result;
     }
 
+    public async Task<RobotPosition?> MoveTowardsChargingAsync(string robotId, CancellationToken cancellationToken = default)
+    {
+        var robotPath = $"api/robots/{Uri.EscapeDataString(robotId)}";
+        var robot = await _httpClient.GetFromJsonAsync<RobotResponse>(robotPath, cancellationToken);
+        if (robot is null || robot.Id != robotId)
+        {
+            throw new JsonException("La respuesta no contiene el robot esperado.");
+        }
+
+        if (robot.Position is null) return null;
+
+        using var response = await _httpClient.PutAsJsonAsync($"{robotPath}/charging-step", robot.Position, cancellationToken);
+        if (response.StatusCode == HttpStatusCode.NoContent) return null;
+
+        response.EnsureSuccessStatusCode();
+        var position = await response.Content.ReadFromJsonAsync<RobotPosition>(cancellationToken);
+        if (position is not { Row: > 0, Column: > 0 })
+        {
+            throw new JsonException("La respuesta no contiene la posición esperada.");
+        }
+
+        return position;
+    }
+
     public async Task<TransportTaskResponse> CompleteTaskAsync(
         string robotId, long taskId, CancellationToken cancellationToken = default)
     {

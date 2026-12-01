@@ -40,7 +40,8 @@ public sealed class TaskMovementRepository
 
         var pickedUp = task.PickedUp || current == task.Pickup;
         var target = pickedUp ? task.Destination : task.Pickup;
-        var next = GridPath.FindNext(current, target, ReadObstacles(command, task));
+        command.Parameters.AddWithValue("$warehouseId", task.WarehouseId);
+        var next = GridPath.FindNext(current, target, ReadObstacles(command, task.Rows, task.Columns));
         if (next is null && pickedUp == task.PickedUp)
             return new RobotStepResponse(RobotStepResponse.Blocked, current, pickedUp);
 
@@ -66,6 +67,75 @@ public sealed class TaskMovementRepository
             position, pickedUp);
     }
 
+    public RobotPosition? AdvanceTowardsCharging(string robotId, RobotPosition expectedPosition)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        using var transaction = connection.BeginTransaction(deferred: false);
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.Parameters.AddWithValue("$robotId", robotId);
+        command.Parameters.AddWithValue("$expectedRow", expectedPosition.Row);
+        command.Parameters.AddWithValue("$expectedColumn", expectedPosition.Column);
+
+        // A task assigned between the client's GET and PUT must take priority.
+        var warehouse = ReadIdleWarehouse(command);
+        if (warehouse is null) return null;
+        command.Parameters.AddWithValue("$warehouseId", warehouse.Id);
+        var chargingCells = ReadChargingCells(command);
+        if (chargingCells.Count == 0 || chargingCells.Contains(expectedPosition)) return null;
+
+        var obstacles = ReadObstacles(command, warehouse.Rows, warehouse.Columns);
+        var next = GridPath.FindNext(expectedPosition, obstacles, chargingCells.Contains);
+        if (next is null) return null;
+
+        command.CommandText = """
+            UPDATE robot_positions SET row_index = $row, column_index = $column WHERE robot_id = $robotId;
+            """;
+        command.Parameters.AddWithValue("$row", next.Row);
+        command.Parameters.AddWithValue("$column", next.Column);
+        command.ExecuteNonQuery();
+        transaction.Commit();
+        return next;
+    }
+
+    private static ChargingWarehouse? ReadIdleWarehouse(SqliteCommand command)
+    {
+        command.CommandText = """
+            SELECT w.id, w.rows, w.columns
+            FROM robot_positions p JOIN warehouses w ON w.id = p.warehouse_id
+            WHERE p.robot_id = $robotId AND p.row_index = $expectedRow AND p.column_index = $expectedColumn
+                AND EXISTS (SELECT 1 FROM transport_tasks WHERE robot_id = $robotId AND completed = 1)
+                AND NOT EXISTS (SELECT 1 FROM transport_tasks WHERE robot_id = $robotId AND completed = 0);
+            """;
+        using var reader = command.ExecuteReader();
+        return reader.Read() ? new ChargingWarehouse(reader.GetInt64(0), reader.GetInt32(1), reader.GetInt32(2)) : null;
+    }
+
+    private static HashSet<RobotPosition> ReadChargingCells(SqliteCommand command)
+    {
+        command.CommandText = """
+            SELECT start_row, start_column, rows, columns FROM warehouse_zones
+            WHERE warehouse_id = $warehouseId AND kind = 'charging';
+            """;
+        var cells = new HashSet<RobotPosition>(ReadRectangleCells(command));
+        if (cells.Count == 0) return cells;
+
+        // Leave pickup and delivery cells clear for known unfinished tasks.
+        command.CommandText = """
+            SELECT pickup_row, pickup_column, destination_row, destination_column FROM transport_tasks
+            WHERE warehouse_id = $warehouseId AND completed = 0 AND pickup_row IS NOT NULL;
+            """;
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            cells.Remove(new RobotPosition(reader.GetInt32(0), reader.GetInt32(1)));
+            cells.Remove(new RobotPosition(reader.GetInt32(2), reader.GetInt32(3)));
+        }
+
+        return cells;
+    }
+
     private static Movement? ReadMovement(SqliteCommand command)
     {
         command.CommandText = """
@@ -87,7 +157,7 @@ public sealed class TaskMovementRepository
             reader.IsDBNull(10) ? null : new RobotPosition(reader.GetInt32(10), reader.GetInt32(11)));
     }
 
-    private static bool[,] ReadObstacles(SqliteCommand command, Movement task)
+    private static bool[,] ReadObstacles(SqliteCommand command, int rows, int columns)
     {
         command.CommandText = """
             SELECT start_row, start_column, rows, columns FROM warehouse_zones
@@ -96,9 +166,13 @@ public sealed class TaskMovementRepository
             SELECT row_index, column_index, 1, 1 FROM robot_positions
                 WHERE warehouse_id = $warehouseId AND robot_id <> $robotId;
             """;
-        command.Parameters.AddWithValue("$warehouseId", task.WarehouseId);
+        var blocked = new bool[rows + 1, columns + 1];
+        foreach (var cell in ReadRectangleCells(command)) blocked[cell.Row, cell.Column] = true;
+        return blocked;
+    }
 
-        var blocked = new bool[task.Rows + 1, task.Columns + 1];
+    private static IEnumerable<RobotPosition> ReadRectangleCells(SqliteCommand command)
+    {
         using var reader = command.ExecuteReader();
         while (reader.Read())
         {
@@ -110,13 +184,13 @@ public sealed class TaskMovementRepository
             {
                 for (var column = startColumn; column < endColumn; column++)
                 {
-                    blocked[row, column] = true;
+                    yield return new RobotPosition(row, column);
                 }
             }
         }
-
-        return blocked;
     }
+
+    private sealed record ChargingWarehouse(long Id, int Rows, int Columns);
 
     private sealed record Movement(long WarehouseId, int Rows, int Columns, RobotPosition Pickup,
         RobotPosition Destination, long Step, bool PickedUp, bool Completed, RobotPosition? Position);
