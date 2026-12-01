@@ -18,13 +18,13 @@ export function mountWarehouseMap({ warehouse, onDraft, onClear, onSelect }) {
     let draft = null;
     let gesture = null;
     let selectedId = null;
+    let editingId = null;
     let disabled = true;
     let drawing = !matchMedia("(pointer: coarse)").matches;
 
     map.style.setProperty("--columns", warehouse.columns);
     map.style.setProperty("--rows", warehouse.rows);
-    // A minimum size keeps 50×50 plans usable through scrolling, not microscopic cells.
-    map.style.minWidth = `${warehouse.columns * 32}px`;
+    map.style.maxWidth = `min(100%, ${warehouse.columns / warehouse.rows * 58}vh)`;
     const cells = document.createDocumentFragment();
     for (let row = 1; row <= warehouse.rows; row++) {
         for (let column = 1; column <= warehouse.columns; column++) {
@@ -55,11 +55,11 @@ export function mountWarehouseMap({ warehouse, onDraft, onClear, onSelect }) {
             marker.className = "map-robot";
             marker.style.gridRow = row;
             marker.style.gridColumn = column;
-            marker.textContent = robot.id;
+            marker.textContent = robot.name ?? robot.id;
             markers.append(marker);
 
             const label = document.createElement("li");
-            label.textContent = `${robot.id} · Fila ${row}, columna ${column}`;
+            label.textContent = `${robot.name ?? robot.id} · Fila ${row}, columna ${column}`;
             labels.append(label);
         }
         robotList.hidden = labels.childElementCount === 0;
@@ -74,7 +74,7 @@ export function mountWarehouseMap({ warehouse, onDraft, onClear, onSelect }) {
 
     function showDraft(rectangle) {
         draft = rectangle;
-        const error = rectangle ? placementError(rectangle, warehouse, zones) : null;
+        const error = rectangle ? placementError(rectangle, warehouse, zones.filter(zone => zone.id !== editingId)) : null;
         const canPlace = rectangle && !error;
         // Out-of-bounds grid tracks must never enlarge the drawing surface.
         preview.hidden = !rectangle || rectangle.startRow < 1 || rectangle.startColumn < 1
@@ -138,8 +138,11 @@ export function mountWarehouseMap({ warehouse, onDraft, onClear, onSelect }) {
             }
         }
         for (const zone of records) {
-            if (nodes.has(zone.id)) continue;
+            const previous = nodes.get(zone.id);
+            if (previous?.[0].dataset.signature === JSON.stringify(zone)) continue;
+            previous?.forEach(node => node.remove());
             const pair = [zoneButton(zone, true), zoneButton(zone, false)];
+            pair[0].dataset.signature = JSON.stringify(zone);
             map.append(pair[0]);
             list.append(pair[1]);
             nodes.set(zone.id, pair);
@@ -147,6 +150,7 @@ export function mountWarehouseMap({ warehouse, onDraft, onClear, onSelect }) {
         for (const [id, pair] of nodes) {
             pair.forEach(node => node.setAttribute("aria-pressed", String(id === selectedId)));
         }
+        if (selectedId !== null) selectZone(records.find(zone => zone.id === selectedId) ?? null);
         showDraft(draft);
     }
 
@@ -166,7 +170,7 @@ export function mountWarehouseMap({ warehouse, onDraft, onClear, onSelect }) {
         document.querySelector("#explore-mode").setAttribute("aria-pressed", String(!drawing));
         document.querySelector("#map-instructions").textContent = drawing
             ? "Arrastra sobre las celdas libres. Pulsa una zona para ver sus características. Escape cancela el trazo."
-            : "Pulsa una zona para conocerla. Puedes desplazar el plano; activa Dibujar para añadir otra.";
+            : "Pulsa una zona para conocerla. Activa Dibujar para añadir otra.";
     }
 
     modeButton.addEventListener("click", () => { drawing = true; setMode(); });
@@ -207,6 +211,7 @@ export function mountWarehouseMap({ warehouse, onDraft, onClear, onSelect }) {
 
     return {
         updateZones, updateRobots, showDraft, selectZone,
+        setEditingZone(id) { editingId = id; },
         setDisabled(value) {
             disabled = value;
             if (value) cancelGesture();

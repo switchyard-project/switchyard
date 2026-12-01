@@ -1,3 +1,4 @@
+import { requestJson } from "./http-client.js";
 import { getZones, createZone } from "./warehouse-api.js";
 import { getRobots } from "./robot-api.js";
 import { loadWarehouseContext } from "./warehouse-context.js";
@@ -7,6 +8,8 @@ import { placementError } from "./warehouse-geometry.js";
 
 const warehouse = await loadWarehouseContext();
 const form = document.querySelector("#zone-form");
+let selectedZone = null;
+let editingId = null;
 const coordinateNames = ["startRow", "startColumn", "rows", "columns"];
 
 function readRectangle() {
@@ -14,6 +17,7 @@ function readRectangle() {
 }
 
 function showZoneDetails(zone, reveal) {
+    selectedZone = zone;
     const details = document.querySelector("#zone-details");
     details.hidden = !zone;
     if (!zone) return;
@@ -72,7 +76,7 @@ if (warehouse) {
         if (!document.hidden) refreshPositions();
     }, 1000);
 
-    mountCollectionPanel({
+    const panel = mountCollectionPanel({
         form,
         load: () => {
             refreshPositions();
@@ -86,11 +90,17 @@ if (warehouse) {
         },
         create: data => {
             const rectangle = readRectangle();
-            const error = placementError(rectangle, warehouse, zones);
+            const error = placementError(rectangle, warehouse, zones.filter(zone => zone.id !== editingId));
             if (error) throw new Error(error);
-            return createZone(warehouse.id, { name: data.get("name"), kind: data.get("kind"), ...rectangle });
+            const body = { name: data.get("name"), kind: data.get("kind"), ...rectangle };
+            return editingId ? requestJson(`/api/warehouses/${warehouse.id}/zones/${editingId}`, {
+                method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+            }) : createZone(warehouse.id, body);
         },
         onCreated: zone => {
+            editingId = null;
+            editor.setEditingZone(null);
+            document.querySelector("#create-heading").textContent = "Nueva zona";
             editor.showDraft(null);
             editor.selectZone(zone);
         },
@@ -98,4 +108,31 @@ if (warehouse) {
         createdMessage: zone => `${zone.name} guardada en el almacén. Ya puedes dibujar la siguiente.`,
         uncertaintyMessage: "Actualiza el plano antes de repetir; si no llegó la respuesta, la zona podría haberse guardado."
     });
+    document.querySelector("#edit-zone").addEventListener("click", () => {
+        if (!selectedZone) return;
+        editingId = selectedZone.id;
+        editor.setEditingZone(editingId);
+        editor.showDraft(selectedZone);
+        for (const name of ["name", "kind", ...coordinateNames]) form.elements[name].value = selectedZone[name];
+        document.querySelector("#create-heading").textContent = `Editar ${selectedZone.name}`;
+        form.elements.name.focus();
+    });
+    document.querySelector("#cancel-draft").addEventListener("click", () => {
+        editingId = null;
+        editor.setEditingZone(null);
+        form.reset();
+        document.querySelector("#create-heading").textContent = "Nueva zona";
+    });
+    document.querySelector("#delete-zone").addEventListener("click", async () => {
+        if (!selectedZone || !confirm(`¿Borrar la zona «${selectedZone.name}»?`)) return;
+        try {
+            await requestJson(`/api/warehouses/${warehouse.id}/zones/${selectedZone.id}`, { method: "DELETE" });
+            editor.selectZone(null);
+            editingId = null;
+            editor.setEditingZone(null);
+            form.reset();
+            await panel.refresh();
+        } catch (error) { document.querySelector("#form-message").textContent = error.message; }
+    });
+
 }

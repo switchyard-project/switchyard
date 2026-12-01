@@ -29,7 +29,7 @@ export function mountAssignmentForm(warehouseId, refresh) {
         const available = robots.filter(robot => !busy.has(robot.id));
         replaceOptions(taskSelect, pending.map(task => [String(task.id), `#${task.id} · ${task.pickup} → ${task.destination}`]),
             pending.length ? "Elige una tarea" : "No hay tareas pendientes");
-        replaceOptions(robotSelect, available.map(robot => [robot.id, robot.id]),
+        replaceOptions(robotSelect, available.map(robot => [robot.id, robot.name ?? robot.id]),
             available.length ? "Elige un robot" : "No hay robots disponibles");
         taskSelect.disabled = pending.length === 0;
         robotSelect.disabled = available.length === 0;
@@ -46,7 +46,7 @@ export function mountAssignmentForm(warehouseId, refresh) {
         message.textContent = "Guardando asignación…";
         try {
             await assignTask(taskId, robotId, warehouseId);
-            message.textContent = `Tarea #${taskId} asignada a ${robotId}.`;
+            message.textContent = `Tarea #${taskId} asignada a ${latestRobots.find(robot => robot.id === robotId)?.name ?? robotId}.`;
         } catch (error) {
             message.textContent = `${error.message} Si no llegó la respuesta, consulta el estado antes de reintentar: puede haberse guardado.`;
         } finally {

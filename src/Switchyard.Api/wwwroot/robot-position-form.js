@@ -24,7 +24,7 @@ export function mountRobotPositionForm(warehouse, refresh) {
         if (ids !== robotIds) {
             const selected = select.value;
             select.replaceChildren(new Option("Elige un robot", ""),
-                ...records.map(robot => new Option(robot.id, robot.id)));
+                ...records.map(robot => new Option(robot.name ?? robot.id, robot.id)));
             if (records.some(robot => robot.id === selected)) select.value = selected;
             robotIds = ids;
         }
@@ -50,7 +50,7 @@ export function mountRobotPositionForm(warehouse, refresh) {
         updateControls();
         try {
             const position = await setRobotPosition(id, row.valueAsNumber, column.valueAsNumber);
-            message.textContent = `${id} colocado en la fila ${position.row}, columna ${position.column}.`;
+            message.textContent = `${robots.find(robot => robot.id === id)?.name ?? id} colocado en la fila ${position.row}, columna ${position.column}.`;
             message.dataset.state = "success";
             // A list request begun before the write may still return the previous position.
             await refresh();

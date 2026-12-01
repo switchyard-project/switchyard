@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="/styles.css">
     <script type="module" src="/dashboard.js"></script>
     <link rel="stylesheet" href="/theme.css">
+    <link rel="stylesheet" href="/operations.css">
 </head>
 <body>
     <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -24,12 +25,8 @@
     </header>
 
     <main id="main" class="workspace">
-        <nav class="section-nav" aria-label="Secciones del almacén">
-            <a href="/">Almacenes</a>
-            <a data-warehouse-link href="/warehouse.html">Plano</a>
-            <a data-warehouse-link href="/robots.html" aria-current="page">Robots</a>
-            <a data-warehouse-link href="/tasks.html">Tareas</a>
-        </nav>
+<a class="back-link" href="/" aria-label="Volver a almacenes">← Volver a almacenes</a>
+        <nav class="section-nav" aria-label="Secciones del almacén"><a data-warehouse-link href="/warehouse.html">Actividad</a><a data-warehouse-link href="/robots.html" aria-current="page">Robots</a><a data-warehouse-link href="/tasks.html">Tareas</a><a data-warehouse-link href="/history.html">Historial</a><a data-warehouse-link href="/design.html">Diseño</a></nav>
         <p id="context-error" class="list-error" role="alert" hidden></p>
         <div class="page-heading">
             <div>
@@ -47,13 +44,13 @@
             <section class="register-panel" aria-labelledby="register-heading">
                 <span class="panel-tag">NUEVO REGISTRO</span>
                 <h2 id="register-heading">Un robot más. <br>Todo en su sitio.</h2>
-                <p>Elige un identificador único para reconocerlo en el almacén.</p>
+                <p>Ponle un nombre fácil de reconocer. El identificador se genera automáticamente.</p>
                 <form id="register-form">
-                    <label for="robot-id">Identificador del robot</label>
-                    <input id="robot-id" name="id" placeholder="Ej. ROBOT-01" required maxlength="32"
-                        pattern="[A-Z0-9][A-Z0-9_\-]{0,31}" autocomplete="off" autocapitalize="characters"
-                        spellcheck="false" aria-describedby="id-help" disabled>
-                    <p id="id-help" class="field-help">De 1 a 32 caracteres: A–Z, 0–9, guion o guion bajo. Empieza por una letra o un número.</p>
+                    <label for="robot-name">Nombre del robot</label>
+                    <input id="robot-name" name="name" placeholder="Ej. Atlas" required maxlength="60"
+                        pattern=".*\S.*" autocomplete="off"
+                        spellcheck="false" aria-describedby="name-help" disabled>
+                    <p id="name-help" class="field-help">De 1 a 60 caracteres. Puede incluir espacios, tildes y minúsculas.</p>
                     <button id="register-button" class="primary-button" type="submit" disabled>Registrar robot</button>
                     <p id="form-message" class="form-message" role="status" aria-live="polite" aria-atomic="true"></p>
                 </form>

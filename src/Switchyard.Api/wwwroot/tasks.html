@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="/styles.css">
     <script type="module" src="/tasks-dashboard.js"></script>
     <link rel="stylesheet" href="/theme.css">
+    <link rel="stylesheet" href="/operations.css">
 </head>
 <body>
     <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -24,12 +25,8 @@
     </header>
 
     <main id="main" class="workspace">
-        <nav class="section-nav" aria-label="Secciones del almacén">
-            <a href="/">Almacenes</a>
-            <a data-warehouse-link href="/warehouse.html">Plano</a>
-            <a data-warehouse-link href="/robots.html">Robots</a>
-            <a data-warehouse-link href="/tasks.html" aria-current="page">Tareas</a>
-        </nav>
+<a class="back-link" href="/" aria-label="Volver a almacenes">← Volver a almacenes</a>
+        <nav class="section-nav" aria-label="Secciones del almacén"><a data-warehouse-link href="/warehouse.html">Actividad</a><a data-warehouse-link href="/robots.html">Robots</a><a data-warehouse-link href="/tasks.html" aria-current="page">Tareas</a><a data-warehouse-link href="/history.html">Historial</a><a data-warehouse-link href="/design.html">Diseño</a></nav>
         <p id="context-error" class="list-error" role="alert" hidden></p>
         <div class="page-heading">
             <div>
@@ -39,7 +36,7 @@
             </div>
             <div class="total">
                 <span id="task-count" class="total-number">—</span>
-                <span>tareas guardadas</span>
+                <span>tareas activas</span>
             </div>
         </div>
 
@@ -49,63 +46,16 @@
                 <h2 id="create-heading">De la recogida <br>al destino.</h2>
                 <p>Indica dónde empieza la entrega y a dónde debe llegar.</p>
                 <form id="task-form">
-                    <div class="form-field">
-                        <label for="task-location-mode">Cómo indicar los lugares</label>
-                        <select id="task-location-mode" name="locationMode" disabled>
-                            <option value="zones">Zonas del plano</option>
-                            <option value="manual">Entrada manual</option>
-                        </select>
-                        <p id="task-location-note" class="field-help"></p>
-                    </div>
-                    <fieldset id="task-zone-fields" class="task-location-fields" hidden disabled>
-                        <div class="form-field">
-                            <label for="task-pickup-zone">Zona de recogida</label>
-                            <select id="task-pickup-zone" name="pickupZone" required></select>
-                        </div>
-                        <div class="form-field">
-                            <label for="task-destination-zone">Zona de destino</label>
-                            <select id="task-destination-zone" name="destinationZone" required></select>
-                        </div>
-                    </fieldset>
-                    <fieldset id="task-manual-fields" class="task-location-fields">
-                        <div class="form-field">
-                            <label for="task-pickup">Lugar de recogida</label>
-                            <input id="task-pickup" name="pickup" placeholder="Ej. Estante A" required maxlength="60"
-                                pattern=".*\S.*" aria-describedby="task-help" disabled>
-                        </div>
-                        <div class="form-field">
-                            <label for="task-destination">Destino</label>
-                            <input id="task-destination" name="destination" placeholder="Ej. Muelle 1" required maxlength="60"
-                                pattern=".*\S.*" aria-describedby="task-help" disabled>
-                        </div>
-                        <p id="task-help" class="field-help">Entre 1 y 60 caracteres por campo.</p>
-                        <details>
-                            <summary>Recorrido por el plano</summary>
-                            <p class="field-help">Rellena las cuatro coordenadas para activar el recorrido. Las filas y columnas empiezan en 1.</p>
-                            <div class="form-field">
-                                <label for="pickup-row">Fila de recogida</label>
-                                <input id="pickup-row" name="pickupRow" type="number" min="1" disabled>
-                            </div>
-                            <div class="form-field">
-                                <label for="pickup-column">Columna de recogida</label>
-                                <input id="pickup-column" name="pickupColumn" type="number" min="1" disabled>
-                            </div>
-                            <div class="form-field">
-                                <label for="destination-row">Fila de destino</label>
-                                <input id="destination-row" name="destinationRow" type="number" min="1" disabled>
-                            </div>
-                            <div class="form-field">
-                                <label for="destination-column">Columna de destino</label>
-                                <input id="destination-column" name="destinationColumn" type="number" min="1" disabled>
-                            </div>
-                        </details>
-                    </fieldset>
+                    <p class="field-help">Pulsa cada opción y elige su celda en el plano.</p>
+                    <button class="cell-choice" data-location="pickup" type="button" disabled>Elegir recogida en el plano</button>
+                    <button class="cell-choice" data-location="destination" type="button" disabled>Elegir destino en el plano</button>
+                    <button class="secondary-button" id="cancel-edit" type="button" hidden>Cancelar edición</button>
                     <button id="create-button" class="primary-button" type="submit" disabled>Crear tarea</button>
                     <p id="form-message" class="form-message" role="status" aria-live="polite" aria-atomic="true"></p>
                 </form>
                 <div class="registration-note">
                     <span aria-hidden="true">+</span>
-                    <p>Asigna aquí las tareas con recorrido. Las tareas de solo texto también pueden solicitarse desde la consola.</p>
+                    <p>Un robot automático libre puede recoger la tarea. También puedes asignarla manualmente mientras siga pendiente.</p>
                 </div>
             </section>
 
@@ -113,7 +63,7 @@
                 <div class="registry-heading">
                     <div>
                         <h2 id="tasks-heading">Recogidas y entregas</h2>
-                        <p>De pendiente a completada, con cada cambio guardado.</p>
+                        <p>Trabajo pendiente y en curso. Las entregas terminadas están en Historial.</p>
                     </div>
                     <button id="refresh-button" class="secondary-button" type="button" disabled>Actualizar</button>
                 </div>
@@ -143,7 +93,7 @@
                 <button class="secondary-button" type="submit" disabled>Asignar tarea</button>
             </form>
             <p id="assignment-message" role="status" aria-live="polite"></p>
-            <p class="list-footnote">Disponible indica que el robot está libre según las tareas guardadas. Un robot en modo automático recoge su asignación en la próxima consulta.</p>
+            <p class="list-footnote">Disponible indica que el robot está libre según las tareas activas. Un robot en modo automático recoge su asignación en la próxima consulta.</p>
         </section>
 
         <aside class="scope-note" aria-label="Alcance de la demo">

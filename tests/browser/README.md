@@ -19,10 +19,12 @@ npm test
 
 En Linux puede ser necesario `npx playwright install --with-deps chromium`. La CI hace estos pasos en Ubuntu. Windows conserva las pruebas .NET; el recorrido de navegador automatizado se ejecuta en Linux y se ha comprobado también en macOS.
 
-Las pruebas cubren dibujo en ambos sentidos, confirmación explícita, persistencia tras recargar, coordenadas manuales, solapamientos, cancelación, fallo de red, foco y selección durante consultas, interacción táctil, planos de 50 × 50 m y conflictos con otro cliente. También comprueban ambos temas en las cuatro páginas, preferencia del sistema, navegación y recarga, sincronización entre pestañas y almacenamiento bloqueado. El selector también se comprueba a 320 píxeles con dos almacenes y navegación por teclado. Una consulta de contexto retenida verifica que el enlace conserva el almacén mientras carga. Axe comprueba un conjunto de reglas WCAG A/AA en la vista móvil; no sustituye una auditoría manual completa ni una prueba con un teléfono físico.
+Las pruebas conservan la cobertura del editor (arrastre, confirmación, persistencia, coordenadas, solapamientos, cancelación, fallos de red, foco, táctil y planta de 50 × 50 m). Ahora comprueban también edición/borrado de zonas, selección exacta de celdas, edición/borrado de tareas pendientes y separación de la vista operativa de consulta.
 
-La suite también arranca un proceso .NET en modo automático, asigna tareas desde el panel y comprueba que aparecen completadas. Una tarea pendiente permanece disponible para asignar.
+La suite usa **sesiones reales**, cookie y antifalsificación. Comprueba el inicio de sesión del empleado, su única lista de almacenes autorizados, creación de tareas, ocultación de acciones de gestión y salida. Las pruebas API complementan esto intentando operaciones prohibidas directamente: no basta con esconder botones.
 
-La suite coloca y recoloca un robot desde el panel y comprueba que su marcador cambia de celda en un plano abierto en otra pestaña.
+Una prueba arranca otra API con demo habilitada y verifica **tres procesos .NET reales**, creación de una tarea desde el plano, movimiento, aviso de entrega e historial. Otra conserva la comprobación de regreso a carga de un cliente independiente. Las instancias y bases son temporales; al terminar se cierran los procesos propios.
 
-Node, Playwright y axe son herramientas de desarrollo. El usuario de Switchyard sigue necesitando solo .NET y un navegador para ejecutar la aplicación.
+Se comprueban ambos temas, navegación, sincronización entre pestañas, almacenamiento bloqueado y anchos móviles. Axe revisa reglas WCAG A/AA; no equivale a una auditoría completa ni a una prueba en un teléfono físico. El mapa operativo no tiene barras de desplazamiento; en plantas grandes las celdas se reducen y el editor conserva la entrada numérica como alternativa.
+
+Node, Playwright y axe son herramientas de desarrollo. Para ejecutar la aplicación basta con .NET y un navegador.

@@ -2,7 +2,7 @@ import { requestJson } from "./http-client.js";
 
 const robotsUrl = "/api/robots";
 const errorMessages = {
-    400: "Revisa el identificador: usa de 1 a 32 caracteres A–Z, 0–9, guion o guion bajo, empezando por una letra o un número.",
+    400: "Escribe un nombre entre 1 y 60 caracteres.",
     409: "Ese identificador ya está registrado. Elige otro o consulta la lista."
 };
 
@@ -42,13 +42,13 @@ export async function setRobotPosition(id, row, column) {
     return position;
 }
 
-export async function registerRobot(id, warehouseId = 1) {
+export async function registerRobot(name, warehouseId = 1) {
     const robot = await requestJson(robotsUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, warehouseId })
+        body: JSON.stringify({ name, warehouseId })
     }, errorMessages);
-    if (!isRobot(robot) || robot.warehouseId !== warehouseId || robot.id !== id) {
+    if (!isRobot(robot) || robot.warehouseId !== warehouseId || robot.name !== name.trim()) {
         throw new Error("El servidor no devolvió el registro esperado.");
     }
     return robot;

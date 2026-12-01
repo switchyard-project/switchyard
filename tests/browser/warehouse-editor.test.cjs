@@ -11,6 +11,17 @@ const { chromium } = require('playwright');
 let browser, server, serverExit, directory, baseUrl;
 const root = path.resolve(__dirname, '../..');
 let sequence = 0;
+const nativeFetch = global.fetch;
+const cookies = new Map();
+let csrf;
+global.fetch = async (url, options = {}) => {
+    const response = await nativeFetch(url, { ...options, headers: { ...options.headers,
+        Cookie: [...cookies].map(([key, value]) => `${key}=${value}`).join('; '), ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}) } });
+    for (const cookie of response.headers.getSetCookie()) {
+        const [pair] = cookie.split(';'); const split = pair.indexOf('='); cookies.set(pair.slice(0, split), pair.slice(split + 1));
+    }
+    return response;
+};
 
 before(async () => {
     directory = await mkdtemp(path.join(tmpdir(), 'switchyard-editor-'));
@@ -21,7 +32,7 @@ before(async () => {
     baseUrl = `http://127.0.0.1:${port}`;
     server = spawn('dotnet', [path.join(root, 'src/Switchyard.Api/bin/Release/net10.0/Switchyard.Api.dll')], {
         cwd: path.join(root, 'src/Switchyard.Api'),
-        env: { ...process.env, ASPNETCORE_URLS: baseUrl, ASPNETCORE_ENVIRONMENT: 'Production', Database__Path: path.join(directory, 'test.db') },
+        env: { ...process.env, ASPNETCORE_URLS: baseUrl, ASPNETCORE_ENVIRONMENT: 'Development', Demo__Enabled: 'false', Bootstrap__AdminEmail: 'browser@switchyard.local', Bootstrap__AdminPassword: 'Browser.Tests-2026!', Database__Path: path.join(directory, 'test.db') },
         stdio: ['ignore', 'pipe', 'pipe']
     });
     let output = '';
@@ -29,11 +40,22 @@ before(async () => {
     server.stderr.on('data', data => { output += data; });
     serverExit = new Promise(resolve => server.on('exit', resolve));
     for (let attempt = 0; attempt < 100; attempt++) {
-        try { if ((await fetch(`${baseUrl}/api/warehouses`)).ok) break; } catch { /* Wait for this test server. */ }
+        try { if ((await fetch(`${baseUrl}/api/auth/csrf`)).ok) break; } catch { /* Wait for this test server. */ }
         if (attempt === 99 || server.exitCode !== null) throw new Error(`API did not start. Build Release first.\n${output}`);
         await new Promise(resolve => setTimeout(resolve, 100));
     }
+    csrf = (await (await fetch(`${baseUrl}/api/auth/csrf`)).json()).token;
+    const login = await fetch(`${baseUrl}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'browser@switchyard.local', password: 'Browser.Tests-2026!' }) });
+    assert.equal(login.status, 200);
+    csrf = (await (await fetch(`${baseUrl}/api/auth/csrf`)).json()).token;
     browser = await chromium.launch();
+    const newContext = browser.newContext.bind(browser);
+    browser.newContext = async options => {
+        const context = await newContext({ ...options, extraHTTPHeaders: { 'X-CSRF-TOKEN': csrf } });
+        await context.addCookies([...cookies].map(([name, value]) => ({ name, value, url: baseUrl, sameSite: 'Strict' })));
+        return context;
+    };
 });
 
 after(async () => {
@@ -58,7 +80,7 @@ async function fixture(t, { mobile = false, rows = 10, columns = 12 } = {}) {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     t.after(() => assert.deepEqual(errors, []));
-    await page.goto(`${baseUrl}/warehouse.html?warehouse=${warehouse.id}`);
+    await page.goto(`${baseUrl}/design.html?warehouse=${warehouse.id}`);
     await page.waitForFunction(() => !document.querySelector('#draw-mode').disabled);
     return { page, context, warehouse, zones: async () => (await fetch(`${baseUrl}/api/warehouses/${warehouse.id}/zones`)).json() };
 }
@@ -117,7 +139,7 @@ test('rejects overlapping drafts, handles manual input and cancels without savin
     assert.equal((await zones()).length, 1);
     await page.getByRole('button', { name: 'Cancelar borrador' }).click();
     assert.equal(await page.locator('.map-preview').isVisible(), false);
-    assert.equal(await page.locator('#rows').inputValue(), '');
+    assert.equal(await page.locator('#rows').inputValue(), '1');
     for (const [id, value] of Object.entries({ startRow: '5', startColumn: '6', rows: '2', columns: '3' })) await page.locator(`#${id}`).fill(value);
     await save(page, 'Carga manual', 'charging');
     assert.equal((await zones())[1].kind, 'charging');
@@ -186,9 +208,9 @@ test('draws with touch, inspects a zone and keeps an exploration mode on mobile'
     assert.deepEqual(violations, []);
 });
 
-test('maps coordinates correctly after scrolling a 50 by 50 metre warehouse', async t => {
+test('fits a 50 by 50 metre warehouse without scrollbars and maps its corners', async t => {
     const { page, warehouse, zones } = await fixture(t, { rows: 50, columns: 50 });
-    await page.locator('#map-scroll').evaluate(element => { element.scrollTop = element.scrollHeight; element.scrollLeft = element.scrollWidth; });
+    assert.equal(await page.locator('#map-scroll').evaluate(element => element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight), false);
     await draw(page, warehouse, [48, 48], [50, 50]);
     await save(page, 'Esquina');
     const zone = (await zones())[0];
@@ -224,13 +246,13 @@ test('opens each warehouse section directly from a narrow warehouse selector', a
     await northNav.waitFor({ timeout: 3000 });
     for (const { name, id } of [north, south]) {
         const nav = page.getByRole('navigation', { name, exact: true });
-        for (const [label, path] of [['Plano', 'warehouse'], ['Robots', 'robots'], ['Tareas', 'tasks']]) {
+        for (const [label, path] of [['Abrir almacén', 'warehouse']]) {
             assert.equal(await nav.getByRole('link', { name: label, exact: true }).getAttribute('href'), `/${path}.html?warehouse=${id}`);
         }
     }
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
 
-    const tasksLink = southNav.getByRole('link', { name: 'Tareas', exact: true });
+    const tasksLink = southNav.getByRole('link', { name: 'Abrir almacén', exact: true });
     await tasksLink.focus();
     const refresh = page.waitForResponse(response => response.url() === `${baseUrl}/api/warehouses` && response.ok());
     await page.locator('#refresh-button').evaluate(button => button.click());
@@ -238,7 +260,7 @@ test('opens each warehouse section directly from a narrow warehouse selector', a
     await page.waitForFunction(() => !document.querySelector('#refresh-button').disabled);
     assert.equal(await tasksLink.evaluate(link => document.activeElement === link), true);
     await tasksLink.press('Enter');
-    await page.waitForURL(`**/tasks.html?warehouse=${south.id}`);
+    await page.waitForURL(`**/warehouse.html?warehouse=${south.id}`);
     await page.waitForFunction(name => document.querySelector('#warehouse-name').textContent === name, south.name);
 });
 
@@ -257,7 +279,7 @@ test('keeps links in the same warehouse during a slow context lookup', async t =
         return route.continue();
     });
     const lookup = page.waitForRequest(warehouseUrl);
-    await page.goto(`${baseUrl}/warehouse.html?warehouse=${warehouse.id}`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${baseUrl}/design.html?warehouse=${warehouse.id}`, { waitUntil: 'domcontentloaded' });
     await lookup;
     assert.equal(await page.locator('#warehouse-name').textContent(), 'Cargando almacén…');
 
@@ -297,123 +319,44 @@ test('places a robot from the Robots panel and updates the existing plan after r
     assert.deepEqual(await robots.pageErrors(), []);
 });
 
-test('an automatic robot completes successive assignments made from the panel', { timeout: 30000 }, async t => {
+async function chooseCell(page, location, row, column) {
+    await page.locator(`[data-location="${location}"]`).click();
+    await page.getByRole('dialog').getByRole('button', { name: new RegExp(`^Fila ${row}, columna ${column}\\.`) }).click();
+}
+
+test('selects exact cells, edits and deletes pending tasks and keeps history separate', async t => {
     const { page, warehouse } = await fixture(t);
-    const robotId = 'AUTO-01';
-    await post('/api/robots', { id: robotId, warehouseId: warehouse.id });
-    const createTask = pickup => post('/api/tasks', { pickup, destination: 'Muelle', warehouseId: warehouse.id });
-    const pending = await createTask('Sin asignar');
-    const first = await createTask('Estantería A');
-    const second = await createTask('Estantería B');
-
-    const robotDll = path.join(root, 'src/Switchyard.Robot/bin/Release/net10.0/Switchyard.Robot.dll');
-    const worker = spawn('dotnet', [robotDll, '--auto', robotId, baseUrl], { windowsHide: true, stdio: ['ignore', 'pipe', 'inherit'] });
-    const workerExit = once(worker, 'exit');
-    t.after(async () => {
-        if (worker.exitCode === null && worker.signalCode === null) worker.kill();
-        await workerExit;
-    });
-    const [opening] = await Promise.race([once(worker.stdout, 'data'), workerExit.then(() => {
-        throw new Error('Automatic robot exited before waiting for work.');
-    })]);
-    assert.match(String(opening), /en espera/);
-
+    await post(`/api/warehouses/${warehouse.id}/zones`, { name: 'Estantería', kind: 'shelf', startRow: 2, startColumn: 2, rows: 1, columns: 1 });
     await page.goto(`${baseUrl}/tasks.html?warehouse=${warehouse.id}`);
-    const row = id => page.locator('.task-row').filter({
-        has: page.getByRole('heading', { name: `Tarea #${id}`, exact: true })
-    });
-
-    for (const task of [first, second]) {
-        await page.locator('#assignment-task').selectOption(String(task.id));
-        await page.locator('#assignment-robot').selectOption(robotId);
-        await page.getByRole('button', { name: 'Asignar tarea', exact: true }).click();
-        await row(task.id).locator('.task-status[data-state="completed"]').waitFor({ timeout: 12000 });
-    }
-
-    assert.equal(await row(pending.id).locator('.task-status').getAttribute('data-state'), 'pending');
+    await page.locator('[data-location="pickup"]').click();
+    assert.equal(await page.getByRole('dialog').locator('[data-row="2"][data-column="2"]').count(), 0);
+    await page.getByRole('dialog').getByRole('button', { name: /^Fila 2, columna 3\./ }).click();
+    await chooseCell(page, 'destination', 2, 5);
+    await page.getByRole('button', { name: 'Crear tarea', exact: true }).click();
+    await page.locator('.task-row').waitFor();
+    const [task] = await fetch(`${baseUrl}/api/tasks?warehouseId=${warehouse.id}`).then(response => response.json());
+    assert.deepEqual(task.pickupCell, { row: 2, column: 3 });
+    await page.getByRole('button', { name: 'Editar', exact: true }).click();
+    await chooseCell(page, 'destination', 3, 5);
+    await page.getByRole('button', { name: 'Guardar cambios', exact: true }).click();
+    await page.getByText('Pasillo (3, 5)', { exact: true }).waitFor();
+    page.once('dialog', dialog => dialog.accept());
+    await page.getByRole('button', { name: 'Borrar', exact: true }).click();
+    await page.locator('.task-row').waitFor({ state: 'detached' });
 });
 
-test('a task created in the panel moves an automatic robot around a shelf on the live map', { timeout: 35000 }, async t => {
-    const { page, warehouse } = await fixture(t);
-    const robotId = 'ROUTE-01';
-    await post('/api/robots', { id: robotId, warehouseId: warehouse.id });
-    await post(`/api/warehouses/${warehouse.id}/zones`, {
-        name: 'Estantería en el trayecto', kind: 'shelf', startRow: 2, startColumn: 2, rows: 1, columns: 1
-    });
-    const placement = await fetch(`${baseUrl}/api/robots/${robotId}/position`, {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ row: 2, column: 1 })
-    });
-    assert.equal(placement.status, 200);
-
-    const robotDll = path.join(root, 'src/Switchyard.Robot/bin/Release/net10.0/Switchyard.Robot.dll');
-    const worker = spawn('dotnet', [robotDll, '--auto', robotId, baseUrl], { windowsHide: true, stdio: ['ignore', 'pipe', 'inherit'] });
-    const workerExit = once(worker, 'exit');
-    t.after(async () => {
-        if (worker.exitCode === null && worker.signalCode === null) worker.kill();
-        await workerExit;
-    });
-
-    await page.goto(`${baseUrl}/tasks.html?warehouse=${warehouse.id}`);
-    await page.getByLabel('Zona de recogida').waitFor();
-    await page.getByLabel('Cómo indicar los lugares').selectOption('manual');
-    await page.getByLabel('Lugar de recogida').fill('Pasillo de recogida');
-    await page.getByLabel('Destino', { exact: true }).fill('Muelle');
-    await page.getByText('Recorrido por el plano', { exact: true }).click();
-    await page.getByLabel('Fila de recogida').fill('2');
-    await page.getByLabel('Columna de recogida').fill('3');
-    await page.getByLabel('Fila de destino').fill('2');
-    await page.getByLabel('Columna de destino').fill('5');
-    await page.getByRole('button', { name: 'Crear tarea', exact: true }).click();
-    await page.getByText('Pasillo de recogida · (2, 3)', { exact: true }).waitFor();
-    await page.locator('#assignment-task').selectOption({ index: 1 });
-    await page.locator('#assignment-robot').selectOption(robotId);
-    await page.getByRole('button', { name: 'Asignar tarea', exact: true }).click();
-    await page.locator('.task-status[data-state="assigned"]').waitFor();
-    await page.getByRole('link', { name: 'Plano', exact: true }).click();
-
-    await page.getByText(`${robotId} · Fila 1, columna 3`, { exact: true }).waitFor({ timeout: 14000 });
-    await page.getByText(`${robotId} · Fila 2, columna 5`, { exact: true }).waitFor({ timeout: 14000 });
-    await page.getByRole('link', { name: 'Tareas', exact: true }).click();
-    await page.locator('.task-status[data-state="completed"]').waitFor();
-});
-
-test('creates tasks from saved zones, keeps selections through refresh and marks shelves without access', async t => {
-    const { page, warehouse } = await fixture(t, { rows: 4, columns: 6 });
-    const addZone = (name, kind, startRow, startColumn, rows = 1, columns = 1) =>
-        post(`/api/warehouses/${warehouse.id}/zones`, { name, kind, startRow, startColumn, rows, columns });
-    const shelf = await addZone('Estante A', 'shelf', 1, 1);
-    await addZone('Estante al lado', 'shelf', 1, 2);
-    const isolated = await addZone('Estante encerrado', 'shelf', 1, 6);
-    await addZone('Estante oeste', 'shelf', 1, 5);
-    await addZone('Estante sur', 'shelf', 2, 6);
-    const dock = await addZone('Bahía de salida', 'dock', 4, 5, 1, 2);
-    await page.goto(`${baseUrl}/tasks.html?warehouse=${warehouse.id}`);
-    const pickup = page.getByLabel('Zona de recogida');
-    const destination = page.getByLabel('Zona de destino');
-    await pickup.selectOption(String(shelf.id));
-    await destination.selectOption(String(dock.id));
-    assert.equal(await pickup.locator(`option[value="${isolated.id}"]`).isDisabled(), true);
-    assert.match(await pickup.locator(`option[value="${isolated.id}"]`).textContent(), /sin acceso/);
-    assert.equal(await page.getByLabel('Lugar de recogida').isVisible(), false);
-
-    const charging = await addZone('Cargador nuevo', 'charging', 4, 1, 1, 2);
-    await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
-    await destination.locator(`option[value="${charging.id}"]`).waitFor({ state: 'attached' });
-    assert.equal(await pickup.inputValue(), String(shelf.id));
-    assert.equal(await destination.inputValue(), String(dock.id));
-    await page.getByRole('button', { name: 'Crear tarea', exact: true }).click();
-    await page.getByText('Estante A · (2, 1)', { exact: true }).waitFor();
-    await page.getByText('Bahía de salida · (4, 5)', { exact: true }).waitFor();
-
-    await pickup.selectOption(String(dock.id));
-    await destination.selectOption(String(charging.id));
-    await page.getByRole('button', { name: 'Crear tarea', exact: true }).click();
-    await page.getByText('Cargador nuevo · (4, 1)', { exact: true }).waitFor();
-    const [first, second] = await page.request.get(`${baseUrl}/api/tasks?warehouseId=${warehouse.id}`)
-        .then(response => response.json());
-    assert.deepEqual(first.pickupCell, { row: 2, column: 1 });
-    assert.deepEqual(first.destinationCell, { row: 4, column: 5 });
-    assert.deepEqual(second.destinationCell, { row: 4, column: 1 });
+test('edits and deletes zones through their details without creating duplicates', async t => {
+    const { page, warehouse, zones } = await fixture(t);
+    await draw(page, warehouse, [2, 2], [3, 3]); await save(page, 'Original', 'dock');
+    await page.locator('#edit-zone').click();
+    await page.locator('#name').fill('Renombrada');
+    await page.locator('#startRow').fill('5');
+    await page.getByRole('button', { name: 'Guardar zona', exact: true }).click();
+    await page.locator('.zone-entry').filter({ hasText: 'Renombrada' }).waitFor();
+    assert.equal((await zones()).length, 1); assert.equal((await zones())[0].startRow, 5);
+    page.once('dialog', dialog => dialog.accept()); await page.locator('#delete-zone').click();
+    await page.locator('.zone-entry').waitFor({ state: 'detached' });
+    assert.equal((await zones()).length, 0);
 });
 
 test('follows the system, preserves the editor when toggled and remembers the choice across pages and tabs', async t => {
@@ -458,10 +401,10 @@ test('keeps all four pages coherent and accessible in both themes, including tas
     await post('/api/tasks', { pickup: 'E', destination: 'F', warehouseId: warehouse.id });
     for (const theme of ['dark', 'light']) {
         await page.evaluate(value => localStorage.setItem('switchyard.theme', value), theme);
-        for (const route of ['/', `/warehouse.html?warehouse=${warehouse.id}`, `/robots.html?warehouse=${warehouse.id}`, `/tasks.html?warehouse=${warehouse.id}`]) {
+        for (const route of ['/', `/design.html?warehouse=${warehouse.id}`, `/robots.html?warehouse=${warehouse.id}`, `/tasks.html?warehouse=${warehouse.id}`]) {
             await page.goto(baseUrl + route);
             await page.waitForFunction(() => document.querySelector('#loading-state').hidden);
-            if (route.includes('warehouse.html')) await page.locator('.map-zone').click();
+            if (route.includes('design.html')) await page.locator('.map-zone').click();
             assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
             const surfaces = await page.evaluate(() => [...document.querySelectorAll('.topbar, .register-panel, .registry-panel, .plan-panel, .zone-form-panel, .zone-details')].map(element => getComputedStyle(element).backgroundColor));
             assert.equal(new Set(surfaces).size, 1, `${theme} ${route}: inconsistent surfaces`);
@@ -502,21 +445,126 @@ test('shows an automatic robot return to a charger after finishing its delivery'
         pickupCell: { row: 1, column: 3 }, destinationCell: { row: 1, column: 5 }
     });
 
+    const cell = column => page.getByText(`${robotId} · Fila 1, columna ${column}`, { exact: true });
+    await cell(2).waitFor();
     const robotDll = path.join(root, 'src/Switchyard.Robot/bin/Release/net10.0/Switchyard.Robot.dll');
-    const worker = spawn('dotnet', [robotDll, '--auto', robotId, baseUrl], { windowsHide: true, stdio: ['ignore', 'pipe', 'inherit'] });
+    const credential = await fetch(`${baseUrl}/api/robots/${robotId}/credential`, { method: 'POST' }).then(response => response.json());
+    const worker = spawn('dotnet', [robotDll, '--auto', robotId, baseUrl], { env: { ...process.env, SWITCHYARD_ROBOT_TOKEN: credential.token }, windowsHide: true, stdio: ['ignore', 'pipe', 'inherit'] });
     const workerExit = once(worker, 'exit');
     t.after(async () => {
         if (worker.exitCode === null && worker.signalCode === null) worker.kill();
         await workerExit;
     });
 
-    const cell = column => page.getByText(`${robotId} · Fila 1, columna ${column}`, { exact: true });
-    await cell(2).waitFor();
-    assert.equal((await page.request.put(`${baseUrl}/api/tasks/${task.id}/assignment`, { data: { robotId } })).status(), 200);
+    // The independent client claims the pending route itself.
     await cell(5).waitFor({ timeout: 12000 });
     const delivered = await page.request.get(`${baseUrl}/api/tasks/${task.id}`).then(response => response.json());
     assert.equal(delivered.status, 'completed');
     await cell(1).waitFor({ timeout: 14000 });
     const afterReturn = await page.request.get(`${baseUrl}/api/tasks/${task.id}`).then(response => response.json());
     assert.deepEqual(afterReturn, delivered);
+});
+
+test('the operational map is fixed, read-only and uses the warehouse heading in both themes', async t => {
+    const { page, warehouse } = await fixture(t);
+    await post(`/api/warehouses/${warehouse.id}/zones`, { name: 'Estantería', kind: 'shelf', startRow: 2, startColumn: 3, rows: 4, columns: 2 });
+    await page.goto(`${baseUrl}/warehouse.html?warehouse=${warehouse.id}`);
+    await page.locator('#live-map svg').waitFor();
+    assert.equal(await page.locator('h1').textContent(), warehouse.name);
+    assert.equal(await page.locator('#draw-mode').count(), 0);
+    assert.equal(await page.locator('.section-nav').getByRole('link', { name: 'Almacenes', exact: true }).count(), 0);
+    for (const width of [1440, 390]) for (const theme of ['dark', 'light']) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.evaluate(value => { localStorage.setItem('switchyard.theme', value); document.documentElement.dataset.theme = value; }, theme);
+        assert.equal(await page.locator('#live-map').evaluate(element => element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight), false);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+        await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+        assert.deepEqual(await page.evaluate(async () => (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } })).violations.map(v => v.id)), []);
+    }
+});
+
+test('an employee signs in, sees only assigned warehouses and creates a task without management controls', async t => {
+    const { page, context, warehouse } = await fixture(t);
+    const email = `employee-${warehouse.id}@switchyard.local`;
+    const response = await fetch(`${baseUrl}/api/users`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, name: 'Empleado de prueba', role: 'employee', password: 'Browser.Employee-2026!', warehouseIds: [warehouse.id] }) });
+    assert.equal(response.status, 200);
+    await context.clearCookies();
+    await context.setExtraHTTPHeaders({});
+    await page.goto(`${baseUrl}/login.html`);
+    await page.getByLabel('Correo electrónico').fill(email);
+    await page.getByLabel('Contraseña', { exact: true }).fill('Browser.Employee-2026!');
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await page.waitForURL(baseUrl + '/');
+    await page.locator('.warehouse-card').waitFor();
+    assert.equal(await page.locator('.warehouse-card').count(), 1);
+    assert.equal(await page.locator('#warehouse-form').isVisible(), false);
+    await page.getByRole('link', { name: 'Abrir almacén', exact: true }).click();
+    await page.getByRole('link', { name: 'Tareas', exact: true }).click();
+    await chooseCell(page, 'pickup', 1, 1); await chooseCell(page, 'destination', 1, 2);
+    await page.getByRole('button', { name: 'Crear tarea', exact: true }).click();
+    await page.locator('.task-row').waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Editar', exact: true }).isVisible(), false);
+    assert.equal(await page.locator('#assignment-form').isVisible(), false);
+    await page.getByRole('button', { name: 'Salir', exact: true }).click();
+    await page.waitForURL('**/login.html');
+});
+
+test('the prepared demo starts three real .NET clients, executes a map task and archives it with a notification', { timeout: 75000 }, async t => {
+    const listener = net.createServer();
+    await new Promise(resolve => listener.listen(0, '127.0.0.1', resolve));
+    const port = listener.address().port;
+    await new Promise(resolve => listener.close(resolve));
+    const demoUrl = `http://127.0.0.1:${port}`;
+    const demo = spawn('dotnet', [path.join(root, 'src/Switchyard.Api/bin/Release/net10.0/Switchyard.Api.dll')], {
+        cwd: path.join(root, 'src/Switchyard.Api'), env: { ...process.env, ASPNETCORE_URLS: demoUrl,
+            ASPNETCORE_ENVIRONMENT: 'Development', Demo__Enabled: 'true', Database__Path: path.join(directory, 'demo.db') }, stdio: ['ignore', 'pipe', 'pipe']
+    });
+    let output = ''; demo.stdout.on('data', data => { output += data; }); demo.stderr.on('data', data => { output += data; });
+    const exited = once(demo, 'exit');
+    t.after(async () => { if (demo.exitCode === null) demo.kill(); await exited; });
+    for (let attempt = 0; attempt < 100; attempt++) {
+        try { if ((await nativeFetch(`${demoUrl}/api/auth/csrf`)).ok) break; } catch { }
+        if (attempt === 99 || demo.exitCode !== null) throw new Error(output);
+        await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+    t.after(() => context.close());
+    await context.clearCookies();
+    await context.setExtraHTTPHeaders({});
+    const page = await context.newPage();
+    const errors = []; page.on('pageerror', error => errors.push(error.message));
+    await page.goto(`${demoUrl}/login.html`);
+    await page.getByLabel('Correo electrónico').fill('admin@switchyard.local');
+    await page.getByLabel('Contraseña', { exact: true }).fill('Demo.Admin-2026!');
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await page.waitForURL(demoUrl + '/');
+    await page.getByRole('link', { name: 'Abrir almacén', exact: true }).click();
+    await page.getByText(/Demostración: 3 clientes .NET en ejecución/).waitFor({ timeout: 15000 });
+    assert.match(output, /en espera de tareas/);
+    await page.getByRole('link', { name: 'Tareas', exact: true }).click();
+    await chooseCell(page, 'pickup', 2, 1); await chooseCell(page, 'destination', 2, 2);
+    await page.getByRole('button', { name: 'Crear tarea', exact: true }).click();
+    await page.locator('.task-row').waitFor();
+    await page.getByRole('link', { name: 'Actividad', exact: true }).click();
+    await page.locator('.toast').filter({ hasText: 'Entrega completada' }).waitFor({ timeout: 50000 });
+    await page.getByRole('link', { name: 'Tareas', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('#loading-state').hidden);
+    assert.equal(await page.locator('.task-row').count(), 0);
+    await page.getByRole('link', { name: 'Historial', exact: true }).click();
+    await page.getByRole('heading', { name: /Tarea #1 · Completada/ }).waitFor();
+    assert.deepEqual(errors, []);
+});
+
+test('registers a friendly robot name and shows its generated machine identity', async t => {
+    const { page, warehouse } = await fixture(t);
+    await page.goto(`${baseUrl}/robots.html?warehouse=${warehouse.id}`);
+    await page.getByLabel('Nombre del robot', { exact: true }).fill('Águila norte');
+    await page.getByRole('button', { name: 'Registrar robot', exact: true }).click();
+    await page.getByRole('heading', { name: 'Águila norte', exact: true }).waitFor();
+    const [robot] = await page.request.get(`${baseUrl}/api/robots?warehouseId=${warehouse.id}`).then(response => response.json());
+    assert.equal(robot.name, 'Águila norte');
+    assert.match(robot.id, /^[A-F0-9]{32}$/);
+    await page.getByText('Conectar cliente .NET', { exact: true }).click();
+    await page.getByText(`ID: ${robot.id}`, { exact: true }).waitFor();
 });
