@@ -1,5 +1,8 @@
 # 01 · Registro de robots
 
+> Documento de una entrega anterior. Para ejecutar la versión actual, consulta [acceso y roles](../acceso-y-roles.md) y [ejecución](../ejecucion.md). La API ahora requiere autenticación; el alta habitual pide un nombre y genera el ID, el cliente automático reclama tareas y la web selecciona celdas exactas. Las entregas terminadas están en Historial. Los ejemplos antiguos de peticiones anónimas o de registro desde consola no describen el arranque actual.
+
+
 **Implementado en la issue [#6](https://github.com/switchyard-project/switchyard/issues/6).** Esta es una primera pieza completa del sistema: un proceso cliente registra un identificador, recibe la respuesta de otro proceso y el servidor conserva el alta en disco.
 
 No hay movimiento, tareas de transporte, posiciones, reservas, señales de actividad ni cálculo paralelo. El cliente termina después del alta. Un registro existente **no significa que el robot esté conectado**.

@@ -16,7 +16,7 @@
   <a href="docs/README.md">Documentación técnica</a>
 </p>
 
-> **Ya puedes probarlo:** registra robots desde el panel web o desde el cliente .NET. Crea tareas, elige qué robot las recibe desde la web y deja el cliente .NET en [modo automático](docs/funcionalidades/09-robot-automatico.md) para que confirme sus entregas simuladas. SQLite conserva las altas y las tareas. Ya puedes crear almacenes, dibujar sus zonas arrastrando y pulsarlas para ver sus medidas en metros. Puedes [colocar robots en celdas](docs/funcionalidades/10-posiciones-de-robots.md) y ver su posición en el plano. En las [tareas con coordenadas](docs/funcionalidades/11-movimiento-en-el-plano.md), el robot pasa por la recogida y la entrega, y puedes seguir su recorrido en el plano.
+> **Ya puedes probarlo:** entra con una [cuenta de demostración](docs/acceso-y-roles.md), abre el almacén preparado y crea una tarea escogiendo recogida y destino en el plano. Tres procesos .NET independientes ejecutan los robots; el mapa muestra sus movimientos y los avisos cuentan qué ocurre. Las entregas terminadas pasan al historial. Administradores, gestores y empleados tienen permisos diferentes, comprobados en el servidor.
 
 ## La idea
 
@@ -24,7 +24,7 @@ Un robot necesita cruzar un pasillo. Otro viene de frente. Un tercero se ha qued
 
 Por separado, llevar una caja de un sitio a otro parece sencillo. Cuando varios robots comparten espacio, hacen falta acuerdos: quién pasa primero, dónde espera cada uno y qué hacemos si alguien deja de responder.
 
-**Switchyard es el coordinador de ese almacén.** Cada robot será una aplicación cliente en .NET, ejecutada como un proceso independiente y conectada a un servidor mediante una API REST. El servidor organizará las tareas y los desplazamientos, y una base de datos conservará el estado del sistema.
+**Switchyard es el coordinador de ese almacén.** Cada robot es una aplicación cliente en .NET, ejecutada como un proceso independiente y conectada a un servidor mediante una API REST. El servidor organiza las tareas y los desplazamientos, y una base de datos conserva el estado del sistema.
 
 No necesitaremos robots físicos: veremos su actividad en una simulación. Eso nos permitirá introducir obstáculos, provocar fallos y observar cómo responde el conjunto.
 
@@ -46,21 +46,21 @@ El caso de uso se inspira en la logística real. El resultado será un prototipo
 
 ## El panel que ya funciona
 
-![Panel de tareas de Switchyard con una tarea completada, otra asignada y otra pendiente.](docs/assets/tasks-desktop.png)
+![Vista operativa del almacén de demostración con estanterías, bahías, cargadores y robots.](docs/assets/warehouse-activity.png)
 
-*Captura real con datos de demostración. En **Robots** registras los clientes; en **Tareas** preparas recogidas y destinos y sigues sus estados. Los datos permanecen al reiniciar. Un registro o una asignación no prueban que el robot siga conectado.*
+*Captura real de la vista **Actividad**. El mapa se ajusta a la pantalla y es de consulta. En **Tareas** eliges las celdas, en **Historial** revisas las entregas y en **Diseño** organizas el espacio. [Prueba el recorrido completo](docs/ejecucion.md).*
 
 ## Diseñar el almacén
 
 ![Editor del almacén de Switchyard con zonas y ficha de características.](docs/assets/warehouse-editor.png)
 
-Dibuja sobre el plano o introduce las medidas en el formulario. Cada celda representa **1 × 1 metro**. Pulsa una estantería, una bahía o un punto de carga para ver sus características. El trazo se guarda cuando tú lo confirmas. Todas las páginas tienen **modo claro y oscuro**; el selector de la cabecera recuerda tu preferencia.
+Dibuja sobre el plano o introduce las medidas en el formulario. Cada celda representa **1 × 1 metro**. Pulsa una estantería, una bahía o un punto de carga para ver sus características, editarla o borrarla. El trazo se guarda cuando tú lo confirmas. Todas las páginas tienen **modo claro y oscuro**; el selector de la cabecera recuerda tu preferencia.
 
 ## Un vistazo al almacén
 
 ![Esquema conceptual de un almacén: dos robots siguen rutas separadas entre estanterías, mientras un tercero espera ante una zona reservada.](docs/assets/warehouse-concept.svg)
 
-*Vista conceptual. Los colores y las etiquetas distinguen rutas, reservas y obstáculos. El panel definitivo se construirá durante el desarrollo.*
+*Referencia visual del proyecto. El mapa operativo ya existe; las reservas temporales y sus garantías siguen pendientes.*
 
 Nos gustaría que la actividad se entendiera de un vistazo: qué está haciendo cada robot, qué zonas están ocupadas y por qué alguien tiene que esperar. La simulación será también nuestra forma de explicar lo que ocurre por debajo.
 
@@ -123,19 +123,19 @@ El mayor riesgo del proyecto es intentar resolver toda la robótica de un almac�
 | **0 · Presentarnos al servidor — disponible** | Un cliente .NET registra un robot; la API permite consultarlo y conserva el alta en SQLite. |
 | **0.1 · Un panel para empezar — disponible** | Alta y listado desde el navegador, consultas periódicas y diseño adaptable. |
 | **1 · Una entrega completa — disponible** | Creamos la tarea en el panel, un cliente .NET la solicita y confirma su entrega; el panel muestra los cambios guardados. |
-| **1.1 · Un espacio propio — disponible** | Creamos almacenes, dibujamos zonas y mantenemos separados sus robots y tareas. |
+| **1.1 · Un espacio propio — disponible** | Creamos almacenes, dibujamos y editamos zonas, y mantenemos separados robots y tareas. |
+| **1.2 · Operación y acceso — disponible** | Mapa de actividad, tareas por celdas, historial, avisos y tres roles con permisos por almacén. |
+| **1.3 · Demo preparada — disponible** | Tres robots .NET se inician con la API local y ejecutan las entregas que creamos desde el panel. |
 | **2 · Un almacén compartido** | Varios robots se desplazan con reservas de espacio y esperas visibles. |
 | **3 · Rutas en paralelo** | El servidor calcula varias rutas a la vez; medimos el resultado frente al cálculo secuencial. |
 | **4 · Cuando algo falla** | Introducimos obstáculos y desconexiones, detectamos bloqueos y probamos una recuperación acotada. |
 | **5 · Una demo reproducible** | Arrancamos diez procesos, mostramos el panel y documentamos cómo repetir el escenario. |
 
-El registro, el panel, el flujo de una tarea y el primer movimiento por celdas están implementados. Las reservas de espacio de la etapa 2 y las etapas 3 a 5 siguen previstas. Para la primera versión quedan fuera los robots físicos, los mapas 3D, el aprendizaje automático y la alta disponibilidad del servidor. Preferimos una simulación pequeña que podamos entender, medir y defender bien.
+El registro, el panel, el movimiento por celdas, el acceso por roles y una demo con tres procesos están implementados. Siguen pendientes las reservas temporales, el cálculo paralelo explícito de rutas, la reasignación tras fallos y ampliar la demostración a diez robots. Para la primera versión quedan fuera los robots físicos, los mapas 3D, el aprendizaje automático y la alta disponibilidad del servidor. Preferimos una simulación pequeña que podamos entender, medir y defender bien.
 
-### Una idea para más adelante: el almacén en el bolsillo
+### El almacén en el bolsillo
 
-Como ampliación **opcional**, un empleado podría consultar desde el móvil los robots y sus rutas, y un revisor autorizado podría realizar cambios acotados, como señalar una incidencia. Primero terminaremos la simulación y la demo principal.
-
-El panel ya se diseña para pantallas pequeñas, así que este objetivo no nos obliga a crear una app móvil. Las vistas de actividad, las cuentas y los permisos todavía no existen; permitir editar requerirá comprobar la autorización en el servidor. Los detalles y límites están en la [arquitectura](docs/arquitectura.md#ampliación-opcional-acceso-desde-el-móvil).
+El panel se adapta a pantallas pequeñas y ya diferencia los permisos de cada persona. Un empleado puede consultar y crear tareas en sus almacenes desde el navegador. Una app móvil propia sigue siendo opcional. Para entrar desde un teléfono real hay que configurar acceso de red y HTTPS; la demo local no publica el servidor en Internet.
 
 ## Estado del repositorio y puesta en marcha
 
@@ -146,19 +146,11 @@ dotnet build Switchyard.sln --configuration Release
 dotnet run --project src/Switchyard.Api --configuration Release --no-build -- --urls http://localhost:5080
 ```
 
-Abre [el panel de Switchyard](http://localhost:5080), elige o crea un almacén y entra en **Robots** para registrar sus clientes. La sección **Tareas** permite crear recogidas y destinos y seguir su estado. No necesitas Node ni instalar un frontend aparte.
+Abre [el panel de Switchyard](http://localhost:5080) y entra con **admin@switchyard.local**, contraseña de demo **Demo.Admin-2026!**. Abre el almacén preparado y crea una tarea desde el plano. La [guía de acceso](docs/acceso-y-roles.md) recoge también las cuentas de gestor y empleado, sus permisos y cómo conectar robots propios.
 
-También puedes registrar un robot desde el cliente .NET. En otra terminal, desde la raíz:
+En Visual Studio basta con **Switchyard.Api** como proyecto de inicio para esta demo. No necesitas Node ni un frontend aparte. Las cuentas públicas y el arranque automático de robots se preparan solo en Desarrollo; no son una configuración de producción.
 
-```bash
-dotnet run --project src/Switchyard.Robot --configuration Release --no-build -- R01 http://localhost:5080
-```
-
-El cliente muestra la confirmación y termina. Con el panel visible, el registro aparecerá en una próxima consulta automática; también puedes pulsar **Actualizar**. La [lista en JSON](http://localhost:5080/api/robots) sigue disponible. Si repites el alta de `R01`, la API indica que ya existe; puedes probar con `R02`.
-
-Puedes detener la API con `Ctrl+C`, volver a arrancarla con el mismo comando y consultar de nuevo la lista para comprobar que el alta sigue guardada. Para crear una tarea en el panel y completarla desde la consola, sigue la [demo paso a paso](docs/ejecucion.md#demo-completa-del-panel-a-la-consola).
-
-La [guía de ejecución](docs/ejecucion.md) explica las pruebas, la configuración y la demo paso a paso. Para entender el código y preparar la exposición, empieza por [el registro](docs/funcionalidades/01-registro-de-robots.md), [el panel de robots](docs/funcionalidades/02-panel-web.md) y [el panel de tareas](docs/funcionalidades/04-panel-de-tareas.md).
+La [guía de ejecución](docs/ejecucion.md) explica el recorrido, las pruebas y la configuración. Para preparar la exposición, consulta [operación del almacén](docs/funcionalidades/14-operacion-del-almacen.md), [flota y avisos](docs/funcionalidades/15-flota-avisos-y-demostracion.md) y [autenticación y permisos](docs/funcionalidades/16-autenticacion-y-permisos.md).
 
 Por ahora puedes explorar:
 

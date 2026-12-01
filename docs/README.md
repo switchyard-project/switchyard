@@ -19,7 +19,12 @@ El [README principal](../README.md) presenta la aplicación. Aquí guardaremos l
 | [09 · Robot automático](funcionalidades/09-robot-automatico.md) | Espera de asignaciones, confirmaciones automáticas y reintentos del cliente .NET. Consulta también el [regreso a carga](funcionalidades/13-regreso-a-carga.md). |
 | [10 · Posiciones de robots](funcionalidades/10-posiciones-de-robots.md) | Colocación en el plano, ocupación de celdas y persistencia. |
 | [11 · Movimiento en el plano](funcionalidades/11-movimiento-en-el-plano.md) | Recogida y entrega por coordenadas, búsqueda de camino y actualización del plano. |
-| [12 · Elegir zonas al crear una tarea](funcionalidades/12-tareas-desde-zonas.md) | Selección por nombre y cálculo de la celda de acceso a una zona. |
+| [12 · Elegir zonas al crear una tarea](funcionalidades/12-tareas-desde-zonas.md) | Entrega anterior: selección por nombre, sustituida en la web por el selector exacto de celdas de la entrega 14. |
+| [13 · Regreso a carga](funcionalidades/13-regreso-a-carga.md) | Retorno a un cargador disponible después de entregar. |
+| [14 · Operación del almacén](funcionalidades/14-operacion-del-almacen.md) | Mapa operativo, edición de zonas y tareas, selector de celdas e historial. |
+| [15 · Flota y demostración](funcionalidades/15-flota-avisos-y-demostracion.md) | Identidad de robots, procesos .NET, eventos persistentes y avisos. |
+| [16 · Autenticación y permisos](funcionalidades/16-autenticacion-y-permisos.md) | Cookies, credenciales de máquina, permisos por almacén y pruebas. |
+| [Acceso y roles](acceso-y-roles.md) | Cuentas de demo, permisos, gestión de usuarios y conexión de robots. |
 | [Criterios de código](criterios-de-codigo.md) | Cómo mantener el código sencillo, legible y verificable en las siguientes entregas. |
 | [Cómo trabajamos](flujo-de-trabajo.md) | Responsables, issues, ramas, commits, pull requests y criterios de revisión. Punto de entrada para colaboradores. |
 | [Arquitectura del proyecto](arquitectura.md) | Qué componentes existen y qué sigue propuesto para la coordinación de robots. |

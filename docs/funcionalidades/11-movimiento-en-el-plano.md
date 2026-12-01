@@ -1,5 +1,8 @@
 # 11 · Recorrer una tarea en el plano
 
+> Documento de una entrega anterior. Para ejecutar la versión actual, consulta [acceso y roles](../acceso-y-roles.md) y [ejecución](../ejecucion.md). La API ahora requiere autenticación; el alta habitual pide un nombre y genera el ID, el cliente automático reclama tareas y la web selecciona celdas exactas. Las entregas terminadas están en Historial. Los ejemplos antiguos de peticiones anónimas o de registro desde consola no describen el arranque actual.
+
+
 Una tarea puede indicar las celdas de recogida y entrega. Cuando se la asignas a un robot colocado y con su cliente en modo automático, avanza una celda por consulta. El plano consulta las posiciones cada segundo mientras está visible. La tarea queda completada cuando el robot llega a la entrega después de la recogida. [Issue #35](https://github.com/switchyard-project/switchyard/issues/35)
 
 ## Demostración

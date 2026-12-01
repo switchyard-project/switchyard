@@ -1,5 +1,8 @@
 # 13 · Volver a un punto de carga
 
+> Documento de una entrega anterior. Para ejecutar la versión actual, consulta [acceso y roles](../acceso-y-roles.md) y [ejecución](../ejecucion.md). La API ahora requiere autenticación; el alta habitual pide un nombre y genera el ID, el cliente automático reclama tareas y la web selecciona celdas exactas. Las entregas terminadas están en Historial. Los ejemplos antiguos de peticiones anónimas o de registro desde consola no describen el arranque actual.
+
+
 Después de una entrega, un robot colocado y arrancado en modo automático busca un punto de carga alcanzable del mismo almacén. El plano muestra su regreso celda a celda. Si recibe otro encargo, lo atiende en la siguiente consulta. [Issue #38](https://github.com/switchyard-project/switchyard/issues/38)
 
 ## Demostración

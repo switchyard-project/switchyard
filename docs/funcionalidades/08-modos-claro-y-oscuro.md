@@ -1,5 +1,8 @@
 # 08 · Una misma aplicación, dos modos de color
 
+> Documento de una entrega anterior. Para ejecutar la versión actual, consulta [acceso y roles](../acceso-y-roles.md) y [ejecución](../ejecucion.md). La API ahora requiere autenticación; el alta habitual pide un nombre y genera el ID, el cliente automático reclama tareas y la web selecciona celdas exactas. Las entregas terminadas están en Historial. Los ejemplos antiguos de peticiones anónimas o de registro desde consola no describen el arranque actual.
+
+
 El botón de la cabecera cambia entre **modo claro y modo oscuro**. Está disponible en Almacenes, Plano, Robots y Tareas. Cambia los fondos, textos, bordes, controles, mensajes, estados y colores del plano; cada página mantiene la misma paleta.
 
 La primera visita sigue la preferencia del sistema. Cuando eliges un modo, el navegador lo recuerda al recargar y al pasar a otra página. Las pestañas abiertas del mismo origen también reciben el cambio.

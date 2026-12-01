@@ -1,5 +1,8 @@
 # 12 · Elegir zonas al crear una tarea
 
+> Documento de una entrega anterior. Para ejecutar la versión actual, consulta [acceso y roles](../acceso-y-roles.md) y [ejecución](../ejecucion.md). La API ahora requiere autenticación; el alta habitual pide un nombre y genera el ID, el cliente automático reclama tareas y la web selecciona celdas exactas. Las entregas terminadas están en Historial. Los ejemplos antiguos de peticiones anónimas o de registro desde consola no describen el arranque actual.
+
+
 El plano ya guarda la fila y la columna iniciales de cada estantería, bahía y punto de carga, junto con su tamaño. En **Tareas**, la opción **Zonas del plano** permite elegir recogida y destino por nombre y guardar sus celdas automáticamente. [Issue #37](https://github.com/switchyard-project/switchyard/issues/37)
 
 ## Demostración

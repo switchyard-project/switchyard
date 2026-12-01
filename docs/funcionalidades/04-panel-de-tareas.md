@@ -1,5 +1,8 @@
 # 04 · Crear y seguir tareas desde el panel
 
+> Documento de una entrega anterior. Para ejecutar la versión actual, consulta [acceso y roles](../acceso-y-roles.md) y [ejecución](../ejecucion.md). La API ahora requiere autenticación; el alta habitual pide un nombre y genera el ID, el cliente automático reclama tareas y la web selecciona celdas exactas. Las entregas terminadas están en Historial. Los ejemplos antiguos de peticiones anónimas o de registro desde consola no describen el arranque actual.
+
+
 **Issue [#14](https://github.com/switchyard-project/switchyard/issues/14).** La API y el cliente de Carlos ya podían crear, asignar y completar tareas. Esta entrega permite prepararlas desde el navegador y ver sus cambios sin tener que consultar cada identificador a mano.
 
 La demo es: **crear en el panel → pedir trabajo desde .NET → ver «Asignada» → confirmar en la consola → ver «Completada»**. Se conserva el registro de robots y su panel. La asignación y la finalización siguen siendo operaciones del cliente robot.
@@ -107,7 +110,7 @@ Dentro de `mountCollectionPanel`:
 
 ## Demostración y comprobaciones
 
-La [guía de ejecución](../ejecucion.md#demo-completa-del-panel-a-la-consola) describe la demo en macOS, Linux y Windows. Conviene partir de una base nueva para no confundir la tarea recién creada con otra anterior: el robot retoma primero su tarea activa y después pide la pendiente de menor identificador.
+La [guía de ejecución](../ejecucion.md#primera-demostración) describe la demo en macOS, Linux y Windows. Conviene partir de una base nueva para no confundir la tarea recién creada con otra anterior: el robot retoma primero su tarea activa y después pide la pendiente de menor identificador.
 
 Las pruebas .NET comprueban el listado vacío, el orden de tareas en distintos estados, que consultar no cambia esos estados y que el listado conserva la información tras reiniciar. También se comprueban la nueva página y sus módulos como recursos HTTP. El total local de esta entrega es **54 pruebas correctas**; los resultados de CI se registran en el PR.
 
