@@ -1,0 +1,76 @@
+# Entrar en Switchyard y trabajar con cada rol
+
+Al abrir Switchyard aparece el inicio de sesión. Cada persona ve los almacenes que le corresponden. Cambiar la dirección del navegador no concede permisos: la API vuelve a comprobarlos en cada operación.
+
+## Probar los tres roles
+
+Compila la solución e inicia **Switchyard.Api** con su perfil habitual de Desarrollo. La primera ejecución prepara un almacén con estanterías, bahías, cargadores y tres robots. Los clientes .NET arrancan como procesos independientes cuando la API está escuchando.
+
+| Rol | Correo de demostración | Contraseña de demostración |
+| --- | --- | --- |
+| Administrador informático | `admin@switchyard.local` | `Demo.Admin-2026!` |
+| Gestor de almacén | `gestor@switchyard.local` | `Demo.Gestor-2026!` |
+| Empleado | `empleado@switchyard.local` | `Demo.Empleado-2026!` |
+
+Estas cuentas son **datos públicos de la demo local**, no credenciales para un despliegue. Solo se crean con entorno `Development` y `Demo:Enabled=true`. Sus contraseñas no se sobrescriben al reiniciar. El gestor y el empleado quedan asignados al almacén de demostración; el administrador ve todos.
+
+Entra con una cuenta, prueba sus opciones y pulsa **Salir** antes de cambiar de persona. Salir invalida todas las sesiones abiertas de esa cuenta, no solo la pestaña actual.
+
+## Qué puede hacer cada persona
+
+| Acción | Administrador | Gestor | Empleado |
+| --- | --- | --- | --- |
+| Consultar mapa, robots, tareas, historial y avisos | Todos los almacenes | Sus almacenes | Sus almacenes |
+| Crear tareas | Sí | Sus almacenes | Sus almacenes |
+| Editar o borrar una tarea todavía pendiente | Sí | Sus almacenes | No |
+| Asignar tareas a robots | Sí | Sus almacenes | No |
+| Registrar/colocar robots y emitir sus credenciales | Sí | Sus almacenes | No |
+| Dibujar, editar o borrar zonas | Sí | Sus almacenes | No |
+| Crear almacenes | Sí | No | No |
+| Crear cuentas, cambiar permisos y desactivar usuarios | Sí | No | No |
+
+Una tarea deja de ser editable al asignarse. Aunque el robot aún no haya dado su primer paso, ya puede haber recibido la orden. Las tareas completadas se consultan en **Historial**.
+
+No añadimos un rol de «revisor»: la consulta ya está incluida en los roles existentes. Un robot tiene una credencial de máquina; no es un cuarto rol humano.
+
+## Dar acceso a un compañero
+
+1. Entra como administrador y abre **Usuarios**, en la cabecera.
+2. Escribe nombre, correo y contraseña inicial de al menos 12 caracteres.
+3. Elige el rol y marca uno o varios almacenes. Un gestor o empleado sin almacenes asignados no puede consultar ninguno. Un administrador tiene acceso global.
+4. Guarda la cuenta. Usa **Editar permisos** para cambiar los almacenes o desactivarla; deja la contraseña vacía si quieres conservarla.
+
+Los cambios invalidan las sesiones anteriores del usuario. Tendrá que volver a entrar. No hay registro público, recuperación de contraseñas por correo ni invitaciones automáticas en esta entrega; el administrador puede establecer una contraseña nueva.
+
+## Conectar un robot propio
+
+Los tres clientes de la demo se conectan automáticamente. Para otro robot:
+
+1. Regístralo con un nombre, por ejemplo «Reparto norte», en **Robots**. El servidor genera su ID.
+2. Colócalo en una celda libre.
+3. Abre **Conectar cliente .NET → Generar credencial** en su ficha. Copia el ID y la credencial. Emitir otra invalida la anterior.
+4. Configura la variable de entorno y arranca el cliente, sustituyendo los ejemplos por los valores de la ficha.
+
+macOS/Linux:
+
+```bash
+export SWITCHYARD_ROBOT_TOKEN='CREDENCIAL_DE_LA_FICHA'
+dotnet run --project src/Switchyard.Robot --configuration Release --no-build -- --auto ID_DEL_ROBOT http://localhost:5080
+```
+
+PowerShell:
+
+```powershell
+$env:SWITCHYARD_ROBOT_TOKEN = 'CREDENCIAL_DE_LA_FICHA'
+dotnet run --project src/Switchyard.Robot --configuration Release --no-build -- --auto ID_DEL_ROBOT http://localhost:5080
+```
+
+La credencial permite a ese cliente trabajar solo como su robot. No permite crear usuarios, editar el plano ni controlar otro robot. No la guardes en Git ni en un perfil de ejecución compartido.
+
+## Ejecutar sin datos de demostración
+
+Usa una base distinta de la demo, HTTPS y el entorno `Production`. Configura `Bootstrap:AdminEmail` y `Bootstrap:AdminPassword` mediante variables de entorno o el almacén de secretos del entorno. Se crea el primer administrador solo cuando aún no hay usuarios; una contraseña inicial debe tener al menos 12 caracteres. Los nombres de variables son `Bootstrap__AdminEmail`, `Bootstrap__AdminPassword` y `Database__Path`. No incluyas sus valores reales en el repositorio.
+
+Una instalación sin administrador inicial no ofrece registro anónimo. No reutilices una base de demostración en producción: contiene cuentas de contraseña pública. La preparación de la demo no se ejecuta en Production, pero tampoco borra cuentas existentes.
+
+Para un entorno de empresa siguen pendientes el despliegue y operación con HTTPS, copias de seguridad, gestión de claves de protección de datos, recuperación de cuentas y revisión de seguridad. Esta entrega es una simulación funcional, no un sistema para conducir maquinaria real.

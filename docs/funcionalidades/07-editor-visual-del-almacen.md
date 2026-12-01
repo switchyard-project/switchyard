@@ -1,5 +1,8 @@
 # 07 · Dibujar y consultar el almacén
 
+> Documento de una entrega anterior. Para ejecutar la versión actual, consulta [acceso y roles](../acceso-y-roles.md) y [ejecución](../ejecucion.md). La API ahora requiere autenticación; el alta habitual pide un nombre y genera el ID, el cliente automático reclama tareas y la web selecciona celdas exactas. Las entregas terminadas están en Historial. Los ejemplos antiguos de peticiones anónimas o de registro desde consola no describen el arranque actual.
+
+
 El plano ahora se puede utilizar como una superficie de dibujo. Activa **Dibujar zona**, arrastra entre dos celdas libres y suelta: aparece un borrador con sus medidas. Elige un tipo, dale un nombre y pulsa **Guardar zona**. El formulario sigue disponible para introducir dimensiones y coordenadas con precisión.
 
 Al pulsar una zona guardada se abre su ficha: nombre, tipo, ancho, largo, superficie y posición. También puedes seleccionarla en la lista inferior o llegar a sus botones con Tab y activarlos con Intro o Espacio. La ficha es de consulta; no modifica una zona ya guardada.

@@ -26,11 +26,12 @@ public sealed class RobotRepository
 
         using var command = connection.CreateCommand();
         command.CommandText = """
-            INSERT INTO robots (id, registered_at, warehouse_id)
-            VALUES ($id, $registeredAt, $warehouseId)
+            INSERT INTO robots (id, registered_at, warehouse_id, name)
+            VALUES ($id, $registeredAt, $warehouseId, $name)
             ON CONFLICT(id) DO NOTHING;
             """;
         command.Parameters.AddWithValue("$id", robot.Id);
+        command.Parameters.AddWithValue("$name", robot.Name ?? robot.Id);
         command.Parameters.AddWithValue("$warehouseId", robot.WarehouseId);
         command.Parameters.AddWithValue("$registeredAt",
             robot.RegisteredAt.ToString("O", CultureInfo.InvariantCulture));
@@ -45,7 +46,7 @@ public sealed class RobotRepository
 
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT r.id, r.registered_at, r.warehouse_id, p.row_index, p.column_index
+            SELECT r.id, r.registered_at, r.warehouse_id, p.row_index, p.column_index, COALESCE(r.name,r.id)
             FROM robots r LEFT JOIN robot_positions p ON p.robot_id = r.id
             WHERE r.id = $id;
             """;
@@ -62,7 +63,7 @@ public sealed class RobotRepository
 
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT r.id, r.registered_at, r.warehouse_id, p.row_index, p.column_index
+            SELECT r.id, r.registered_at, r.warehouse_id, p.row_index, p.column_index, COALESCE(r.name,r.id)
             FROM robots r LEFT JOIN robot_positions p ON p.robot_id = r.id
             WHERE r.warehouse_id = $warehouseId ORDER BY r.id;
             """;
@@ -115,6 +116,6 @@ public sealed class RobotRepository
         var position = reader.IsDBNull(3) ? null : new RobotPosition(reader.GetInt32(3), reader.GetInt32(4));
         return new RobotResponse(
             reader.GetString(0),
-            DateTimeOffset.Parse(reader.GetString(1), CultureInfo.InvariantCulture), reader.GetInt64(2), position);
+            DateTimeOffset.Parse(reader.GetString(1), CultureInfo.InvariantCulture), reader.GetInt64(2), position, reader.GetString(5));
     }
 }

@@ -1,5 +1,8 @@
 # 02 · Un panel para registrar y consultar robots
 
+> Documento de una entrega anterior. Para ejecutar la versión actual, consulta [acceso y roles](../acceso-y-roles.md) y [ejecución](../ejecucion.md). La API ahora requiere autenticación; el alta habitual pide un nombre y genera el ID, el cliente automático reclama tareas y la web selecciona celdas exactas. Las entregas terminadas están en Historial. Los ejemplos antiguos de peticiones anónimas o de registro desde consola no describen el arranque actual.
+
+
 **Issue [#8](https://github.com/switchyard-project/switchyard/issues/8).** Esta entrega pone una interfaz sobre la funcionalidad de registro. Permite dar de alta un robot y ver las altas realizadas desde otros clientes, sin tener que leer JSON en el navegador.
 
 El panel muestra datos reales de la API. No simula posiciones, actividad ni rutas; «registrado» significa que existe un alta guardada. El cliente de consola .NET sigue siendo un proceso independiente y conserva su función en el proyecto.

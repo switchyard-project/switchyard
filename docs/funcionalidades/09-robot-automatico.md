@@ -1,5 +1,8 @@
 # 09 · Un robot a la espera de asignaciones
 
+> Documento de una entrega anterior. Para ejecutar la versión actual, consulta [acceso y roles](../acceso-y-roles.md) y [ejecución](../ejecucion.md). La API ahora requiere autenticación; el alta habitual pide un nombre y genera el ID, el cliente automático reclama tareas y la web selecciona celdas exactas. Las entregas terminadas están en Historial. Los ejemplos antiguos de peticiones anónimas o de registro desde consola no describen el arranque actual.
+
+
 El modo `--auto` mantiene el cliente .NET abierto. Cuando alguien asigna una tarea al robot desde el panel, el cliente consulta la asignación, simula el transporte durante dos segundos y confirma la entrega por HTTP. Luego vuelve a esperar. [Issue #31](https://github.com/switchyard-project/switchyard/issues/31)
 
 Tras completar una entrega, un robot colocado también puede [volver a un punto de carga](13-regreso-a-carga.md) mientras espera otra asignación.
@@ -17,7 +20,7 @@ dotnet run --project src/Switchyard.Robot -- --auto R01 http://localhost:5080
 4. En la consola aparecerá la simulación y su confirmación. En el navegador, el estado pasará a **Completada** en la siguiente consulta. También puedes pulsar **Actualizar**.
 5. Repite con otra tarea y el mismo proceso. Pulsa **Ctrl+C** en su terminal cuando quieras detener el cliente.
 
-Desde Visual Studio puedes usar el perfil `Robot.Auto` para el mismo recorrido. El perfil `Robot.Work` sigue disponible para pedir una tarea y confirmar con Intro. [Guía de Visual Studio](../visual-studio.md#mantener-un-robot-a-la-espera)
+Desde Visual Studio puedes usar el perfil `Robot.Auto` para el mismo recorrido. El perfil `Robot.Work` sigue disponible para pedir una tarea y confirmar con Intro. [Guía de Visual Studio](../visual-studio.md#depurar-un-robot-propio)
 
 ## Peticiones que intervienen
 

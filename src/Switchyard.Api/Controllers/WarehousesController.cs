@@ -42,4 +42,16 @@ public sealed class WarehousesController(WarehouseRepository warehouses) : Contr
             ? Problem(statusCode: 409, title: "El nombre ya existe, la zona se solapa con otra o la estantería cubriría un robot o una celda de una tarea activa.")
             : CreatedAtAction(nameof(GetZones), new { id }, zone);
     }
+    [HttpPut("{id:long}/zones/{zoneId:long}")]
+    public ActionResult<ZoneResponse> UpdateZone(long id, long zoneId, CreateZoneRequest request)
+    {
+        var zone = warehouses.UpdateZone(id, zoneId, request);
+        return zone is null ? Problem(statusCode: 409,
+            title: "Revisa límites, nombre, solapamientos, robots y tareas activas.") : Ok(zone);
+    }
+
+    [HttpDelete("{id:long}/zones/{zoneId:long}")]
+    public IActionResult DeleteZone(long id, long zoneId) => warehouses.DeleteZone(id, zoneId)
+        ? NoContent() : Problem(statusCode: 409, title: "La zona no existe o tiene puntos de tareas pendientes.");
+
 }

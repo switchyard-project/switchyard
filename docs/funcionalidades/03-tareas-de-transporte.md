@@ -1,8 +1,11 @@
 # 03 · Una tarea de transporte de principio a fin
 
+> Documento de una entrega anterior. Para ejecutar la versión actual, consulta [acceso y roles](../acceso-y-roles.md) y [ejecución](../ejecucion.md). La API ahora requiere autenticación; el alta habitual pide un nombre y genera el ID, el cliente automático reclama tareas y la web selecciona celdas exactas. Las entregas terminadas están en Historial. Los ejemplos antiguos de peticiones anónimas o de registro desde consola no describen el arranque actual.
+
+
 La API puede crear una tarea con un lugar de recogida y un destino. Un robot registrado pide trabajo desde el cliente .NET y confirma la entrega al pulsar Intro. Los lugares son nombres para la demostración. El mapa, el movimiento y la detección de desconexiones quedan para entregas posteriores. [Issue #10](https://github.com/switchyard-project/switchyard/issues/10)
 
-La [siguiente entrega](04-panel-de-tareas.md) añade creación y listado desde el panel. La [demo con panel y consola](../ejecucion.md#demo-completa-del-panel-a-la-consola) utiliza los mismos comandos .NET en macOS, Linux y Windows.
+La [siguiente entrega](04-panel-de-tareas.md) añade creación y listado desde el panel. La [demo con panel y consola](../ejecucion.md#primera-demostración) utiliza los mismos comandos .NET en macOS, Linux y Windows.
 
 ## Demostración en PowerShell
 

@@ -19,7 +19,7 @@ export function mountCollectionPanel({ form, load, render, create, createdMessag
         refreshButton.disabled = isLoading || isSubmitting;
         submitButton.disabled = isSubmitting;
         inputs.forEach(input => { input.disabled = isSubmitting; });
-        submitButton.textContent = isSubmitting ? "Guardando…" : submitLabel;
+        submitButton.textContent = isSubmitting ? "Guardando…" : (form.dataset.submitLabel ?? submitLabel);
         refreshButton.textContent = isLoading ? "Actualizando…" : "Actualizar";
     }
 
@@ -79,7 +79,7 @@ export function mountCollectionPanel({ form, load, render, create, createdMessag
         } finally {
             isSubmitting = false;
             updateControls();
-            inputs[0].focus();
+            (inputs[0] ?? form.querySelector("button"))?.focus();
         }
 
         // Esperar la lectura anterior evita que oculte el registro recién creado.

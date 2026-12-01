@@ -1,5 +1,8 @@
 # Arquitectura del proyecto
 
+> Actualización de la issue #41: ya existen la vista de actividad, la demo con tres procesos, los eventos y la autenticación con tres roles y almacenes asignados. Consulta [operación](funcionalidades/14-operacion-del-almacen.md), [flota](funcionalidades/15-flota-avisos-y-demostracion.md) y [permisos](funcionalidades/16-autenticacion-y-permisos.md). Las secciones de propuesta inicial que los describen como futuros quedan sustituidas por esos documentos. Reservas temporales, resolución de interbloqueos y cálculo paralelo de rutas siguen pendientes.
+
+
 **Estado actual.** La API REST guarda altas de robots y tareas de transporte en SQLite. Un robot registrado puede solicitar una tarea y confirmar su entrega simulada. Las tareas con coordenadas se pueden [recorrer celda a celda](funcionalidades/11-movimiento-en-el-plano.md).
 
 ## Lo que existe hoy

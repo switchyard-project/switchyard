@@ -1,5 +1,8 @@
 # 06 · Elegir qué robot recibe una tarea
 
+> Documento de una entrega anterior. Para ejecutar la versión actual, consulta [acceso y roles](../acceso-y-roles.md) y [ejecución](../ejecucion.md). La API ahora requiere autenticación; el alta habitual pide un nombre y genera el ID, el cliente automático reclama tareas y la web selecciona celdas exactas. Las entregas terminadas están en Historial. Los ejemplos antiguos de peticiones anónimas o de registro desde consola no describen el arranque actual.
+
+
 En **Tareas** puedes crear una entrega y, debajo de la lista, elegir una tarea pendiente y un robot disponible. «Disponible» significa que no tiene otra tarea activa guardada. Todavía no sabemos si ese proceso está conectado.
 
 El servidor guarda la asignación. Cuando ese robot ejecuta `--work ID`, recoge primero su tarea asignada, aunque haya pendientes más antiguas. En ese modo el cliente .NET confirma la entrega al pulsar Intro. También puedes dejar el cliente en [modo automático](09-robot-automatico.md) para que espere asignaciones y las complete.

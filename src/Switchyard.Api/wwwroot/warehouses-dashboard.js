@@ -3,9 +3,7 @@ import { mountCollectionPanel } from "./collection-panel.js";
 
 const warehouseList = document.querySelector("#warehouse-list");
 const sections = [
-    { label: "Plano", path: "/warehouse.html" },
-    { label: "Robots", path: "/robots.html" },
-    { label: "Tareas", path: "/tasks.html" }
+    { label: "Abrir almacén", path: "/warehouse.html" }
 ];
 
 function renderWarehouses(warehouses) {

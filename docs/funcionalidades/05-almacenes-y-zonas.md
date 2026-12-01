@@ -1,5 +1,8 @@
 # 05 · Un espacio para cada almacén
 
+> Documento de una entrega anterior. Para ejecutar la versión actual, consulta [acceso y roles](../acceso-y-roles.md) y [ejecución](../ejecucion.md). La API ahora requiere autenticación; el alta habitual pide un nombre y genera el ID, el cliente automático reclama tareas y la web selecciona celdas exactas. Las entregas terminadas están en Historial. Los ejemplos antiguos de peticiones anónimas o de registro desde consola no describen el arranque actual.
+
+
 Antes de registrar robots, elegimos dónde vamos a trabajar. La página inicial permite crear un almacén con nombre y dimensiones; al abrirlo vemos su plano y podemos añadir estanterías, bahías y puntos de carga. Cada almacén conserva sus propios robots y tareas.
 
 Es un primer paso hacia un simulador configurable para distintas empresas. No es una plataforma de control de robots físicos ni un sistema de cuentas por empresa: los almacenes separan el trabajo, pero no son una barrera de permisos.

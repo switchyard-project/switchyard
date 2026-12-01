@@ -7,10 +7,6 @@
     "Robot.Auto": {
       "commandName": "Project",
       "commandLineArgs": "--auto R01 http://localhost:5080"
-    },
-    "Robot.Register": {
-      "commandName": "Project",
-      "commandLineArgs": "R01 http://localhost:5080"
     }
   }
 }

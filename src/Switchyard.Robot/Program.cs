@@ -8,19 +8,14 @@ internal static class Program
     private static async Task<int> Main(string[] args)
     {
         var mode = args.FirstOrDefault();
-        var runTask = mode is "--work" or "--auto";
-        if (runTask)
+        if (mode is not ("--auto" or "--work") || args.Length is < 2 or > 3)
         {
-            args = args[1..];
-        }
-
-        if (args.Length is < 1 or > 2)
-        {
-            Console.Error.WriteLine("Uso: Switchyard.Robot <ID> [URL del servidor]");
-            Console.Error.WriteLine("Para pedir una tarea: Switchyard.Robot --work <ID> [URL del servidor]");
-            Console.Error.WriteLine("Para esperar asignaciones: Switchyard.Robot --auto <ID> [URL del servidor]");
+            Console.Error.WriteLine("Da de alta el robot desde la web y genera su credencial.");
+            Console.Error.WriteLine("Uso: Switchyard.Robot --auto <ID> [URL del servidor]");
+            Console.Error.WriteLine("Entrega de texto con confirmación: Switchyard.Robot --work <ID> [URL del servidor]");
             return 1;
         }
+        args = args[1..];
 
         var serverAddress = args.Length == 2 ? args[1] : "http://localhost:5080";
         if (!Uri.TryCreate(serverAddress, UriKind.Absolute, out var serverUri)
@@ -39,6 +34,13 @@ internal static class Program
             BaseAddress = serverUri,
             Timeout = TimeSpan.FromSeconds(10)
         };
+        var token = Environment.GetEnvironmentVariable("SWITCHYARD_ROBOT_TOKEN");
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            Console.Error.WriteLine("Configura SWITCHYARD_ROBOT_TOKEN con la credencial emitida en la ficha del robot.");
+            return 1;
+        }
+        httpClient.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
         var api = new RobotApiClient(httpClient);
 
         try
@@ -48,23 +50,7 @@ internal static class Program
                 return await RunAutomaticAsync(api, args[0]);
             }
 
-            if (runTask)
-            {
-                return await RunTaskAsync(api, args[0]);
-            }
-
-            var robot = await api.RegisterAsync(args[0]);
-            Console.WriteLine($"Robot {robot.Id} registrado en {serverUri}.");
-            Console.WriteLine($"Fecha de alta (UTC): {robot.RegisteredAt:O}");
-            return 0;
-        }
-        catch (HttpRequestException exception) when (!runTask && exception.StatusCode == HttpStatusCode.Conflict)
-        {
-            Console.Error.WriteLine($"El robot {args[0]} ya está registrado. Puedes consultar su registro en /api/robots/{args[0]}.");
-        }
-        catch (HttpRequestException exception) when (!runTask && exception.StatusCode == HttpStatusCode.BadRequest)
-        {
-            Console.Error.WriteLine("La API ha rechazado el identificador. Usa 1–32 caracteres: A–Z, 0–9, guion o guion bajo, empezando por una letra o un número.");
+            return await RunTaskAsync(api, args[0]);
         }
         catch (HttpRequestException exception) when (mode == "--auto" && exception.StatusCode == HttpStatusCode.NotFound)
         {
@@ -79,9 +65,7 @@ internal static class Program
         catch (OperationCanceledException)
         {
             Console.Error.WriteLine("La API no respondió dentro del tiempo de espera de 10 segundos.");
-            Console.Error.WriteLine(runTask
-                ? "Si recibiste una tarea, consulta su estado antes de repetir la operación."
-                : "Consulta el registro antes de repetir el alta.");
+            Console.Error.WriteLine("Si recibiste una tarea, consulta su estado antes de repetir la operación.");
         }
         catch (JsonException)
         {

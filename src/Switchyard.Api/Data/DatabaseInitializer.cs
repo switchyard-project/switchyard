@@ -59,6 +59,7 @@ public static class DatabaseInitializer
         AddWarehouseColumn(command, "robots");
         AddWarehouseColumn(command, "transport_tasks");
         AddTaskMovementColumns(command);
+        OperationsSchema.Initialize(command);
         command.CommandText = "PRAGMA foreign_key_check;";
         using (var reader = command.ExecuteReader())
         {

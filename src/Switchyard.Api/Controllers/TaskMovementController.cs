@@ -6,7 +6,7 @@ namespace Switchyard.Api.Controllers;
 
 [ApiController]
 [Route("api/robots/{robotId}/tasks/{taskId:long}/steps")]
-public sealed class TaskMovementController(TaskMovementRepository movement) : ControllerBase
+public sealed class TaskMovementController(TaskMovementRepository movement, EventRepository events) : ControllerBase
 {
     [HttpPut("{step:long}")]
     public ActionResult<RobotStepResponse> Advance(string robotId, long taskId, long step)
@@ -18,6 +18,7 @@ public sealed class TaskMovementController(TaskMovementRepository movement) : Co
         if (result.Status == RobotStepResponse.OutOfOrder)
             return Problem(statusCode: StatusCodes.Status409Conflict, title: "Consulta el último paso antes de avanzar.");
 
+        if (User.HasClaim("robot_id", robotId)) events.Signal(robotId, result.Status is RobotStepResponse.Blocked or RobotStepResponse.Unplaced ? result.Status : "online", taskId);
         return Ok(result);
     }
 }
