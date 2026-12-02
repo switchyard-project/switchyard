@@ -105,42 +105,55 @@ public sealed class TransportTaskRepository
         connection.Open();
 
         using var command = connection.CreateCommand();
+        command.Parameters.AddWithValue("$robotId", robotId);
+        return ReadAssignedTask(command);
+    }
+
+    private static TransportTaskResponse? ReadAssignedTask(SqliteCommand command)
+    {
         command.CommandText = """
             SELECT id, pickup, destination, robot_id, completed, warehouse_id,
                 pickup_row, pickup_column, destination_row, destination_column, route_step, picked_up
             FROM transport_tasks
             WHERE robot_id = $robotId AND completed = 0;
             """;
-        command.Parameters.AddWithValue("$robotId", robotId);
 
         using var reader = command.ExecuteReader();
         return reader.Read() ? ReadTask(reader) : null;
     }
 
-    public TransportTaskResponse? Claim(string robotId)
+    public TransportTaskResponse? Claim(string robotId, bool useShortestPath)
     {
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
 
+        // Read availability, routes and save the assignment under the same SQLite write lock.
+        using var transaction = connection.BeginTransaction(deferred: false);
         using var command = connection.CreateCommand();
-        // Elegir y asignar en una misma escritura para que dos peticiones no elijan la misma tarea.
-        command.CommandText = """
-            UPDATE transport_tasks
-            SET robot_id = $robotId
-            WHERE id = (
-                SELECT id FROM transport_tasks
-                WHERE warehouse_id = (SELECT warehouse_id FROM robots WHERE id = $robotId)
-                    AND completed = 0 AND (robot_id = $robotId OR (robot_id IS NULL AND (pickup_row IS NULL OR EXISTS (SELECT 1 FROM robot_positions WHERE robot_id=$robotId))))
-                ORDER BY robot_id IS NULL, id
-                LIMIT 1
-            )
-            RETURNING id, pickup, destination, robot_id, completed, warehouse_id,
-                pickup_row, pickup_column, destination_row, destination_column, route_step, picked_up;
-            """;
+        command.Transaction = transaction;
         command.Parameters.AddWithValue("$robotId", robotId);
+        var assigned = ReadAssignedTask(command);
+        if (assigned is not null) return assigned;
 
-        using var reader = command.ExecuteReader();
-        return reader.Read() ? ReadTask(reader) : null;
+        AssignmentMap? map = null;
+        foreach (var task in ReadPendingTasks(command, useShortestPath))
+        {
+            var nextRobot = robotId;
+            if (useShortestPath && task.Pickup is not null)
+            {
+                map ??= ReadAssignmentMap(command, task.WarehouseId);
+                if (map.Available.Count == 0) continue;
+                var nearest = GridPath.FindNearest(task.Pickup, map.Blocked, map.Available.ContainsKey);
+                if (nearest is null) continue;
+                nextRobot = map.Available[nearest];
+            }
+
+            var result = Assign(command, task.Id, nextRobot);
+            transaction.Commit();
+            return nextRobot == robotId ? result : null;
+        }
+
+        return null;
     }
 
     public TransportTaskResponse? Assign(long id, string robotId)
@@ -148,7 +161,12 @@ public sealed class TransportTaskRepository
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
         using var command = connection.CreateCommand();
-        // One atomic write competes safely with Claim and other manual assignments.
+        return Assign(command, id, robotId);
+    }
+
+    private static TransportTaskResponse? Assign(SqliteCommand command, long id, string robotId)
+    {
+        command.Parameters.Clear();
         command.CommandText = """
             UPDATE transport_tasks SET robot_id = $robotId
             WHERE id = $id AND completed = 0 AND (robot_id IS NULL OR robot_id = $robotId)
@@ -227,6 +245,73 @@ public sealed class TransportTaskRepository
         command.Parameters.AddWithValue("$id", id);
         return command.ExecuteNonQuery() == 1;
     }
+
+    private static List<PendingTask> ReadPendingTasks(SqliteCommand command, bool useShortestPath)
+    {
+        command.CommandText = """
+            SELECT id, warehouse_id, pickup_row, pickup_column
+            FROM transport_tasks
+            WHERE warehouse_id = (SELECT warehouse_id FROM robots WHERE id = $robotId)
+                AND robot_id IS NULL AND completed = 0
+                AND ($useShortestPath OR pickup_row IS NULL
+                    OR EXISTS (SELECT 1 FROM robot_positions WHERE robot_id = $robotId))
+            ORDER BY id;
+            """;
+        command.Parameters.AddWithValue("$useShortestPath", useShortestPath);
+        using var reader = command.ExecuteReader();
+        var tasks = new List<PendingTask>();
+        while (reader.Read())
+        {
+            var pickup = reader.IsDBNull(2) ? null : new RobotPosition(reader.GetInt32(2), reader.GetInt32(3));
+            tasks.Add(new PendingTask(reader.GetInt64(0), reader.GetInt64(1), pickup));
+        }
+
+        return tasks;
+    }
+
+    private static AssignmentMap ReadAssignmentMap(SqliteCommand command, long warehouseId)
+    {
+        command.Parameters.AddWithValue("$warehouseId", warehouseId);
+        command.CommandText = "SELECT rows, columns FROM warehouses WHERE id = $warehouseId;";
+        bool[,] blocked;
+        using (var warehouse = command.ExecuteReader())
+        {
+            warehouse.Read();
+            blocked = new bool[warehouse.GetInt32(0) + 1, warehouse.GetInt32(1) + 1];
+        }
+
+        command.CommandText = """
+            SELECT start_row, start_column, rows, columns FROM warehouse_zones
+            WHERE warehouse_id = $warehouseId AND kind = 'shelf';
+            """;
+        foreach (var cell in TaskMovementRepository.ReadRectangleCells(command)) blocked[cell.Row, cell.Column] = true;
+
+        command.CommandText = """
+            SELECT p.robot_id, p.row_index, p.column_index,
+                EXISTS (
+                    SELECT 1 FROM robot_signals s WHERE s.robot_id = p.robot_id AND s.status <> 'offline'
+                        AND s.last_seen >= strftime('%Y-%m-%dT%H:%M:%fZ','now',$communicationWindow)
+                ) AND NOT EXISTS (
+                    SELECT 1 FROM transport_tasks t WHERE t.robot_id = p.robot_id AND t.completed = 0
+                )
+            FROM robot_positions p WHERE p.warehouse_id = $warehouseId;
+            """;
+        command.Parameters.AddWithValue("$communicationWindow", EventRepository.CommunicationWindow);
+        using var reader = command.ExecuteReader();
+        var available = new Dictionary<RobotPosition, string>();
+        while (reader.Read())
+        {
+            var cell = new RobotPosition(reader.GetInt32(1), reader.GetInt32(2));
+            if (reader.GetBoolean(3)) available.Add(cell, reader.GetString(0));
+            else blocked[cell.Row, cell.Column] = true;
+        }
+
+        return new AssignmentMap(blocked, available);
+    }
+
+    private sealed record PendingTask(long Id, long WarehouseId, RobotPosition? Pickup);
+
+    private sealed record AssignmentMap(bool[,] Blocked, Dictionary<RobotPosition, string> Available);
 
     private static TransportTaskResponse ReadTask(SqliteDataReader reader)
     {

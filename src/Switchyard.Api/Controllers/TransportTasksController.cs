@@ -98,8 +98,9 @@ public sealed class TransportTasksController : ControllerBase
             return Problem(statusCode: StatusCodes.Status404NotFound, title: "No se ha encontrado el robot.");
         }
 
-        if (User.HasClaim("robot_id", robotId)) _events.Touch(robotId);
-        var task = _tasks.Claim(robotId);
+        var isRobot = User.HasClaim("robot_id", robotId);
+        if (isRobot) _events.Touch(robotId);
+        var task = _tasks.Claim(robotId, useShortestPath: isRobot);
         return task is null ? NoContent() : Ok(task);
     }
 

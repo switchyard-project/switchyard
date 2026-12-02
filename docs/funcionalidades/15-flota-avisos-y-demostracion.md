@@ -20,7 +20,7 @@ La migración añade `robots.name` y toma el ID como nombre inicial de los regis
 
 ## Trabajo automático y avisos
 
-`AutomaticWorker.RunAsync` consulta `ClaimTaskAsync` cada dos segundos. `TransportTaskRepository.Claim` retoma su tarea vigente o asigna la pendiente más antigua de su almacén. Una tarea con coordenadas exige que el robot esté colocado. Elegir y asignar comparten una escritura SQL; dos robots no reciben la misma tarea. Una asignación manual todavía es posible mientras la tarea esté pendiente.
+`AutomaticWorker.RunAsync` consulta `ClaimTaskAsync` cada dos segundos. `TransportTaskRepository.Claim` retoma su tarea vigente o intenta asignar la pendiente más antigua a la que pueda llegar un robot disponible. En las tareas con coordenadas, el servidor elige al robot con el [camino más corto hasta la recogida](17-asignacion-por-camino.md). La selección y la escritura comparten una transacción. La asignación manual sigue disponible para las tareas pendientes.
 
 `TaskMovementRepository.Advance` sigue siendo quien calcula y confirma el paso. La tarea se completa después de recoger y llegar a la entrega. Cuando no hay trabajo, se conserva el regreso al cargador de la entrega anterior.
 

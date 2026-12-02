@@ -6,6 +6,8 @@ public sealed record WarehouseEvent(long Id, long WarehouseId, string RobotName,
 
 public sealed class EventRepository(string databasePath)
 {
+    internal const string CommunicationWindow = "-15 seconds";
+
     private SqliteConnection Open()
     {
         var connection = new SqliteConnection(new SqliteConnectionStringBuilder
@@ -81,10 +83,11 @@ public sealed class EventRepository(string databasePath)
             INSERT INTO warehouse_events(warehouse_id,robot_id,kind,message)
             SELECT r.warehouse_id,r.id,'offline','Sin comunicación durante más de 15 segundos.'
             FROM robot_signals s JOIN robots r ON r.id=s.robot_id
-            WHERE s.status<>'offline' AND s.last_seen<strftime('%Y-%m-%dT%H:%M:%fZ','now','-15 seconds');
+            WHERE s.status<>'offline' AND s.last_seen<strftime('%Y-%m-%dT%H:%M:%fZ','now',$communicationWindow);
             UPDATE robot_signals SET status='offline' WHERE status<>'offline'
-                AND last_seen<strftime('%Y-%m-%dT%H:%M:%fZ','now','-15 seconds');
+                AND last_seen<strftime('%Y-%m-%dT%H:%M:%fZ','now',$communicationWindow);
             """;
+        command.Parameters.AddWithValue("$communicationWindow", CommunicationWindow);
         command.ExecuteNonQuery();
         transaction.Commit();
     }
