@@ -40,7 +40,7 @@ No añadimos un rol de «revisor»: la consulta ya está incluida en los roles e
 3. Elige el rol y marca uno o varios almacenes. Un gestor o empleado sin almacenes asignados no puede consultar ninguno. Un administrador tiene acceso global.
 4. Guarda la cuenta. Usa **Editar permisos** para cambiar los almacenes o desactivarla; deja la contraseña vacía si quieres conservarla.
 
-Los cambios invalidan las sesiones anteriores del usuario. Tendrá que volver a entrar. No hay registro público, recuperación de contraseñas por correo ni invitaciones automáticas en esta entrega; el administrador puede establecer una contraseña nueva.
+Cambiar el nombre, el rol o los almacenes conserva la sesión abierta. La API aplica los permisos en la siguiente petición y la web actualiza las opciones cada cinco segundos mientras está visible. Si se retira el acceso al almacén abierto, vuelve a la lista de almacenes. Cambiar la contraseña o desactivar la cuenta sí invalida las sesiones anteriores. No hay registro público, recuperación de contraseñas por correo ni invitaciones automáticas en esta entrega; el administrador puede establecer una contraseña nueva.
 
 ## Conectar un robot propio
 

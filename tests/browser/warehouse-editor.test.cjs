@@ -656,3 +656,38 @@ test('registers a friendly robot name and shows its generated machine identity',
     await page.getByText('Conectar cliente .NET', { exact: true }).click();
     await page.getByText(`ID: ${robot.id}`, { exact: true }).waitFor();
 });
+
+
+test('an open session refreshes role and warehouse access without signing in again', async t => {
+    const warehouse = await post('/api/warehouses', { name: `Permisos ${++sequence}`, rows: 8, columns: 8 });
+    const account = { email: `permissions-${warehouse.id}@switchyard.local`, name: 'Gestor activo', role: 'manager',
+        password: 'Browser.Permissions-2026!', warehouseIds: [warehouse.id] };
+    const created = await fetch(`${baseUrl}/api/users`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(account) });
+    assert.equal(created.status, 200);
+    const user = await created.json();
+    const context = await browser.newContext();
+    t.after(() => context.close());
+    await context.clearCookies();
+    await context.setExtraHTTPHeaders({});
+    const page = await context.newPage();
+    await page.goto(`${baseUrl}/login.html`);
+    await page.getByLabel('Correo electrónico').fill(account.email);
+    await page.getByLabel('Contraseña').fill(account.password);
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await page.waitForURL(baseUrl + '/');
+    await page.goto(`${baseUrl}/warehouse.html?warehouse=${warehouse.id}`);
+    await page.getByRole('link', { name: 'Diseño', exact: true }).waitFor();
+    async function change(values) {
+        const response = await fetch(`${baseUrl}/api/users/${user.id}`, { method: 'PUT',
+            headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...account, password: null, ...values }) });
+        assert.equal(response.status, 200);
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    }
+    await change({ name: 'Empleado activo', role: 'employee' });
+    await page.getByText('Empleado activo · Empleado', { exact: true }).waitFor();
+    assert.equal(await page.getByRole('link', { name: 'Diseño', exact: true }).count(), 0);
+    assert.match(page.url(), /warehouse.html/);
+    await change({ role: 'employee', warehouseIds: [] });
+    await page.waitForURL(baseUrl + '/');
+    assert.equal(await page.getByRole('button', { name: 'Salir', exact: true }).isVisible(), true);
+});

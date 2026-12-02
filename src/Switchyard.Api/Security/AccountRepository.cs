@@ -75,7 +75,7 @@ public sealed class AccountRepository(string databasePath)
         command.Transaction = transaction;
         command.CommandText = id is null
             ? "INSERT INTO users(email,name,role,password_hash,active) VALUES($email,$name,$role,$hash,$active) RETURNING id;"
-            : "UPDATE users SET email=$email,name=$name,role=$role,password_hash=COALESCE($hash,password_hash),active=$active,version=version+1 WHERE id=$id RETURNING id;";
+            : "UPDATE users SET email=$email,name=$name,role=$role,password_hash=COALESCE($hash,password_hash),active=$active,version=version+CASE WHEN $hash IS NOT NULL OR active<>$active THEN 1 ELSE 0 END WHERE id=$id RETURNING id;";
         command.Parameters.AddWithValue("$id", (object?)id ?? DBNull.Value);
         command.Parameters.AddWithValue("$email", request.Email.Trim());
         command.Parameters.AddWithValue("$name", request.Name.Trim());

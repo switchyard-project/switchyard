@@ -8,27 +8,70 @@ export async function csrfToken() {
     return csrf;
 }
 export function resetCsrf() { csrf = null; }
+export let session = null;
+let pendingRefresh;
+let controls;
 const onLoginPage = location.pathname === "/login.html";
-export const session = onLoginPage ? null : await fetch("/api/auth/me", { cache: "no-store" })
-    .then(async response => {
-        if (response.status === 401) { location.replace("/login.html"); return null; }
-        if (!response.ok) throw new Error("No se pudo consultar la sesión.");
-        return response.json();
-    }).catch(() => {
-        const message = document.createElement("p"); message.className = "list-error";
-        message.textContent = "No se pudo contactar con el servidor. Recarga la página para reintentar.";
-        document.querySelector("main")?.prepend(message); return null;
-    });
+const roles = { admin: "Administrador", manager: "Gestor", employee: "Empleado" };
+
+export function canManageWarehouse(warehouseId) {
+    return session?.role === "admin"
+        || session?.role === "manager" && session.warehouseIds.includes(warehouseId);
+}
+
+function applySession() {
+    document.documentElement.dataset.role = session.role;
+    if (controls) {
+        controls.querySelector("[data-session-label]").textContent = `${session.name} · ${roles[session.role]}`;
+        controls.querySelector("[data-users-link]").hidden = session.role !== "admin";
+    }
+    const warehouseId = Number(new URLSearchParams(location.search).get("warehouse"));
+    for (const link of document.querySelectorAll('a[data-warehouse-link]')) {
+        if (new URL(link.href).pathname === "/design.html") link.hidden = !canManageWarehouse(warehouseId);
+    }
+    if (session.role !== "admin" && location.pathname === "/users.html") location.replace("/");
+    if (warehouseId > 0 && session.role !== "admin" && !session.warehouseIds.includes(warehouseId)) {
+        location.replace("/");
+    } else if (location.pathname === "/design.html" && !canManageWarehouse(warehouseId)) {
+        location.replace(`/warehouse.html${location.search}`);
+    }
+    document.dispatchEvent(new CustomEvent("sessionchange", { detail: session }));
+}
+
+export function refreshSession() {
+    if (onLoginPage) return Promise.resolve(null);
+    if (pendingRefresh) return pendingRefresh;
+    pendingRefresh = readSession().finally(() => { pendingRefresh = null; });
+    return pendingRefresh;
+}
+
+async function readSession() {
+    const response = await fetch("/api/auth/me", { cache: "no-store", signal: AbortSignal.timeout(10000) });
+    if (response.status === 401) {
+        session = null;
+        location.replace("/login.html");
+        return null;
+    }
+    if (!response.ok) throw new Error("No se pudo consultar la sesión.");
+    const current = await response.json();
+    if (JSON.stringify(current) !== JSON.stringify(session)) {
+        session = current;
+        applySession();
+    }
+    return session;
+}
+
+await refreshSession().catch(() => {
+    const message = document.createElement("p"); message.className = "list-error";
+    message.textContent = "No se pudo contactar con el servidor. Recarga la página para reintentar.";
+    document.querySelector("main")?.prepend(message);
+});
 
 if (session) {
-    document.documentElement.dataset.role = session.role;
-    const controls = document.createElement("div"); controls.className = "session-controls";
-    const label = document.createElement("span");
-    label.textContent = `${session.name} · ${{ admin: "Administrador", manager: "Gestor", employee: "Empleado" }[session.role]}`;
-    controls.append(label);
-    if (session.role === "admin") {
-        const users = document.createElement("a"); users.href = "/users.html"; users.textContent = "Usuarios"; controls.append(users);
-    }
+    controls = document.createElement("div"); controls.className = "session-controls";
+    const label = document.createElement("span"); label.dataset.sessionLabel = "";
+    const users = document.createElement("a"); users.href = "/users.html"; users.textContent = "Usuarios";
+    users.dataset.usersLink = "";
     const logout = document.createElement("button"); logout.type = "button"; logout.textContent = "Salir";
     logout.addEventListener("click", async () => {
         try {
@@ -37,9 +80,14 @@ if (session) {
             location.replace("/login.html");
         } catch (error) { label.textContent = error.message; }
     });
-    controls.append(logout); document.querySelector(".topbar")?.append(controls);
-    if (session.role !== "admin" && location.pathname === "/users.html") location.replace("/");
-    if (session.role === "employee" && location.pathname === "/design.html")
-        location.replace(`/warehouse.html${location.search}`);
+    controls.append(label, users, logout);
+    document.querySelector(".topbar")?.append(controls);
+    applySession();
     import("./notifications.js").then(module => module.startNotifications(session));
+    const refreshVisibleSession = () => {
+        if (!document.hidden) refreshSession().catch(() => { /* Keep the last view; API permissions remain authoritative. */ });
+    };
+    document.addEventListener("visibilitychange", refreshVisibleSession);
+    window.addEventListener("focus", refreshVisibleSession);
+    setInterval(refreshVisibleSession, 5000);
 }

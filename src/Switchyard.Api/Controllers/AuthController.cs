@@ -19,11 +19,7 @@ public sealed class AuthController(AccountRepository accounts, IAntiforgery anti
     {
         var user = accounts.Verify(request.Email, request.Password);
         if (user is null) return Problem(statusCode: 401, title: "Correo o contraseña incorrectos.");
-        var identity = new ClaimsIdentity([
-            new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()), new Claim(ClaimTypes.Name, user.Name),
-            new Claim(ClaimTypes.Role, user.Role), new Claim("version", user.Version.ToString())
-        ], "Cookies");
-        await HttpContext.SignInAsync("Cookies", new ClaimsPrincipal(identity));
+        await HttpContext.SignInAsync("Cookies", UserIdentity.Create(user));
         return Ok(accounts.View(user));
     }
 

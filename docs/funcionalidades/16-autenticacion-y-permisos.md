@@ -12,12 +12,12 @@ Los robots usan otro esquema: un token aleatorio de 256 bits enviado como `Autho
 
 1. `GET /api/auth/csrf` prepara el token antifalsificación, incluso antes de entrar.
 2. `POST /api/auth/login` verifica correo y contraseña con `AccountRepository.Verify`. El límite es diez intentos por minuto e IP en esta instancia. Un correo inexistente también ejecuta una comprobación de hash.
-3. `AuthController.Login` emite la cookie con ID de usuario, rol y versión de permisos.
+3. `AuthController.Login` emite la cookie con ID de usuario, rol y versión de sesión.
 4. `SecuritySetup.OnValidatePrincipal` consulta el usuario en SQLite en cada petición: una cuenta desactivada o una versión distinta invalida la sesión.
 5. `AccessFilter.OnActionExecutionAsync` comprueba la identidad, el tipo de operación y todos los recursos que aparecen en la ruta y el cuerpo. No basta con autorizar el `warehouseId` del formulario: una edición de tarea también verifica el almacén de la tarea existente.
 6. `POST /api/auth/logout` incrementa la versión y retira la cookie. Las copias anteriores dejan de ser válidas.
 
-`AccountRepository.Save` guarda cuenta y asignaciones en una transacción. Al editar incrementa la versión; la nueva autorización requiere entrar otra vez. El administrador no puede desactivar ni retirar su propio rol. No hay borrado de cuentas, solo desactivación.
+`AccountRepository.Save` guarda cuenta y asignaciones en una transacción. Solo incrementa la versión al cambiar la contraseña o el estado activo. Los cambios ordinarios de nombre, rol o almacenes conservan la sesión; el principal se reconstruye con los datos actuales en cada petición. El administrador no puede desactivar ni retirar su propio rol. No hay borrado de cuentas, solo desactivación.
 
 `RobotAuthenticationHandler` verifica el hash de la credencial y construye una identidad con `robot_id`. `AccessFilter` permite consultar ese robot, pedir/consultar su tarea, avanzar, completar y volver a carga. Prohíbe operaciones de otros robots y cualquier gestión humana. `POST /api/robots/{id}/credential` rota la credencial con permisos de administrador o gestor del almacén.
 
@@ -51,7 +51,7 @@ No guardamos cookies de sesión, contraseñas ni tokens robot en localStorage. L
 
 **¿Por qué antifalsificación si ya usamos SameSite?** Son protecciones complementarias. El token vincula la escritura al formulario de la sesión y cubre casos que la política de cookies por sí sola no resuelve.
 
-**¿Por qué una versión de sesión?** Permite retirar permisos inmediatamente sin esperar las ocho horas de caducidad. El coste es una consulta a SQLite; cerrar sesión invalida todas las sesiones de la cuenta.
+**¿Por qué una versión de sesión?** Permite revocar sesiones por salida, cambio de contraseña o desactivación sin esperar las ocho horas de caducidad. Los permisos ordinarios se consultan en cada petición. El coste es una consulta a SQLite; cerrar sesión invalida todas las sesiones de la cuenta.
 
 **¿Qué significa 401 o 403?** 401: falta una identidad válida. 403: hay identidad, pero carece del permiso solicitado. La API no devuelve HTML de inicio de sesión en esos casos.
 

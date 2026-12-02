@@ -36,7 +36,7 @@ form.addEventListener("submit", async event => {
         await requestJson(`/api/users${editing ? `/${editing}` : ""}`, { method: editing ? "PUT" : "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email: data.get("email"), name: data.get("name"), role: data.get("role"),
                 password: data.get("password") || null, active: data.has("active"), warehouseIds: data.getAll("warehouse").map(Number) }) });
-        message.textContent = "Cuenta guardada. Los cambios de permisos invalidan sus sesiones anteriores."; reset(); await refresh();
+        message.textContent = "Cuenta guardada. Los permisos se actualizan sin cerrar la sesión. Cambiar la contraseña o desactivar la cuenta sí retira el acceso."; reset(); await refresh();
     } catch (error) { message.textContent = error.message; }
     finally { button.disabled = false; }
 });

@@ -25,6 +25,7 @@ El [README principal](../README.md) presenta la aplicación. Aquí guardaremos l
 | [15 · Flota y demostración](funcionalidades/15-flota-avisos-y-demostracion.md) | Identidad de robots, procesos .NET, eventos persistentes y avisos. |
 | [16 · Autenticación y permisos](funcionalidades/16-autenticacion-y-permisos.md) | Cookies, credenciales de máquina, permisos por almacén y pruebas. |
 | [17 · Asignación por el camino más corto](funcionalidades/17-asignacion-por-camino.md) | Elección del robot libre con menos pasos hasta la recogida. |
+| [18 · Permisos durante la sesión](funcionalidades/18-permisos-en-sesion.md) | Actualización de permisos sin cerrar sesión y revocación de credenciales. |
 | [Acceso y roles](acceso-y-roles.md) | Cuentas de demo, permisos, gestión de usuarios y conexión de robots. |
 | [Criterios de código](criterios-de-codigo.md) | Cómo mantener el código sencillo, legible y verificable en las siguientes entregas. |
 | [Cómo trabajamos](flujo-de-trabajo.md) | Responsables, issues, ramas, commits, pull requests y criterios de revisión. Punto de entrada para colaboradores. |
