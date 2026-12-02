@@ -34,7 +34,7 @@ La tarea empieza en `pending`. Mientras el cliente espera Intro, otra terminal o
 | `POST /api/tasks` | `201` con la tarea `pending` y una cabecera `Location` con su URL. El JSON requiere `pickup` y `destination`, cada uno con entre 1 y 60 caracteres y algún contenido distinto de espacios. Un cuerpo inválido devuelve `400`. |
 | `GET /api/tasks` | `200` con todas las tareas, ordenadas por identificador ascendente; `[]` si no hay ninguna. Añadido con el panel de tareas (#14). |
 | `GET /api/tasks/{id}` | `200` con la tarea, o `404` si no existe. |
-| `POST /api/robots/{robotId}/tasks/claim` | `200` con la tarea activa del robot o la primera pendiente por identificador. Devuelve `204` si no hay trabajo y `404` si el robot no está registrado. La petición no lleva cuerpo. |
+| `POST /api/robots/{robotId}/tasks/claim` | `200` con la tarea activa del robot. Las peticiones del cliente robot pueden activar la [asignación por el camino más corto](17-asignacion-por-camino.md). Devuelve `204` si el solicitante sigue sin tarea y `404` si el robot no está registrado. La petición no lleva cuerpo. |
 | `PUT /api/robots/{robotId}/tasks/{id}/completion` | `200` con la tarea `completed`. Devuelve `404` si no existe la tarea y `409` si está pendiente o pertenece a otro identificador. La petición no lleva cuerpo. |
 
 Las respuestas con una tarea incluyen `id`, `pickup`, `destination`, `status` y `robotId`. Una tarea pendiente tiene `robotId` nulo. Al completar una tarea se conserva el robot que la hizo. El identificador de la URL permite verificar la asignación guardada. Cualquier cliente que conozca ese identificador puede usarlo en esta demo, ya que la API carece de autenticación.

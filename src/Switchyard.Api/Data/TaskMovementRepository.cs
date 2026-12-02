@@ -171,7 +171,7 @@ public sealed class TaskMovementRepository
         return blocked;
     }
 
-    private static IEnumerable<RobotPosition> ReadRectangleCells(SqliteCommand command)
+    internal static IEnumerable<RobotPosition> ReadRectangleCells(SqliteCommand command)
     {
         using var reader = command.ExecuteReader();
         while (reader.Read())
