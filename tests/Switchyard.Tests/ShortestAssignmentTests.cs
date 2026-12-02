@@ -82,6 +82,43 @@ public sealed class ShortestAssignmentTests : IDisposable
         Assert.Equal(reachable.Id, (await robot.ClaimTaskAsync("LEFT"))!.Id);
     }
 
+    [Fact]
+    public async Task ManualRobotIsExcludedEvenWhenItIsNearestAndKeepsItsExplicitAssignment()
+    {
+        var warehouse = await CreateWarehouseAsync(4, 7);
+        using var manual = await AddRobotAsync(warehouse, "MANUAL", new RobotPosition(2, 2));
+        using var automatic = await AddRobotAsync(warehouse, "AUTOMATIC", new RobotPosition(2, 6));
+        (await _admin.PutAsJsonAsync("/api/robots/MANUAL/control-mode", new { controlMode = "manual" })).EnsureSuccessStatusCode();
+        var task = await CreateTaskAsync(warehouse, new RobotPosition(2, 3));
+        var manualClient = new RobotApiClient(manual);
+        Assert.Null(await manualClient.ClaimTaskAsync("MANUAL"));
+        Assert.Equal(TransportTaskResponse.Pending, (await ReadTaskAsync(task.Id)).Status);
+        Assert.Equal(task.Id, (await new RobotApiClient(automatic).ClaimTaskAsync("AUTOMATIC"))!.Id);
+        Assert.Equal("AUTOMATIC", (await ReadTaskAsync(task.Id)).RobotId);
+
+        var assigned = await CreateTaskAsync(warehouse, new RobotPosition(3, 2));
+        (await _admin.PutAsJsonAsync($"/api/tasks/{assigned.Id}/assignment", new { robotId = "MANUAL" })).EnsureSuccessStatusCode();
+        Assert.Equal(assigned.Id, (await manualClient.ClaimTaskAsync("MANUAL"))!.Id);
+        (await _admin.PutAsJsonAsync("/api/robots/MANUAL/control-mode", new { controlMode = "automatic" })).EnsureSuccessStatusCode();
+        Assert.Equal(assigned.Id, (await manualClient.ClaimTaskAsync("MANUAL"))!.Id);
+    }
+
+    [Fact]
+    public async Task ManualModeDoesNotClaimTextTasksAndSwitchingBackResumesAutomaticWork()
+    {
+        var warehouse = await CreateWarehouseAsync(4, 7);
+        using var client = await AddRobotAsync(warehouse, "ROBOT", new RobotPosition(1, 1));
+        var robot = new RobotApiClient(client);
+        (await _admin.PutAsJsonAsync("/api/robots/ROBOT/control-mode", new { controlMode = "manual" })).EnsureSuccessStatusCode();
+        (await _admin.PostAsJsonAsync("/api/tasks", new { warehouseId = warehouse, pickup = "Origen", destination = "Destino" })).EnsureSuccessStatusCode();
+        Assert.Null(await robot.ClaimTaskAsync("ROBOT"));
+        (await _admin.PutAsJsonAsync("/api/robots/ROBOT/control-mode", new { controlMode = "automatic" })).EnsureSuccessStatusCode();
+        Assert.NotNull(await robot.ClaimTaskAsync("ROBOT"));
+        // Switching to manual does not abandon work that has already been accepted.
+        (await _admin.PutAsJsonAsync("/api/robots/ROBOT/control-mode", new { controlMode = "manual" })).EnsureSuccessStatusCode();
+        Assert.NotNull(await robot.ClaimTaskAsync("ROBOT"));
+    }
+
     private async Task<HttpClient> AddRobotAsync(long warehouseId, string id, RobotPosition position)
     {
         using var registered = await _admin.PostAsJsonAsync("/api/robots", new { id, warehouseId });

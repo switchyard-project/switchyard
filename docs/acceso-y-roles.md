@@ -24,6 +24,7 @@ Entra con una cuenta, prueba sus opciones y pulsa **Salir** antes de cambiar de 
 | Crear tareas | Sí | Sus almacenes | Sus almacenes |
 | Editar o borrar una tarea todavía pendiente | Sí | Sus almacenes | No |
 | Asignar tareas a robots | Sí | Sus almacenes | No |
+| Cambiar modo manual/automático | Sí | Sus almacenes | No |
 | Registrar/colocar robots y emitir sus credenciales | Sí | Sus almacenes | No |
 | Dibujar, editar o borrar zonas | Sí | Sus almacenes | No |
 | Crear almacenes | Sí | No | No |
@@ -41,6 +42,12 @@ No añadimos un rol de «revisor»: la consulta ya está incluida en los roles e
 4. Guarda la cuenta. Usa **Editar permisos** para cambiar los almacenes o desactivarla; deja la contraseña vacía si quieres conservarla.
 
 Cambiar el nombre, el rol o los almacenes conserva la sesión abierta. La API aplica los permisos en la siguiente petición y la web actualiza las opciones cada cinco segundos mientras está visible. Si se retira el acceso al almacén abierto, vuelve a la lista de almacenes. Cambiar la contraseña o desactivar la cuenta sí invalida las sesiones anteriores. No hay registro público, recuperación de contraseñas por correo ni invitaciones automáticas en esta entrega; el administrador puede establecer una contraseña nueva.
+
+## Elegir cómo recibe trabajo un robot
+
+En **Robots → Cómo recibe trabajo cada robot**, el administrador o gestor elige el robot y guarda **manual** o **automático**. En manual asigna una tarea desde **Tareas → Asignar una tarea**; en automático decide el servidor. El recorrido lo ejecuta el cliente .NET en ambos casos. Cambiar de modo conserva la tarea en curso y no requiere reiniciar el cliente.
+
+El aviso de Tareas indica si no hay robots automáticos en comunicación. Puedes reservar una tarea a un manual desconectado, pero no se moverá hasta que su cliente vuelva a conectarse. El empleado consulta los modos y crea tareas; no puede cambiarlos ni asignar entregas. [Explicación técnica y demostración](funcionalidades/19-modos-de-robot.md).
 
 ## Conectar un robot propio
 
@@ -64,6 +71,8 @@ PowerShell:
 $env:SWITCHYARD_ROBOT_TOKEN = 'CREDENCIAL_DE_LA_FICHA'
 dotnet run --project src/Switchyard.Robot --configuration Release --no-build -- --auto ID_DEL_ROBOT http://localhost:5080
 ```
+
+El argumento histórico `--auto` mantiene el cliente ejecutándose: tanto la asignación manual como la automática se eligen desde la web. No hace falta modificar ese comando para cambiar el modo.
 
 La credencial permite a ese cliente trabajar solo como su robot. No permite crear usuarios, editar el plano ni controlar otro robot. No la guardes en Git ni en un perfil de ejecución compartido.
 

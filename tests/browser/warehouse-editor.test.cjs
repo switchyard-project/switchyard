@@ -691,3 +691,53 @@ test('an open session refreshes role and warehouse access without signing in aga
     await page.waitForURL(baseUrl + '/');
     assert.equal(await page.getByRole('button', { name: 'Salir', exact: true }).isVisible(), true);
 });
+
+test('changes robot mode from the web and a real manual client executes the task chosen by the manager', { timeout: 45000 }, async t => {
+    const { page, warehouse } = await fixture(t, { rows: 4, columns: 5 });
+    const robot = await post('/api/robots', { name: 'Entrega manual', warehouseId: warehouse.id });
+    const placed = await fetch(`${baseUrl}/api/robots/${robot.id}/position`, { method: 'PUT',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ row: 1, column: 1 }) });
+    assert.equal(placed.status, 200);
+    await page.goto(`${baseUrl}/robots.html?warehouse=${warehouse.id}`);
+    await page.locator('#mode-robot').selectOption(robot.id);
+    await page.getByLabel('Asignación de tareas', { exact: true }).selectOption('manual');
+    // Polling must not discard an unsaved selection or replace the focused form.
+    await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
+    await page.getByRole('button', { name: 'Actualizar', exact: true }).waitFor();
+    assert.equal(await page.locator('#control-mode').inputValue(), 'manual');
+    await page.getByRole('button', { name: 'Guardar modo', exact: true }).click();
+    await page.locator('#mode-message[data-state="success"]').waitFor();
+    await page.reload();
+    await page.locator('#mode-robot').selectOption(robot.id);
+    assert.equal(await page.locator('#control-mode').inputValue(), 'manual');
+    const credential = await fetch(`${baseUrl}/api/robots/${robot.id}/credential`, { method: 'POST' }).then(response => response.json());
+    const worker = spawn('dotnet', [path.join(root, 'src/Switchyard.Robot/bin/Release/net10.0/Switchyard.Robot.dll'), '--auto', robot.id, baseUrl],
+        { env: { ...process.env, SWITCHYARD_ROBOT_TOKEN: credential.token }, stdio: 'ignore' });
+    const exited = once(worker, 'exit');
+    t.after(async () => { if (worker.exitCode === null && worker.signalCode === null) worker.kill(); await exited; });
+    await page.goto(`${baseUrl}/tasks.html?warehouse=${warehouse.id}`);
+    await page.locator('#assignment-guidance').waitFor();
+    await chooseCell(page, 'pickup', 1, 2);
+    await chooseCell(page, 'destination', 1, 3);
+    await page.getByRole('button', { name: 'Crear tarea', exact: true }).click();
+    await page.locator('.task-row').waitFor();
+    await page.waitForTimeout(2500); // Let the real client poll: manual mode must leave the task pending.
+    const [task] = await fetch(`${baseUrl}/api/tasks?warehouseId=${warehouse.id}`).then(response => response.json());
+    assert.equal(task.status, 'pending');
+    await page.locator('#assignment-task').selectOption(String(task.id));
+    await page.locator('#assignment-robot').selectOption(robot.id);
+    await page.getByRole('button', { name: 'Asignar tarea', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('#assignment-message').textContent.includes('asignada a Entrega manual'));
+    await page.locator('.task-row').waitFor({ state: 'detached', timeout: 20000 });
+    const completed = await fetch(`${baseUrl}/api/tasks/${task.id}`).then(response => response.json());
+    assert.equal(completed.status, 'completed');
+    assert.equal(completed.robotId, robot.id);
+    await page.goto(`${baseUrl}/robots.html?warehouse=${warehouse.id}`);
+    await page.locator('#mode-robot').selectOption(robot.id);
+    await page.locator('#control-mode').selectOption('automatic');
+    await page.getByRole('button', { name: 'Guardar modo', exact: true }).click();
+    await page.locator('#mode-message[data-state="success"]').waitFor();
+    const current = await fetch(`${baseUrl}/api/robots/${robot.id}`).then(response => response.json());
+    assert.equal(current.controlMode, 'automatic');
+    assert.equal(current.isConnected, true);
+});

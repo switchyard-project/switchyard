@@ -16,7 +16,7 @@
   <a href="docs/README.md">Documentación técnica</a>
 </p>
 
-> **Ya puedes probarlo:** entra con una [cuenta de demostración](docs/acceso-y-roles.md), abre el almacén preparado y crea una tarea escogiendo recogida y destino en el plano. Tres procesos .NET independientes ejecutan los robots; el mapa muestra sus movimientos y los avisos cuentan qué ocurre. Las entregas terminadas pasan al historial. Administradores, gestores y empleados tienen permisos diferentes, comprobados en el servidor.
+> **Ya puedes probarlo:** entra con una [cuenta de demostración](docs/acceso-y-roles.md), abre el almacén preparado y crea una tarea escogiendo recogida y destino en el plano. Tres procesos .NET independientes ejecutan los robots; el mapa muestra sus movimientos y los avisos cuentan qué ocurre. Desde Robots puedes elegir asignación manual o automática; el cliente recorre el camino en ambos casos. Las entregas terminadas pasan al historial. Administradores, gestores y empleados tienen permisos diferentes, comprobados en el servidor.
 
 ## La idea
 

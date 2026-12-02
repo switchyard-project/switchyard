@@ -84,6 +84,23 @@
             </section>
         </div>
 
+        <section class="assignment-panel" data-permission="manage" aria-labelledby="mode-heading">
+            <h2 id="mode-heading">Cómo recibe trabajo cada robot</h2>
+            <p>En automático, el servidor le asigna tareas. En manual, tú eliges la tarea desde la pestaña Tareas. En ambos casos, el cliente .NET recorre el camino por su cuenta.</p>
+            <form id="mode-form" class="assignment-form">
+                <div><label for="mode-robot">Robot que quieres configurar</label>
+                    <select id="mode-robot" name="robotId" required disabled><option value="">Elige un robot</option></select></div>
+                <div><label for="control-mode">Asignación de tareas</label>
+                    <select id="control-mode" name="controlMode" required disabled>
+                        <option value="automatic">Automática · decide el servidor</option>
+                        <option value="manual">Manual · decide el gestor</option>
+                    </select></div>
+                <button class="secondary-button" type="submit" disabled>Guardar modo</button>
+            </form>
+            <p id="mode-current" class="field-help">Elige un robot para consultar y cambiar su modo.</p>
+            <p id="mode-message" class="form-message" role="status"></p>
+        </section>
+
         <section class="assignment-panel" aria-labelledby="position-heading">
             <h2 id="position-heading">Colocar un robot en el plano</h2>
             <p>Elige una celda libre. Las filas y columnas empiezan en 1, arriba a la izquierda.</p>
@@ -111,7 +128,7 @@
 
         <aside class="scope-note" aria-label="Alcance del panel">
             <span class="scope-label">PASO A PASO</span>
-            <p><strong>Registrado no significa conectado.</strong> Este panel muestra altas y posiciones guardadas. La actividad, los movimientos y las rutas llegarán en próximas entregas.</p>
+            <p><strong>Registrado no significa conectado.</strong> La ficha indica si el cliente ha comunicado en los últimos 15 segundos. Cambiar el modo guarda su forma de trabajar; no inicia un proceso remoto. Los tres clientes de la demo se conectan al arrancar la API.</p>
         </aside>
         <noscript><p class="list-error">Necesitas activar JavaScript para registrar robots y consultar la lista.</p></noscript>
     </main>
@@ -120,7 +137,7 @@
     <template id="robot-template">
         <article class="robot-row" role="listitem">
             <span class="robot-icon" aria-hidden="true">R</span>
-            <div class="robot-details"><h3></h3><p>Alta: <time></time></p><p class="robot-position"></p></div>
+            <div class="robot-details"><h3></h3><p>Alta: <time></time></p><p class="robot-position"></p><p class="robot-mode"></p></div>
             <span class="record-label">Registrado</span>
         </article>
     </template>

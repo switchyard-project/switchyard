@@ -37,6 +37,13 @@ public sealed class RobotsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = robot.Id }, robot);
     }
 
+    [HttpPut("{id}/control-mode")]
+    public ActionResult<RobotResponse> SetControlMode(string id, SetRobotControlModeRequest request)
+    {
+        if (!_robots.SetControlMode(id, request.ControlMode)) return NotFound();
+        return Ok(_robots.GetById(id));
+    }
+
     [HttpPost("{id}/credential")]
     public IActionResult CreateCredential(string id, [FromServices] AccountRepository accounts)
     {

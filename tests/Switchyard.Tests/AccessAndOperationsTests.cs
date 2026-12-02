@@ -269,6 +269,29 @@ public sealed class AccessAndOperationsTests : IDisposable
         Assert.Equal("online", events.Get(1, 0).Last().Kind);
     }
 
+    [Fact]
+    public async Task RobotModeRequiresManagementPermissionAndSurvivesDatabaseInitialization()
+    {
+        var robot = await Robot();
+        var mode = new { controlMode = "manual" };
+        using var employee = await User("employee", [1]);
+        using var otherManager = await User("manager", []);
+        using var manager = await User("manager", [1]);
+        using var machine = _factory.CreateAnonymousClient();
+        machine.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await Token(robot.Id));
+        foreach (var forbidden in new[] { employee, otherManager, machine })
+            Assert.Equal(HttpStatusCode.Forbidden, (await forbidden.PutAsJsonAsync($"/api/robots/{robot.Id}/control-mode", mode)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await manager.PutAsJsonAsync($"/api/robots/{robot.Id}/control-mode", new { controlMode = "unknown" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await manager.PutAsJsonAsync($"/api/robots/{robot.Id}/control-mode", mode)).StatusCode);
+        DatabaseInitializer.Initialize(Path.Combine(_directory, "test.db"));
+        var stored = (await _admin.GetFromJsonAsync<RobotResponse>($"/api/robots/{robot.Id}"))!;
+        Assert.Equal(RobotControlMode.Manual, stored.ControlMode);
+        Assert.False(stored.IsConnected);
+        await machine.GetAsync($"/api/robots/{robot.Id}/tasks/assigned");
+        Assert.True((await _admin.GetFromJsonAsync<RobotResponse>($"/api/robots/{robot.Id}"))!.IsConnected);
+        Assert.Equal(HttpStatusCode.OK, (await _admin.PutAsJsonAsync($"/api/robots/{robot.Id}/control-mode", new { controlMode = "automatic" })).StatusCode);
+    }
+
     private async Task<HttpClient> User(string role, long[] warehouses)
     {
         var email = $"{Guid.NewGuid():N}@switchyard.local";

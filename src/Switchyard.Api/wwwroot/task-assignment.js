@@ -1,3 +1,4 @@
+import { canManageWarehouse } from "./session.js";
 import { assignTask } from "./task-api.js";
 
 export function mountAssignmentForm(warehouseId, refresh) {
@@ -23,19 +24,28 @@ export function mountAssignmentForm(warehouseId, refresh) {
     function update(tasks, robots) {
         latestTasks = tasks;
         latestRobots = robots;
+        const guidance = document.querySelector("#assignment-guidance");
+        const automatic = robots.some(robot => robot.controlMode === "automatic" && robot.isConnected);
+        guidance.hidden = automatic;
+        guidance.textContent = robots.length === 0
+            ? "Este almacén todavía no tiene robots. Un gestor puede registrarlos desde Robots."
+            : canManageWarehouse(warehouseId)
+                ? "No hay robots automáticos en comunicación. Puedes elegir un robot manual en Asignar una tarea. Si está desconectado, la tarea esperará a que vuelva su cliente .NET."
+                : "No hay robots automáticos en comunicación. Puedes crear tareas; un gestor tendrá que asignarlas a un robot manual o activar uno automático.";
         if (isSubmitting) return;
         const pending = tasks.filter(task => task.status === "pending");
         const busy = new Set(tasks.filter(task => task.status === "assigned").map(task => task.robotId));
         const available = robots.filter(robot => !busy.has(robot.id));
         replaceOptions(taskSelect, pending.map(task => [String(task.id), `#${task.id} · ${task.pickup} → ${task.destination}`]),
             pending.length ? "Elige una tarea" : "No hay tareas pendientes");
-        replaceOptions(robotSelect, available.map(robot => [robot.id, robot.name ?? robot.id]),
+        replaceOptions(robotSelect, available.map(robot => [robot.id, `${robot.name ?? robot.id} · ${robot.controlMode === "manual" ? "manual" : "automático"}${robot.isConnected ? "" : " · sin comunicación"}`]),
             available.length ? "Elige un robot" : "No hay robots disponibles");
         taskSelect.disabled = pending.length === 0;
         robotSelect.disabled = available.length === 0;
         button.disabled = pending.length === 0 || available.length === 0;
     }
 
+    document.addEventListener("sessionchange", () => update(latestTasks, latestRobots));
     form.addEventListener("submit", async event => {
         event.preventDefault();
         if (isSubmitting || !form.reportValidity()) return;

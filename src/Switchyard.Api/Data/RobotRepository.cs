@@ -26,12 +26,13 @@ public sealed class RobotRepository
 
         using var command = connection.CreateCommand();
         command.CommandText = """
-            INSERT INTO robots (id, registered_at, warehouse_id, name)
-            VALUES ($id, $registeredAt, $warehouseId, $name)
+            INSERT INTO robots (id, registered_at, warehouse_id, name, control_mode)
+            VALUES ($id, $registeredAt, $warehouseId, $name, $controlMode)
             ON CONFLICT(id) DO NOTHING;
             """;
         command.Parameters.AddWithValue("$id", robot.Id);
         command.Parameters.AddWithValue("$name", robot.Name ?? robot.Id);
+        command.Parameters.AddWithValue("$controlMode", robot.ControlMode);
         command.Parameters.AddWithValue("$warehouseId", robot.WarehouseId);
         command.Parameters.AddWithValue("$registeredAt",
             robot.RegisteredAt.ToString("O", CultureInfo.InvariantCulture));
@@ -46,12 +47,15 @@ public sealed class RobotRepository
 
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT r.id, r.registered_at, r.warehouse_id, p.row_index, p.column_index, COALESCE(r.name,r.id)
+            SELECT r.id, r.registered_at, r.warehouse_id, p.row_index, p.column_index, COALESCE(r.name,r.id), r.control_mode,
+                EXISTS (SELECT 1 FROM robot_signals s WHERE s.robot_id=r.id AND s.status<>'offline'
+                    AND s.last_seen>=strftime('%Y-%m-%dT%H:%M:%fZ','now',$communicationWindow))
             FROM robots r LEFT JOIN robot_positions p ON p.robot_id = r.id
             WHERE r.id = $id;
             """;
         command.Parameters.AddWithValue("$id", id);
 
+        command.Parameters.AddWithValue("$communicationWindow", EventRepository.CommunicationWindow);
         using var reader = command.ExecuteReader();
         return reader.Read() ? ReadRobot(reader) : null;
     }
@@ -63,12 +67,15 @@ public sealed class RobotRepository
 
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT r.id, r.registered_at, r.warehouse_id, p.row_index, p.column_index, COALESCE(r.name,r.id)
+            SELECT r.id, r.registered_at, r.warehouse_id, p.row_index, p.column_index, COALESCE(r.name,r.id), r.control_mode,
+                EXISTS (SELECT 1 FROM robot_signals s WHERE s.robot_id=r.id AND s.status<>'offline'
+                    AND s.last_seen>=strftime('%Y-%m-%dT%H:%M:%fZ','now',$communicationWindow))
             FROM robots r LEFT JOIN robot_positions p ON p.robot_id = r.id
             WHERE r.warehouse_id = $warehouseId ORDER BY r.id;
             """;
 
         command.Parameters.AddWithValue("$warehouseId", warehouseId);
+        command.Parameters.AddWithValue("$communicationWindow", EventRepository.CommunicationWindow);
         using var reader = command.ExecuteReader();
         var robots = new List<RobotResponse>();
         while (reader.Read())
@@ -77,6 +84,18 @@ public sealed class RobotRepository
         }
 
         return robots;
+    }
+
+    public bool SetControlMode(string id, string controlMode)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        // A single write serializes mode changes with automatic assignment transactions.
+        command.CommandText = "UPDATE robots SET control_mode=$mode WHERE id=$id;";
+        command.Parameters.AddWithValue("$id", id);
+        command.Parameters.AddWithValue("$mode", controlMode);
+        return command.ExecuteNonQuery() == 1;
     }
 
     public bool TrySetPosition(string id, RobotPosition position)
@@ -116,6 +135,6 @@ public sealed class RobotRepository
         var position = reader.IsDBNull(3) ? null : new RobotPosition(reader.GetInt32(3), reader.GetInt32(4));
         return new RobotResponse(
             reader.GetString(0),
-            DateTimeOffset.Parse(reader.GetString(1), CultureInfo.InvariantCulture), reader.GetInt64(2), position, reader.GetString(5));
+            DateTimeOffset.Parse(reader.GetString(1), CultureInfo.InvariantCulture), reader.GetInt64(2), position, reader.GetString(5), reader.GetString(6), reader.GetBoolean(7));
     }
 }
