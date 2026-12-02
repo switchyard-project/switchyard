@@ -13,9 +13,9 @@
 .live-map text { fill: var(--text); font: 600 9px system-ui; text-anchor: middle; pointer-events: none; }
 .live-map .route { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 5; opacity: .8; }
 .live-map .selection { fill: var(--preview-fill); stroke: var(--focus); stroke-width: 3; }
-.live-map .shelf-control { fill: transparent; }
+.live-map .cell-control { fill: transparent; pointer-events: all; }
 .live-map [role="button"] { cursor: pointer; }
-.live-map .shelf-control:hover { stroke: var(--focus); stroke-width: 2; }
+.live-map .cell-control:hover { stroke: var(--focus); stroke-width: 2; }
 .live-map [role="button"]:focus { outline: none; stroke: var(--focus); stroke-width: 3; }
 dialog { color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 24px; width: min(760px, 92vw); max-height: 90vh; }
 dialog::backdrop { background: #0008; }
