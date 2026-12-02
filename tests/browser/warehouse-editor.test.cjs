@@ -396,6 +396,43 @@ test('chooses a nearby aisle by clicking a shelf for pickup and using the keyboa
     assert.deepEqual(updated.pickupCell, task.pickupCell);
 });
 
+test('selects the destination at the edge and corner of a cell with mouse and touch', async t => {
+    const { page, warehouse } = await fixture(t, { mobile: true });
+    const addZone = (name, kind, startRow, startColumn) =>
+        post(`/api/warehouses/${warehouse.id}/zones`, { name, kind, startRow, startColumn, rows: 1, columns: 1 });
+    await addZone('Estantería', 'shelf', 3, 3);
+    await addZone('Bahía', 'dock', 1, 4);
+    await page.goto(`${baseUrl}/tasks.html?warehouse=${warehouse.id}`);
+    const dialog = page.getByRole('dialog');
+    await page.locator('[data-location="pickup"]').tap();
+    await dialog.getByRole('button', { name: /Estantería/ }).tap();
+
+    const destination = page.locator('[data-location="destination"]');
+    const choices = [
+        { row: 2, column: 2, offsetX: .04, offsetY: .5, label: 'Pasillo (2, 2)', input: page.mouse },
+        { row: 1, column: 4, offsetX: .96, offsetY: .96, label: 'Bahía (1, 4)', input: page.touchscreen }
+    ];
+    for (const { row, column, offsetX, offsetY, label, input } of choices) {
+        await destination.tap();
+        const point = await dialog.locator('svg').evaluate((svg, data) => {
+            const { width, height } = svg.viewBox.baseVal;
+            const x = (data.column - 1 + data.offsetX) * width / data.columns;
+            const y = (data.row - 1 + data.offsetY) * height / data.rows;
+            const screenPoint = new DOMPoint(x, y).matrixTransform(svg.getScreenCTM());
+            return { x: screenPoint.x, y: screenPoint.y };
+        }, { row, column, offsetX, offsetY, rows: warehouse.rows, columns: warehouse.columns });
+        if (input === page.mouse) await page.mouse.click(point.x, point.y);
+        else await page.touchscreen.tap(point.x, point.y);
+        await dialog.waitFor({ state: 'hidden', timeout: 2000 });
+        assert.equal(await destination.textContent(), label);
+    }
+
+    await page.getByRole('button', { name: 'Crear tarea', exact: true }).click();
+    await page.locator('.task-row').waitFor();
+    const [task] = await fetch(`${baseUrl}/api/tasks?warehouseId=${warehouse.id}`).then(response => response.json());
+    assert.deepEqual(task.destinationCell, { row: 1, column: 4 });
+});
+
 test('edits and deletes zones through their details without creating duplicates', async t => {
     const { page, warehouse, zones } = await fixture(t);
     await draw(page, warehouse, [2, 2], [3, 3]); await save(page, 'Original', 'dock');

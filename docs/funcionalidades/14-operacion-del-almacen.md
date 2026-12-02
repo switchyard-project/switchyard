@@ -10,7 +10,7 @@ El mapa operativo se ajusta al contenedor sin barras de desplazamiento. Usa celd
 
 **Diseño** conserva el dibujo por arrastre y el formulario. La ficha de una zona añade Editar y Borrar. Editar conserva su ID. La eliminación pide confirmación y no altera otras zonas.
 
-Las tareas eligen recogida y entrega en un plano en miniatura. Se puede seleccionar una celda exacta o pulsar directamente una estantería para elegir un acceso. El selector toma la celda transitable del perímetro más cercana a la parte pulsada. Las estanterías sin acceso siguen fuera de la selección. El selector admite clic, toque y flechas/Intro. Una elección se guarda al enviar el formulario. [Issue #43](https://github.com/switchyard-project/switchyard/issues/43).
+Las tareas eligen recogida y entrega en un plano en miniatura. Se puede seleccionar una celda exacta o pulsar directamente una estantería para elegir un acceso. El selector toma la celda transitable del perímetro más cercana a la parte pulsada. Las estanterías sin acceso siguen fuera de la selección. El selector admite clic, toque y flechas/Intro. El control de cada celda cubre toda su superficie, incluidos los bordes y las esquinas. Una elección se guarda al enviar el formulario. [Issue #43](https://github.com/switchyard-project/switchyard/issues/43).
 
 Solo las tareas pendientes, todavía sin robot, permiten Editar y Borrar. Las completadas aparecen en **Historial** y siguen guardadas en SQLite. El listado de la API mantiene todos los estados por compatibilidad; cada página filtra el suyo.
 

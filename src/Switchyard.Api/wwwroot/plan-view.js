@@ -42,7 +42,7 @@ export function drawPlan(container, warehouse, zones, robots = [], tasks = [], o
     const svg = element("svg", { viewBox: `0 0 ${warehouse.columns * cellSize} ${warehouse.rows * cellSize}`,
         role: onChoose ? "group" : "img", "aria-label": `Plano de ${warehouse.name}` });
     const floor = element("g");
-    const shelfControls = element("g");
+    const controls = onChoose ? element("g") : null;
     const shelves = onChoose ? zones.filter(zone => zone.kind === "shelf") : [];
     const accessByShelf = new Map(shelves.map(shelf => [shelf.id, shelfAccessCells(shelf, warehouse, shelves)]));
     let focusCell = null;
@@ -52,16 +52,14 @@ export function drawPlan(container, warehouse, zones, robots = [], tasks = [], o
         const tile = element("rect", { x: x + 2, y: y + 2,
             width: cellSize - 4, height: cellSize - 4, rx: 7, class: "floor" });
         floor.append(tile);
-        if (!onChoose) continue;
+        if (!controls) continue;
 
         const zone = zones.find(area => zoneContainsCell(area, cell));
         const access = zone?.kind === "shelf" ? accessByShelf.get(zone.id) : null;
         if (access?.length === 0) continue;
 
-        const control = access
-            ? element("rect", { x, y, width: cellSize, height: cellSize, class: "shelf-control" })
-            : tile;
-        if (access) shelfControls.append(control);
+        const control = element("rect", { x, y, width: cellSize, height: cellSize, class: "cell-control" });
+        controls.append(control);
         const targetCell = access ? closestAccessCell(cell, access) : cell;
         const label = cellLabel(targetCell, zone);
         control.setAttribute("role", "button");
@@ -121,6 +119,6 @@ export function drawPlan(container, warehouse, zones, robots = [], tasks = [], o
     if (selected) decoration.append(element("rect", { x: (selected.column - 1) * cellSize + 2,
         y: (selected.row - 1) * cellSize + 2, width: cellSize - 4, height: cellSize - 4, rx: 7, class: "selection" }));
     svg.append(decoration);
-    if (onChoose) svg.append(shelfControls);
+    if (controls) svg.append(controls);
     container.replaceChildren(svg);
 }
