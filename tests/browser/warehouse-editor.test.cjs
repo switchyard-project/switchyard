@@ -329,7 +329,6 @@ test('selects exact cells, edits and deletes pending tasks and keeps history sep
     await post(`/api/warehouses/${warehouse.id}/zones`, { name: 'Estantería', kind: 'shelf', startRow: 2, startColumn: 2, rows: 1, columns: 1 });
     await page.goto(`${baseUrl}/tasks.html?warehouse=${warehouse.id}`);
     await page.locator('[data-location="pickup"]').click();
-    assert.equal(await page.getByRole('dialog').locator('[data-row="2"][data-column="2"]').count(), 0);
     await page.getByRole('dialog').getByRole('button', { name: /^Fila 2, columna 3\./ }).click();
     await chooseCell(page, 'destination', 2, 5);
     await page.getByRole('button', { name: 'Crear tarea', exact: true }).click();
@@ -343,6 +342,58 @@ test('selects exact cells, edits and deletes pending tasks and keeps history sep
     page.once('dialog', dialog => dialog.accept());
     await page.getByRole('button', { name: 'Borrar', exact: true }).click();
     await page.locator('.task-row').waitFor({ state: 'detached' });
+});
+
+test('chooses a nearby aisle by clicking a shelf for pickup and using the keyboard for delivery', async t => {
+    const { page, warehouse } = await fixture(t, { rows: 7, columns: 8 });
+    const addShelf = (name, startRow, startColumn, rows = 1, columns = 1) =>
+        post(`/api/warehouses/${warehouse.id}/zones`, { name, kind: 'shelf', startRow, startColumn, rows, columns });
+    await addShelf('Estantería A', 2, 2, 3, 2);
+    await addShelf('Estantería B', 3, 6, 2, 2);
+    await addShelf('Estantería encerrada', 1, 8);
+    await addShelf('Estantería oeste', 1, 7);
+    await addShelf('Estantería sur', 2, 8);
+
+    await page.goto(`${baseUrl}/tasks.html?warehouse=${warehouse.id}`);
+    const dialog = page.getByRole('dialog');
+    const pickup = page.locator('[data-location="pickup"]');
+    const destination = page.locator('[data-location="destination"]');
+
+    await pickup.click();
+    await dialog.waitFor();
+    const shelf = dialog.getByRole('button', { name: /Estantería A.*Fila 4, columna 2/ });
+    assert.equal(await shelf.count(), 1);
+    assert.equal(await dialog.getByRole('button', { name: /Estantería encerrada/ }).count(), 0);
+    await shelf.click();
+    await dialog.waitFor({ state: 'hidden' });
+    assert.equal(await pickup.textContent(), 'Estantería A (5, 2)');
+
+    await destination.click();
+    const aisle = dialog.getByRole('button', { name: /^Fila 2, columna 7\./ });
+    await aisle.focus();
+    await aisle.press('ArrowDown');
+    const otherShelf = dialog.getByRole('button', { name: /Estantería B.*Fila 3, columna 7/ });
+    assert.equal(await otherShelf.evaluate(element => element === document.activeElement), true);
+    await otherShelf.press('Enter');
+    await dialog.waitFor({ state: 'hidden' });
+    assert.equal(await destination.textContent(), 'Estantería B (2, 7)');
+
+    await page.getByRole('button', { name: 'Crear tarea', exact: true }).click();
+    await page.locator('.task-row').waitFor();
+    const [task] = await fetch(`${baseUrl}/api/tasks?warehouseId=${warehouse.id}`).then(response => response.json());
+    assert.equal(task.pickup, 'Estantería A (5, 2)');
+    assert.deepEqual(task.pickupCell, { row: 5, column: 2 });
+    assert.equal(task.destination, 'Estantería B (2, 7)');
+    assert.deepEqual(task.destinationCell, { row: 2, column: 7 });
+
+    await page.getByRole('button', { name: 'Editar', exact: true }).click();
+    assert.equal(await pickup.textContent(), 'Estantería A (5, 2)');
+    await chooseCell(page, 'destination', 6, 7);
+    await page.getByRole('button', { name: 'Guardar cambios', exact: true }).click();
+    await page.getByText('Pasillo (6, 7)', { exact: true }).waitFor();
+    const updated = await fetch(`${baseUrl}/api/tasks/${task.id}`).then(response => response.json());
+    assert.equal(updated.pickup, task.pickup);
+    assert.deepEqual(updated.pickupCell, task.pickupCell);
 });
 
 test('edits and deletes zones through their details without creating duplicates', async t => {

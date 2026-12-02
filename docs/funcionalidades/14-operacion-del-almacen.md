@@ -10,7 +10,7 @@ El mapa operativo se ajusta al contenedor sin barras de desplazamiento. Usa celd
 
 **Diseño** conserva el dibujo por arrastre y el formulario. La ficha de una zona añade Editar y Borrar. Editar conserva su ID. La eliminación pide confirmación y no altera otras zonas.
 
-Las tareas eligen recogida y entrega en un plano en miniatura. Los estantes no son transitables: hay que seleccionar una celda junto a ellos. El selector admite clic, toque y flechas/Intro. Una elección no se guarda hasta enviar el formulario. Las coordenadas de las tareas ya existentes se conservan.
+Las tareas eligen recogida y entrega en un plano en miniatura. Se puede seleccionar una celda exacta o pulsar directamente una estantería para elegir un acceso. El selector toma la celda transitable del perímetro más cercana a la parte pulsada. Las estanterías sin acceso siguen fuera de la selección. El selector admite clic, toque y flechas/Intro. Una elección se guarda al enviar el formulario. [Issue #43](https://github.com/switchyard-project/switchyard/issues/43).
 
 Solo las tareas pendientes, todavía sin robot, permiten Editar y Borrar. Las completadas aparecen en **Historial** y siguen guardadas en SQLite. El listado de la API mantiene todos los estados por compatibilidad; cada página filtra el suyo.
 
@@ -22,7 +22,8 @@ Solo las tareas pendientes, todavía sin robot, permiten Editar y Borrar. Las co
 | `activity.js / refresh` | Consulta zonas, robots y tareas cada segundo con la pestaña visible; conserva la vista anterior si falla la consulta. |
 | `plan-view.js / drawPlan` | Renderiza SVG ajustable, zonas, robots y selección. No mueve robots ni escribe en la API. |
 | `plan-view.js / previewPath` | Busca un camino visual en anchura con la última instantánea. Es una previsión; la API vuelve a decidir cada paso. |
-| `task-locations.js / mountTaskLocations` | Abre el diálogo de celdas, conserva las selecciones y comprueba que no estén sobre estanterías. |
+| `warehouse-geometry.js / shelfAccessCells` | Enumera las celdas contiguas a cada lado de una estantería y descarta las que quedan fuera del plano o dentro de otro estante. |
+| `task-locations.js / mountTaskLocations` | Conserva por separado el nombre elegido y las coordenadas del acceso. Vuelve a comprobar que las coordenadas sean transitables antes de guardar. |
 | `tasks-dashboard.js` | Crea y edita tareas, muestra solo las activas y ofrece acciones permitidas. |
 | `history.js` | Presenta las entregas completadas, de la última a la primera. |
 | `warehouse-dashboard.js` | Mantiene selección, borrador y estado de edición de una zona. |
@@ -53,12 +54,14 @@ La validación de datos sigue en los contratos. La API verifica las coordenadas 
 
 **¿La línea del mapa es una reserva?** No. Es una previsión calculada con los últimos datos. La posición válida es la que confirma la API en cada paso. Tampoco garantiza que nunca haya interbloqueos.
 
+**¿Cómo se elige el acceso a un estante?** Se comparan las celdas vecinas con la celda pulsada contando diferencias de filas y columnas. El nombre guardado es el del estante y el robot recibe las coordenadas del pasillo más cercano. Elegir otra parte del estante o una celda del pasillo permite ajustar el recorrido.
+
 **¿Por qué SVG?** Permite ajustar la planta a distintos tamaños sin un lienzo desplazable, mantener símbolos nítidos y ofrecer controles con nombre accesible en el selector.
 
 **¿Por qué no borrar tareas completadas?** Son el registro de lo sucedido. Separarlas en otra página despeja el trabajo pendiente sin perder trazabilidad.
 
 ## Comprobaciones
 
-Pruebas de API: modificación y eliminación pendiente, bloqueo tras asignación, límites y ocupación de zonas, acceso a recursos ajenos. Pruebas de Chromium: arrastre, edición/borrado de zonas, selección exacta de celdas, tareas pendientes, mapa de consulta, planta de 50 × 50, temas, ancho móvil y reglas de accesibilidad con axe. La matriz y los comandos están en [ejecución](../ejecucion.md) y [tests/browser](../../tests/browser/README.md).
+Pruebas de API: modificación y eliminación pendiente, bloqueo tras asignación, límites y ocupación de zonas, acceso a recursos ajenos. Pruebas de Chromium: arrastre, edición/borrado de zonas, selección exacta de celdas y accesos a estanterías con ratón y teclado, tareas pendientes, mapa de consulta, planta de 50 × 50, temas, ancho móvil y reglas de accesibilidad con axe. La matriz y los comandos están en [ejecución](../ejecucion.md) y [tests/browser](../../tests/browser/README.md).
 
 Límites: no hay deshacer, versionado optimista entre dos ediciones humanas simultáneas ni paginación del historial. Dos ediciones válidas de una tarea aún pendiente pueden sobrescribirse; la protección implementada es frente a asignación/ejecución, no frente a toda edición concurrente.

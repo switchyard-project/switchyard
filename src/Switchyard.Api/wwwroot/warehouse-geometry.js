@@ -30,9 +30,13 @@ export function placementError(rectangle, warehouse, zones) {
     return null;
 }
 
-export function zoneAccessCell(zone, warehouse, zones) {
-    const { startRow, startColumn, rows, columns } = zone;
-    if (zone.kind !== "shelf") return { row: startRow, column: startColumn };
+export function zoneContainsCell(zone, cell) {
+    return cell.row >= zone.startRow && cell.row < zone.startRow + zone.rows
+        && cell.column >= zone.startColumn && cell.column < zone.startColumn + zone.columns;
+}
+
+export function shelfAccessCells(shelf, warehouse, shelves) {
+    const { startRow, startColumn, rows, columns } = shelf;
 
     const candidates = [];
     for (let column = startColumn; column < startColumn + columns; column++) {
@@ -47,8 +51,7 @@ export function zoneAccessCell(zone, warehouse, zones) {
     for (let row = startRow; row < startRow + rows; row++) {
         candidates.push({ row, column: startColumn - 1 });
     }
-    return candidates.find(({ row, column }) => row >= 1 && row <= warehouse.rows
-        && column >= 1 && column <= warehouse.columns
-        && !zones.some(other => other.kind === "shelf" && row >= other.startRow && row < other.startRow + other.rows
-            && column >= other.startColumn && column < other.startColumn + other.columns)) ?? null;
+    return candidates.filter(cell => cell.row >= 1 && cell.row <= warehouse.rows
+        && cell.column >= 1 && cell.column <= warehouse.columns
+        && !shelves.some(other => zoneContainsCell(other, cell)));
 }

@@ -1,3 +1,5 @@
+import { shelfAccessCells, zoneContainsCell } from "./warehouse-geometry.js";
+
 const ns = "http://www.w3.org/2000/svg";
 const cellSize = 36;
 function element(name, attributes = {}, text) {
@@ -6,10 +8,13 @@ function element(name, attributes = {}, text) {
     if (text !== undefined) node.textContent = text;
     return node;
 }
-const inside = (cell, zone) => cell.row >= zone.startRow && cell.row < zone.startRow + zone.rows
-    && cell.column >= zone.startColumn && cell.column < zone.startColumn + zone.columns;
-export const isShelf = (cell, zones) => zones.some(zone => zone.kind === "shelf" && inside(cell, zone));
-export const cellLabel = (cell, zones) => `${zones.find(zone => inside(cell, zone))?.name ?? "Pasillo"} (${cell.row}, ${cell.column})`;
+export const isShelf = (cell, zones) => zones.some(zone => zone.kind === "shelf" && zoneContainsCell(zone, cell));
+const cellLabel = (cell, zone) => `${zone?.name ?? "Pasillo"} (${cell.row}, ${cell.column})`;
+
+function closestAccessCell(cell, accessCells) {
+    const distance = access => Math.abs(cell.row - access.row) + Math.abs(cell.column - access.column);
+    return accessCells.reduce((closest, access) => distance(access) < distance(closest) ? access : closest);
+}
 
 // A read-only preview. Movement and collision checks always remain in the API.
 function previewPath(start, goal, warehouse, zones, occupied) {
@@ -37,28 +42,50 @@ export function drawPlan(container, warehouse, zones, robots = [], tasks = [], o
     const svg = element("svg", { viewBox: `0 0 ${warehouse.columns * cellSize} ${warehouse.rows * cellSize}`,
         role: onChoose ? "group" : "img", "aria-label": `Plano de ${warehouse.name}` });
     const floor = element("g");
+    const shelfControls = element("g");
+    const shelves = onChoose ? zones.filter(zone => zone.kind === "shelf") : [];
+    const accessByShelf = new Map(shelves.map(shelf => [shelf.id, shelfAccessCells(shelf, warehouse, shelves)]));
     let focusCell = null;
     for (let row = 1; row <= warehouse.rows; row++) for (let column = 1; column <= warehouse.columns; column++) {
         const cell = { row, column };
-        const tile = element("rect", { x: (column - 1) * cellSize + 2, y: (row - 1) * cellSize + 2,
+        const x = (column - 1) * cellSize, y = (row - 1) * cellSize;
+        const tile = element("rect", { x: x + 2, y: y + 2,
             width: cellSize - 4, height: cellSize - 4, rx: 7, class: "floor" });
-        if (onChoose && !isShelf(cell, zones)) {
-            tile.setAttribute("role", "button");
-            tile.setAttribute("tabindex", focusCell ? "-1" : "0");
-            tile.setAttribute("aria-label", `Fila ${row}, columna ${column}. ${cellLabel(cell, zones)}`);
-            tile.dataset.row = row; tile.dataset.column = column;
-            focusCell ??= tile;
-            tile.addEventListener("click", () => onChoose(cell));
-            tile.addEventListener("keydown", event => {
-                if (["Enter", " "].includes(event.key)) { event.preventDefault(); onChoose(cell); }
-                const delta = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[event.key];
-                if (!delta) return;
-                event.preventDefault();
-                const target = svg.querySelector(`[data-row="${row + delta[0]}"][data-column="${column + delta[1]}"]`);
-                if (target) { focusCell.setAttribute("tabindex", "-1"); target.setAttribute("tabindex", "0"); target.focus(); focusCell = target; }
-            });
-        }
         floor.append(tile);
+        if (!onChoose) continue;
+
+        const zone = zones.find(area => zoneContainsCell(area, cell));
+        const access = zone?.kind === "shelf" ? accessByShelf.get(zone.id) : null;
+        if (access?.length === 0) continue;
+
+        const control = access
+            ? element("rect", { x, y, width: cellSize, height: cellSize, class: "shelf-control" })
+            : tile;
+        if (access) shelfControls.append(control);
+        const targetCell = access ? closestAccessCell(cell, access) : cell;
+        const label = cellLabel(targetCell, zone);
+        control.setAttribute("role", "button");
+        control.setAttribute("tabindex", focusCell ? "-1" : "0");
+        control.setAttribute("aria-label", access ? `${zone.name}. Fila ${row}, columna ${column}. Acceso ${targetCell.row}, ${targetCell.column}.`
+            : `Fila ${row}, columna ${column}. ${label}`);
+        control.dataset.row = row;
+        control.dataset.column = column;
+        focusCell ??= control;
+
+        const choose = () => onChoose(targetCell, label);
+        control.addEventListener("click", choose);
+        control.addEventListener("keydown", event => {
+            if (["Enter", " "].includes(event.key)) {
+                event.preventDefault();
+                choose();
+                return;
+            }
+            const delta = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[event.key];
+            if (!delta) return;
+            event.preventDefault();
+            const target = svg.querySelector(`[data-row="${row + delta[0]}"][data-column="${column + delta[1]}"]`);
+            if (target) { focusCell.setAttribute("tabindex", "-1"); target.setAttribute("tabindex", "0"); target.focus(); focusCell = target; }
+        });
     }
     svg.append(floor);
     const decoration = element("g", { "pointer-events": "none", "aria-hidden": "true" });
@@ -94,5 +121,6 @@ export function drawPlan(container, warehouse, zones, robots = [], tasks = [], o
     if (selected) decoration.append(element("rect", { x: (selected.column - 1) * cellSize + 2,
         y: (selected.row - 1) * cellSize + 2, width: cellSize - 4, height: cellSize - 4, rx: 7, class: "selection" }));
     svg.append(decoration);
+    if (onChoose) svg.append(shelfControls);
     container.replaceChildren(svg);
 }
