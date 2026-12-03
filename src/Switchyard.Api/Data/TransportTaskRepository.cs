@@ -80,15 +80,22 @@ public sealed class TransportTaskRepository
         connection.Open();
 
         using var command = connection.CreateCommand();
+        return ReadAll(command, warehouseId, includeCompleted: true);
+    }
+
+    internal static IReadOnlyList<TransportTaskResponse> ReadAll(SqliteCommand command, long warehouseId, bool includeCompleted)
+    {
+        command.Parameters.Clear();
         command.CommandText = """
             SELECT id, pickup, destination, robot_id, completed, warehouse_id,
                 pickup_row, pickup_column, destination_row, destination_column, route_step, picked_up
             FROM transport_tasks
-            WHERE warehouse_id = $warehouseId
+            WHERE warehouse_id = $warehouseId AND ($includeCompleted OR completed = 0)
             ORDER BY id;
             """;
 
         command.Parameters.AddWithValue("$warehouseId", warehouseId);
+        command.Parameters.AddWithValue("$includeCompleted", includeCompleted);
         using var reader = command.ExecuteReader();
         var tasks = new List<TransportTaskResponse>();
         while (reader.Read())

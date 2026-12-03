@@ -576,6 +576,31 @@ test('the operational map is fixed, read-only and uses the warehouse heading in 
     }
 });
 
+test('draws the parallel routes received from the activity endpoint', async t => {
+    const { page, warehouse } = await fixture(t);
+    const addRoute = async (id, row) => {
+        await post('/api/robots', { id, warehouseId: warehouse.id });
+        const position = await page.request.put(`${baseUrl}/api/robots/${id}/position`, { data: { row, column: 1 } });
+        assert.equal(position.status(), 200);
+        const task = await post('/api/tasks', { warehouseId: warehouse.id, pickup: 'Inicio', destination: 'Fin',
+            pickupCell: { row, column: 3 }, destinationCell: { row, column: 4 } });
+        const assigned = await page.request.put(`${baseUrl}/api/tasks/${task.id}/assignment`, { data: { robotId: id } });
+        assert.equal(assigned.status(), 200);
+    };
+    await addRoute('ROUTE-A', 1);
+    await addRoute('ROUTE-B', 3);
+
+    const activity = `${baseUrl}/api/warehouses/${warehouse.id}/activity`;
+    const received = page.waitForResponse(response => response.url() === activity);
+    await page.goto(`${baseUrl}/warehouse.html?warehouse=${warehouse.id}`);
+    const data = await (await received).json();
+    assert.equal(data.parallel, true);
+    assert.equal(data.routes.length, 2);
+    await page.getByText('2 rutas previstas · cálculo paralelo.', { exact: true }).waitFor();
+    assert.deepEqual(await page.locator('#live-map .route').evaluateAll(lines => lines.map(line => line.getAttribute('points'))),
+        ['18,18 54,18 90,18', '18,90 54,90 90,90']);
+});
+
 test('an employee signs in, sees only assigned warehouses and creates a task without management controls', async t => {
     const { page, context, warehouse } = await fixture(t);
     const email = `employee-${warehouse.id}@switchyard.local`;

@@ -97,7 +97,7 @@ La primera entrega usa **REST con mensajes JSON**, un servidor **ASP.NET Core so
 
 ### Dónde entra el trabajo en paralelo
 
-Hay dos retos distintos. Por un lado, muchos robots se comunicarán y avanzarán de forma concurrente. Por otro, queremos que el servidor pueda **calcular varias rutas en paralelo** cuando reciba varias peticiones.
+Varios robots se comunican y avanzan de forma concurrente. Cuando el panel abre Actividad, una petición permite al servidor [calcular en paralelo las rutas previstas](docs/funcionalidades/23-rutas-en-paralelo.md) de varios robots.
 
 Después habrá que comprobar que esas rutas pueden convivir. Dos cálculos correctos por separado pueden proponer el mismo pasillo a la vez: coordinar las reservas es lo que convierte las rutas individuales en un plan compartido.
 
@@ -127,11 +127,11 @@ El mayor riesgo del proyecto es intentar resolver toda la robótica de un almac�
 | **1.2 · Operación y acceso — disponible** | Mapa de actividad, tareas por celdas, historial, avisos y tres roles con permisos por almacén. |
 | **1.3 · Demo preparada — disponible** | Tres robots .NET se inician con la API local y ejecutan las entregas que creamos desde el panel. |
 | **2 · Un almacén compartido** | Varios robots se desplazan con reservas de espacio y esperas visibles. |
-| **3 · Rutas en paralelo** | El servidor calcula varias rutas a la vez; medimos el resultado frente al cálculo secuencial. |
+| **3 · Rutas en paralelo — disponible** | El servidor calcula las rutas previstas de Actividad y permite comparar tiempos con el cálculo secuencial. |
 | **4 · Cuando algo falla** | Introducimos obstáculos y desconexiones, detectamos bloqueos y probamos una recuperación acotada. |
 | **5 · Una demo reproducible** | Arrancamos diez procesos, mostramos el panel y documentamos cómo repetir el escenario. |
 
-El registro, el panel, el movimiento por celdas, el acceso por roles y una demo con tres procesos están implementados. Siguen pendientes las reservas temporales, el cálculo paralelo explícito de rutas, la reasignación tras fallos y ampliar la demostración a diez robots. Para la primera versión quedan fuera los robots físicos, los mapas 3D, el aprendizaje automático y la alta disponibilidad del servidor. Preferimos una simulación pequeña que podamos entender, medir y defender bien.
+El registro, el panel, el movimiento por celdas, el acceso por roles y una demo con tres procesos están implementados. Siguen pendientes las reservas temporales, la reasignación tras fallos y ampliar la demostración a diez robots. Para la primera versión quedan fuera los robots físicos, los mapas 3D, el aprendizaje automático y la alta disponibilidad del servidor. Preferimos una simulación pequeña que podamos entender, medir y defender bien.
 
 ### El almacén en el bolsillo
 

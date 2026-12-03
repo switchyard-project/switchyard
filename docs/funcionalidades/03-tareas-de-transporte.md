@@ -55,7 +55,7 @@ SQLite guarda el identificador asignado y el indicador `completed`. La respuesta
 - **¿Qué pasa si dos robots piden la misma tarea?** SQLite serializa las escrituras. La selección y la asignación ocurren dentro de un solo `UPDATE`. Cuando la segunda escritura puede ejecutarse, la tarea ya está asignada y deja de ser candidata para ese robot. Un índice único protege además el máximo de una tarea activa por robot.
 - **¿Qué pasa si se pierde la respuesta?** Repetir la petición de trabajo devuelve la tarea activa, si aún existe. Repetir el `PUT` con el mismo robot e identificador de tarea conserva la finalización. Si ya tienes el identificador de la tarea, puedes consultar su estado antes de actuar de nuevo.
 - **¿Qué pasa si se cierra el cliente o se reinicia la API?** La asignación queda en el archivo SQLite. El mismo robot puede recuperar su tarea pendiente de confirmar. Si lo abandonamos, esa tarea permanece asignada hasta que se implemente una política de recuperación.
-- **¿Dónde entra lo visto en clase?** El tema 04 ayuda a explicar el acceso concurrente a un recurso compartido. El tema 05 se ve en los recursos y las respuestas HTTP. El tema 08 se aplica a la espera de red con `await`. El cálculo paralelo de rutas sigue pendiente.
+- **¿Dónde entra lo visto en clase?** El tema 04 ayuda a explicar el acceso concurrente a un recurso compartido. El tema 05 se ve en los recursos y las respuestas HTTP. El tema 08 se aplica a la espera de red con `await`. El mismo tema cubre el [cálculo paralelo de rutas](23-rutas-en-paralelo.md) de Actividad.
 
 ## Comprobaciones
 

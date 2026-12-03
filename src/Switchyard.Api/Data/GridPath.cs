@@ -18,8 +18,25 @@ internal static class GridPath
     public static RobotPosition? FindNearest(RobotPosition start, bool[,] blocked, Func<RobotPosition, bool> isTarget) =>
         Search(start, blocked, isTarget)?.Target;
 
+    public static IReadOnlyList<RobotPosition> FindPath(RobotPosition start, RobotPosition target, bool[,] blocked)
+    {
+        if (blocked[target.Row, target.Column]) return [];
+        var previous = new Dictionary<RobotPosition, RobotPosition>();
+        if (Search(start, blocked, position => position == target, previous) is null) return [];
+
+        var path = new List<RobotPosition> { target };
+        for (var cell = target; previous.TryGetValue(cell, out var parent); cell = parent)
+        {
+            path.Add(parent);
+        }
+
+        path.Reverse();
+        return path;
+    }
+
     private static (RobotPosition Target, RobotPosition Next)? Search(
-        RobotPosition start, bool[,] blocked, Func<RobotPosition, bool> isTarget)
+        RobotPosition start, bool[,] blocked, Func<RobotPosition, bool> isTarget,
+        Dictionary<RobotPosition, RobotPosition>? previous = null)
     {
         if (blocked[start.Row, start.Column]) return null;
         if (isTarget(start)) return (start, start);
@@ -42,6 +59,7 @@ internal static class GridPath
 
                 var next = new RobotPosition(row, column);
                 if (!visited.Add(next)) continue;
+                previous?.Add(next, entry.Cell);
                 var first = entry.First ?? next;
                 if (isTarget(next)) return (next, first);
                 queue.Enqueue((next, first));

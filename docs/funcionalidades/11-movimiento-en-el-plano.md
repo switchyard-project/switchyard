@@ -46,7 +46,7 @@ SQLite guarda el número de paso y si la carga fue recogida en `transport_tasks`
 - **¿Por qué usar BFS?** Cada desplazamiento cuesta un paso. La cola explora primero las celdas a menor distancia, así que el primer camino encontrado tiene el menor número de pasos con los obstáculos leídos.
 - **¿Qué pasa si dos robots quieren entrar a la vez en la misma celda?** SQLite deja entrar a un escritor a la vez. La API lee los obstáculos y guarda la posición en la misma transacción de escritura. La segunda petición calcula el paso con la posición que dejó la primera. La clave única de la base también impide dos robots por celda.
 - **¿Qué pasa si se pierde una respuesta?** El número de paso queda persistido con el movimiento. Repetir un paso aplicado no repite el desplazamiento.
-- **¿Pueden dos robots quedarse esperando?** Sí. Por ejemplo, si se encuentran de frente en un pasillo estrecho y no hay salida lateral. En esta versión vuelven a consultar el mapa. La resolución de interbloqueos, las reservas futuras y el cálculo paralelo quedan pendientes. La [asignación por distancia](17-asignacion-por-camino.md) se decide al iniciar la tarea.
+- **¿Pueden dos robots quedarse esperando?** Sí. Por ejemplo, si se encuentran de frente en un pasillo estrecho y no hay salida lateral. En esta versión vuelven a consultar el mapa. La resolución de interbloqueos y las reservas futuras quedan pendientes. Actividad calcula las [rutas previstas en paralelo](23-rutas-en-paralelo.md). La [asignación por distancia](17-asignacion-por-camino.md) se decide al iniciar la tarea.
 
 ## Comprobaciones
 
