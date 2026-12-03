@@ -5,8 +5,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#101820">
-    <meta name="description" content="Dibuja las zonas de tu almacén y consulta sus medidas en Switchyard.">
-    <title>Actividad · Switchyard</title>
+    <meta name="description" content="Consulta las entregas completadas de tu almacén.">
+    <title>Historial · Switchyard</title>
     <link rel="icon" href="/assets/switchyard-avatar.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/styles.css">
     <link rel="stylesheet" href="/warehouse-editor.css">
@@ -25,11 +25,23 @@
         <button id="theme-toggle" class="theme-toggle" type="button" hidden>Modo oscuro</button>
     </header>
     <main id="main" class="workspace editor-workspace">
-<a class="back-link" href="/" aria-label="Volver a almacenes">← Volver a almacenes</a>
-        <nav class="section-nav" aria-label="Secciones del almacén"><a data-warehouse-link href="/warehouse.html">Actividad</a><a data-warehouse-link href="/robots.html">Robots</a><a data-warehouse-link href="/tasks.html">Tareas</a><a data-warehouse-link href="/history.html" aria-current="page">Historial</a><a data-warehouse-link href="/design.html">Diseño</a></nav>
-        <p id="context-error" class="list-error" role="alert" hidden></p>
+        <a class="back-link" href="/" aria-label="Volver a almacenes">← Volver a almacenes</a>
+
         <div class="page-heading"><div><p class="eyebrow">HISTORIAL</p><h1>Tu flota, en movimiento.</h1><p class="intro">Las tareas terminadas quedan aquí para poder consultarlas.</p></div><span class="scale-badge">1 celda = 1 × 1 m</span></div>
-        <section class="registry-panel"><h2>Entregas completadas</h2><p id="connection-message" role="status"></p><p id="loading-state">Cargando…</p><div id="history-list"></div></section>
+        <nav class="section-nav" aria-label="Secciones del almacén">
+            <a data-warehouse-link href="/warehouse.html">Actividad</a>
+            <a data-warehouse-link href="/robots.html">Robots</a>
+            <a data-warehouse-link href="/tasks.html">Tareas</a>
+            <a data-warehouse-link href="/history.html" aria-current="page">Historial</a>
+            <a data-warehouse-link data-permission="manage" hidden href="/design.html">Diseño</a>
+        </nav>
+        <p id="context-error" class="list-error" role="alert" hidden></p>
+        <section class="registry-panel" aria-labelledby="history-heading">
+            <div class="registry-heading"><div><h2 id="history-heading">Entregas completadas</h2>
+                <p id="connection-message" role="status"></p></div></div>
+            <p id="loading-state" class="panel-message">Cargando…</p>
+            <div id="history-list"></div>
+        </section>
     </main>
     <footer class="footer"><span>SWITCHYARD</span><p>Una flota, en sintonía.</p></footer>
 </body>

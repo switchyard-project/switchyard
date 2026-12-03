@@ -27,6 +27,7 @@ El [README principal](../README.md) presenta la aplicación. Aquí guardaremos l
 | [17 · Asignación por el camino más corto](funcionalidades/17-asignacion-por-camino.md) | Elección del robot libre con menos pasos hasta la recogida. |
 | [18 · Permisos durante la sesión](funcionalidades/18-permisos-en-sesion.md) | Actualización de permisos sin cerrar sesión y revocación de credenciales. |
 | [19 · Modos de robot](funcionalidades/19-modos-de-robot.md) | Elección del modo desde la web, asignación manual y convivencia con el reparto automático. |
+| [20 · Navegación y estilo](funcionalidades/20-navegacion-y-estilo.md) | Jerarquía del almacén, visibilidad por permisos y controles compartidos en ambos temas. |
 | [Acceso y roles](acceso-y-roles.md) | Cuentas de demo, permisos, gestión de usuarios y conexión de robots. |
 | [Criterios de código](criterios-de-codigo.md) | Cómo mantener el código sencillo, legible y verificable en las siguientes entregas. |
 | [Cómo trabajamos](flujo-de-trabajo.md) | Responsables, issues, ramas, commits, pull requests y criterios de revisión. Punto de entrada para colaboradores. |

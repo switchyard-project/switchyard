@@ -24,7 +24,7 @@ h1, h2, h3, p {
     margin: 0;
 }
 
-button, input {
+button, input, select {
     font: inherit;
 }
 
@@ -36,7 +36,7 @@ button {
 }
 
 button:disabled {
-    cursor: wait;
+    cursor: not-allowed;
     opacity: .65;
 }
 
@@ -96,7 +96,7 @@ button, a, input {
 .brand-caption {
     display: block;
     margin-top: 5px;
-    font-size: .75rem;
+    font-size: .875rem;
     font-weight: 400;
     letter-spacing: .1em;
     color: var(--muted);
@@ -158,7 +158,8 @@ button, a, input {
 }
 
 .task-title h3 {
-    font: 650 1rem ui-monospace, monospace;
+    font-size: 1.125rem;
+    font-weight: 650;
 }
 
 .task-status {
@@ -207,7 +208,7 @@ button, a, input {
 }
 
 .task-robot {
-    font-family: ui-monospace, monospace;
+    font-family: inherit;
     overflow-wrap: anywhere;
 }
 
@@ -311,7 +312,7 @@ input {
     color: var(--text);
     border: 2px solid var(--control-border);
     border-radius: 8px;
-    font-family: ui-monospace, monospace;
+    font-family: inherit;
 }
 
 input::placeholder {
@@ -489,7 +490,8 @@ input::placeholder {
 }
 
 .robot-details h3 {
-    font: 650 1rem ui-monospace, monospace;
+    font-size: 1.125rem;
+    font-weight: 650;
     overflow-wrap: anywhere;
 }
 
@@ -617,7 +619,8 @@ input::placeholder {
     }
 
     .record-label {
-        display: none;
+        grid-column: 2;
+        justify-self: start;
     }
 
     .scope-note {

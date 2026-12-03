@@ -25,9 +25,8 @@
     </header>
 
     <main id="main" class="workspace">
-<a class="back-link" href="/" aria-label="Volver a almacenes">← Volver a almacenes</a>
-        <nav class="section-nav" aria-label="Secciones del almacén"><a data-warehouse-link href="/warehouse.html">Actividad</a><a data-warehouse-link href="/robots.html">Robots</a><a data-warehouse-link href="/tasks.html" aria-current="page">Tareas</a><a data-warehouse-link href="/history.html">Historial</a><a data-warehouse-link href="/design.html">Diseño</a></nav>
-        <p id="context-error" class="list-error" role="alert" hidden></p>
+        <a class="back-link" href="/" aria-label="Volver a almacenes">← Volver a almacenes</a>
+
         <div class="page-heading">
             <div>
                 <p class="eyebrow">EL TRABAJO EN MARCHA</p>
@@ -40,6 +39,14 @@
             </div>
         </div>
 
+        <nav class="section-nav" aria-label="Secciones del almacén">
+            <a data-warehouse-link href="/warehouse.html">Actividad</a>
+            <a data-warehouse-link href="/robots.html">Robots</a>
+            <a data-warehouse-link href="/tasks.html" aria-current="page">Tareas</a>
+            <a data-warehouse-link href="/history.html">Historial</a>
+            <a data-warehouse-link data-permission="manage" hidden href="/design.html">Diseño</a>
+        </nav>
+        <p id="context-error" class="list-error" role="alert" hidden></p>
         <p id="assignment-guidance" class="scope-note" role="status" hidden></p>
 
         <div class="dashboard-grid">

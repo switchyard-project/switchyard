@@ -26,6 +26,7 @@ function applySession() {
         controls.querySelector("[data-users-link]").hidden = session.role !== "admin";
     }
     const warehouseId = Number(new URLSearchParams(location.search).get("warehouse"));
+    document.documentElement.dataset.canManageWarehouse = String(canManageWarehouse(warehouseId));
     for (const link of document.querySelectorAll('a[data-warehouse-link]')) {
         if (new URL(link.href).pathname === "/design.html") link.hidden = !canManageWarehouse(warehouseId);
     }
@@ -71,6 +72,7 @@ if (session) {
     controls = document.createElement("div"); controls.className = "session-controls";
     const label = document.createElement("span"); label.dataset.sessionLabel = "";
     const users = document.createElement("a"); users.href = "/users.html"; users.textContent = "Usuarios";
+    if (location.pathname === "/users.html") users.setAttribute("aria-current", "page");
     users.dataset.usersLink = "";
     const logout = document.createElement("button"); logout.type = "button"; logout.textContent = "Salir";
     logout.addEventListener("click", async () => {

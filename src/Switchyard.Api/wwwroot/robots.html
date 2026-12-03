@@ -25,9 +25,8 @@
     </header>
 
     <main id="main" class="workspace">
-<a class="back-link" href="/" aria-label="Volver a almacenes">← Volver a almacenes</a>
-        <nav class="section-nav" aria-label="Secciones del almacén"><a data-warehouse-link href="/warehouse.html">Actividad</a><a data-warehouse-link href="/robots.html" aria-current="page">Robots</a><a data-warehouse-link href="/tasks.html">Tareas</a><a data-warehouse-link href="/history.html">Historial</a><a data-warehouse-link href="/design.html">Diseño</a></nav>
-        <p id="context-error" class="list-error" role="alert" hidden></p>
+        <a class="back-link" href="/" aria-label="Volver a almacenes">← Volver a almacenes</a>
+
         <div class="page-heading">
             <div>
                 <p class="eyebrow">EL PUNTO DE PARTIDA</p>
@@ -39,6 +38,31 @@
                 <span>robots registrados</span>
             </div>
         </div>
+
+        <nav class="section-nav" aria-label="Secciones del almacén">
+            <a data-warehouse-link href="/warehouse.html">Actividad</a>
+            <a data-warehouse-link href="/robots.html" aria-current="page">Robots</a>
+            <a data-warehouse-link href="/tasks.html">Tareas</a>
+            <a data-warehouse-link href="/history.html">Historial</a>
+            <a data-warehouse-link data-permission="manage" hidden href="/design.html">Diseño</a>
+        </nav>
+        <p id="context-error" class="list-error" role="alert" hidden></p>
+        <section class="assignment-panel" data-permission="manage" aria-labelledby="mode-heading">
+            <h2 id="mode-heading">Cómo recibe trabajo cada robot</h2>
+            <p>En automático, el servidor le asigna tareas. En manual, tú eliges la tarea desde la pestaña Tareas. En ambos casos, el cliente .NET recorre el camino por su cuenta.</p>
+            <form id="mode-form" class="assignment-form">
+                <div><label for="mode-robot">Robot que quieres configurar</label>
+                    <select id="mode-robot" name="robotId" required disabled><option value="">Elige un robot</option></select></div>
+                <div><label for="control-mode">Asignación de tareas</label>
+                    <select id="control-mode" name="controlMode" required disabled>
+                        <option value="automatic">Automática · decide el servidor</option>
+                        <option value="manual">Manual · decide el gestor</option>
+                    </select></div>
+                <button class="secondary-button" type="submit" disabled>Guardar modo</button>
+            </form>
+            <p id="mode-current" class="field-help">Elige un robot para consultar y cambiar su modo.</p>
+            <p id="mode-message" class="form-message" role="status"></p>
+        </section>
 
         <div class="dashboard-grid">
             <section class="register-panel" aria-labelledby="register-heading">
@@ -83,23 +107,6 @@
                 <p class="list-footnote">Consulta automática cada 5 s con la pestaña visible. Las fechas se muestran en la hora de tu dispositivo.</p>
             </section>
         </div>
-
-        <section class="assignment-panel" data-permission="manage" aria-labelledby="mode-heading">
-            <h2 id="mode-heading">Cómo recibe trabajo cada robot</h2>
-            <p>En automático, el servidor le asigna tareas. En manual, tú eliges la tarea desde la pestaña Tareas. En ambos casos, el cliente .NET recorre el camino por su cuenta.</p>
-            <form id="mode-form" class="assignment-form">
-                <div><label for="mode-robot">Robot que quieres configurar</label>
-                    <select id="mode-robot" name="robotId" required disabled><option value="">Elige un robot</option></select></div>
-                <div><label for="control-mode">Asignación de tareas</label>
-                    <select id="control-mode" name="controlMode" required disabled>
-                        <option value="automatic">Automática · decide el servidor</option>
-                        <option value="manual">Manual · decide el gestor</option>
-                    </select></div>
-                <button class="secondary-button" type="submit" disabled>Guardar modo</button>
-            </form>
-            <p id="mode-current" class="field-help">Elige un robot para consultar y cambiar su modo.</p>
-            <p id="mode-message" class="form-message" role="status"></p>
-        </section>
 
         <section class="assignment-panel" aria-labelledby="position-heading">
             <h2 id="position-heading">Colocar un robot en el plano</h2>

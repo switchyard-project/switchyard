@@ -25,9 +25,8 @@
         <button id="theme-toggle" class="theme-toggle" type="button" hidden>Modo oscuro</button>
     </header>
     <main id="main" class="workspace editor-workspace">
-<a class="back-link" href="/" aria-label="Volver a almacenes">← Volver a almacenes</a>
-        <nav class="section-nav" aria-label="Secciones del almacén"><a data-warehouse-link href="/warehouse.html">Actividad</a><a data-warehouse-link href="/robots.html">Robots</a><a data-warehouse-link href="/tasks.html">Tareas</a><a data-warehouse-link href="/history.html">Historial</a><a data-warehouse-link href="/design.html" aria-current="page">Diseño</a></nav>
-        <p id="context-error" class="list-error" role="alert" hidden></p>
+        <a class="back-link" href="/" aria-label="Volver a almacenes">← Volver a almacenes</a>
+
         <div class="page-heading">
             <div>
                 <p class="eyebrow">UN LUGAR PARA CADA COSA</p>
@@ -36,6 +35,14 @@
             </div>
             <span class="scale-badge">1 celda = 1 × 1 m</span>
         </div>
+        <nav class="section-nav" aria-label="Secciones del almacén">
+            <a data-warehouse-link href="/warehouse.html">Actividad</a>
+            <a data-warehouse-link href="/robots.html">Robots</a>
+            <a data-warehouse-link href="/tasks.html">Tareas</a>
+            <a data-warehouse-link href="/history.html">Historial</a>
+            <a data-warehouse-link data-permission="manage" hidden href="/design.html" aria-current="page">Diseño</a>
+        </nav>
+        <p id="context-error" class="list-error" role="alert" hidden></p>
         <div class="editor-layout">
             <section class="plan-panel" aria-labelledby="list-heading">
                 <div class="plan-heading">

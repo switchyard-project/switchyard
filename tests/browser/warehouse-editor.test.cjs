@@ -473,7 +473,7 @@ test('follows the system, preserves the editor when toggled and remembers the ch
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
 });
 
-test('keeps all four pages coherent and accessible in both themes, including task states and mobile widths', async t => {
+test('keeps every panel coherent and accessible in both themes, including task states and mobile widths', async t => {
     const { page, warehouse } = await fixture(t);
     await draw(page, warehouse, [2, 2], [3, 3]);
     await save(page, 'Estantería');
@@ -489,9 +489,15 @@ test('keeps all four pages coherent and accessible in both themes, including tas
     await post('/api/tasks', { pickup: 'E', destination: 'F', warehouseId: warehouse.id });
     for (const theme of ['dark', 'light']) {
         await page.evaluate(value => localStorage.setItem('switchyard.theme', value), theme);
-        for (const route of ['/', `/design.html?warehouse=${warehouse.id}`, `/robots.html?warehouse=${warehouse.id}`, `/tasks.html?warehouse=${warehouse.id}`]) {
+        for (const route of ['/', '/users.html', ...['warehouse', 'design', 'robots', 'tasks', 'history'].map(name => `/${name}.html?warehouse=${warehouse.id}`)]) {
             await page.goto(baseUrl + route);
-            await page.waitForFunction(() => document.querySelector('#loading-state').hidden);
+            if (route === '/users.html') await page.locator('#users-list article').first().waitFor();
+            else await page.waitForFunction(() => document.querySelector('#loading-state').hidden);
+            if (route.includes('?warehouse=')) {
+                const heading = await page.locator('h1').boundingBox();
+                const tabs = await page.locator('.section-nav').boundingBox();
+                assert.ok(heading.y + heading.height < tabs.y, `Warehouse heading must precede tabs: ${route}`);
+            }
             if (route.includes('design.html')) await page.locator('.map-zone').click();
             assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
             const surfaces = await page.evaluate(() => [...document.querySelectorAll('.topbar, .register-panel, .registry-panel, .plan-panel, .zone-form-panel, .zone-details')].map(element => getComputedStyle(element).backgroundColor));
@@ -594,6 +600,14 @@ test('an employee signs in, sees only assigned warehouses and creates a task wit
     await page.locator('.task-row').waitFor();
     assert.equal(await page.getByRole('button', { name: 'Editar', exact: true }).isVisible(), false);
     assert.equal(await page.locator('#assignment-form').isVisible(), false);
+    assert.equal(await page.getByRole('link', { name: 'Diseño', exact: true }).count(), 0);
+    await page.getByRole('link', { name: 'Robots', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('#loading-state').hidden);
+    assert.equal(await page.locator('#mode-form').isVisible(), false);
+    assert.equal(await page.locator('#position-form').isVisible(), false);
+    await page.goto(`${baseUrl}/design.html?warehouse=${warehouse.id}`);
+    await page.waitForURL(`${baseUrl}/warehouse.html?warehouse=${warehouse.id}`);
+    assert.equal(await page.getByRole('link', { name: 'Diseño', exact: true }).count(), 0);
     await page.getByRole('button', { name: 'Salir', exact: true }).click();
     await page.waitForURL('**/login.html');
 });
