@@ -45,11 +45,15 @@ Cambiar el nombre, el rol o los almacenes conserva la sesión abierta. La API ap
 
 ## Elegir cómo recibe trabajo un robot
 
-En **Robots → Cómo recibe trabajo cada robot**, el administrador o gestor elige el robot y guarda **manual** o **automático**. En manual asigna una tarea desde **Tareas → Asignar una tarea**; en automático decide el servidor. El recorrido lo ejecuta el cliente .NET en ambos casos. Cambiar de modo conserva la tarea en curso y no requiere reiniciar el cliente.
+En la ficha de cada robot, el administrador o gestor elige **manual** o **automático**; el cambio se guarda al seleccionarlo. En manual asigna una tarea desde **Tareas → Asignar una tarea**; en automático decide el servidor. El recorrido lo ejecuta el cliente .NET en ambos casos. Cambiar de modo conserva la tarea en curso y no requiere reiniciar el cliente.
 
 El aviso de Tareas indica si no hay robots automáticos en comunicación. Puedes reservar una tarea a un manual desconectado, pero no se moverá hasta que su cliente vuelva a conectarse. El empleado consulta los modos y crea tareas; no puede cambiarlos ni asignar entregas. [Explicación técnica y demostración](funcionalidades/19-modos-de-robot.md).
 
-## Conectar un robot propio
+## Conectar robots simulados desde la web
+
+En Desarrollo, pulsa **Colocar en el plano** en la ficha, selecciona una estación de carga y pulsa **Conectar robot**. La API arranca su proceso .NET. Un robot colocado fuera del cargador no tiene carga inicial para este arranque. Una vez conectado puede salir a trabajar; no hay consumo porcentual simulado. [Recorrido y límites](funcionalidades/22-fichas-y-conexion-de-robots.md).
+
+## Conectar un cliente externo
 
 Los tres clientes de la demo se conectan automáticamente. Para otro robot:
 

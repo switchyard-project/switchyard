@@ -292,6 +292,25 @@ public sealed class AccessAndOperationsTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, (await _admin.PutAsJsonAsync($"/api/robots/{robot.Id}/control-mode", new { controlMode = "automatic" })).StatusCode);
     }
 
+    [Fact]
+    public async Task StartingLocalRobotRequiresManagementPermissionAndInitialCharge()
+    {
+        var robot = await Robot();
+        using var employee = await User("employee", [1]);
+        using var foreignManager = await User("manager", []);
+        using var manager = await User("manager", [1]);
+        Assert.Equal(HttpStatusCode.Forbidden, (await employee.PostAsync($"/api/robots/{robot.Id}/connection", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await foreignManager.PostAsync($"/api/robots/{robot.Id}/connection", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await manager.PostAsync($"/api/robots/{robot.Id}/connection", null)).StatusCode);
+        (await manager.PutAsJsonAsync($"/api/robots/{robot.Id}/position", new RobotPosition(2, 2))).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict, (await manager.PostAsync($"/api/robots/{robot.Id}/connection", null)).StatusCode);
+        using var machine = _factory.CreateAnonymousClient();
+        machine.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await Token(robot.Id));
+        Assert.Equal(HttpStatusCode.Forbidden, (await machine.PostAsync($"/api/robots/{robot.Id}/connection", null)).StatusCode);
+        await machine.GetAsync($"/api/robots/{robot.Id}/tasks/assigned");
+        Assert.Equal(HttpStatusCode.Conflict, (await manager.PutAsJsonAsync($"/api/robots/{robot.Id}/position", new RobotPosition(3, 3))).StatusCode);
+    }
+
     private async Task<HttpClient> User(string role, long[] warehouses)
     {
         var email = $"{Guid.NewGuid():N}@switchyard.local";

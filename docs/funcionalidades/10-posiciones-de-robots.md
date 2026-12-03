@@ -32,7 +32,7 @@ La tabla `robot_positions` guarda una fila por robot y usa una restricción úni
 | [RobotsController](../../src/Switchyard.Api/Controllers/RobotsController.cs) | `SetPosition` comprueba el robot, sus límites y traduce el resultado de la escritura a HTTP. |
 | [RobotRepository](../../src/Switchyard.Api/Data/RobotRepository.cs) | `TrySetPosition` comprueba que la celda está libre y guarda la posición en una sentencia. `GetById` y `GetAll` leen la posición cuando existe. |
 | [WarehouseRepository](../../src/Switchyard.Api/Data/WarehouseRepository.cs) | `CreateZone` comprueba en la propia escritura que una estantería no cubra una posición de robot. |
-| [Formulario de posición](../../src/Switchyard.Api/wwwroot/robot-position-form.js) | Recoge coordenadas, guarda por HTTP y solicita la lista actualizada. |
+| [Formulario de posición](../../src/Switchyard.Api/wwwroot/robot-card.js) | Recoge coordenadas, guarda por HTTP y solicita la lista actualizada. |
 | [Plano](../../src/Switchyard.Api/wwwroot/warehouse-dashboard.js) | Solicita las posiciones una vez por segundo con el plano visible. [Los marcadores](../../src/Switchyard.Api/wwwroot/warehouse-map.js) se sitúan en la cuadrícula y sus coordenadas se leen también en texto. |
 
 Las posiciones se consultan cada segundo con la pestaña visible, al volver a la pestaña y al pulsar **Actualizar**. Si falla su consulta, el plano conserva los últimos marcadores y avisa. La edición de zonas conserva su propia consulta.
@@ -45,3 +45,5 @@ Las posiciones se consultan cada segundo con la pestaña visible, al volver a la
 ## Comprobaciones
 
 Las [pruebas de almacén](../../tests/Switchyard.Tests/WarehouseTests.cs) comprueban límites, celdas ocupadas, concurrencia, separación de almacenes, repetición del guardado y persistencia tras reiniciar. [Chromium](../../tests/browser/warehouse-editor.test.cjs) coloca y recoloca un robot en el panel y comprueba la actualización del plano abierto en otra pestaña.
+
+La interfaz de colocación de esta entrega fue sustituida por el minimapa de cada ficha en la [entrega 22](22-fichas-y-conexion-de-robots.md); el módulo actual es `robot-card.js`.

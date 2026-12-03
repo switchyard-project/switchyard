@@ -15,6 +15,8 @@ La entrada web permite crear/elegir almacenes y añadir zonas rectangulares. Los
 
 Los permisos ordinarios se actualizan sin cerrar la sesión; contraseña, estado activo y salida revocan las sesiones anteriores. Cada robot tiene `controlMode` persistido: en manual recibe una asignación humana y ejecuta el recorrido con su cliente .NET; en automático participa en el reparto por camino más corto. `--auto` mantiene el cliente continuo en ambos modos. Cambiar de modo conserva la tarea activa y no lanza un proceso remoto. La navegación del almacén sitúa su nombre por encima de las pestañas; Diseño y las acciones de gestión dependen de la sesión actual. Consulta las entregas 18, 19 y 20 del índice técnico.
 
+Los controles de modo y colocación están en cada ficha. La colocación utiliza un minimapa y Conectar robot inicia un proceso .NET local en Development, con carga inicial obligatoria en una zona charging. No se recolocan procesos locales vivos ni robots con comunicación reciente. La batería es una regla de arranque local, no un porcentaje persistido ni una política nueva para clientes externos. Consulta la entrega 22.
+
 ## Flujo esperado
 
 - Revisa `git status`, la rama actual y los cambios existentes antes de editar. Conserva el trabajo del usuario o de otros colaboradores.

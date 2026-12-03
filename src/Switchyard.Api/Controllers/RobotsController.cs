@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Switchyard.Api.Data;
+using Switchyard.Api.Demo;
 using Switchyard.Api.Security;
 using Switchyard.Contracts;
 
@@ -44,6 +45,14 @@ public sealed class RobotsController : ControllerBase
         return Ok(_robots.GetById(id));
     }
 
+    [HttpPost("{id}/connection")]
+    public IActionResult Connect(string id, [FromServices] DemoFleet fleet)
+    {
+        if (_robots.GetById(id) is null) return NotFound();
+        return fleet.StartRobot(id) ? Ok(new { message = "Cliente iniciado. Esperando comunicación del robot." })
+            : Problem(statusCode: 409, title: fleet.Error);
+    }
+
     [HttpPost("{id}/credential")]
     public IActionResult CreateCredential(string id, [FromServices] AccountRepository accounts)
     {
@@ -66,7 +75,7 @@ public sealed class RobotsController : ControllerBase
     }
 
     [HttpPut("{id}/position")]
-    public ActionResult<RobotPosition> SetPosition(string id, RobotPosition position)
+    public ActionResult<RobotPosition> SetPosition(string id, RobotPosition position, [FromServices] DemoFleet fleet)
     {
         var robot = _robots.GetById(id);
         if (robot is null)
@@ -86,9 +95,9 @@ public sealed class RobotsController : ControllerBase
             return Problem(statusCode: StatusCodes.Status400BadRequest, title: "La posición debe quedar dentro del almacén.");
         }
 
-        return _robots.TrySetPosition(id, position)
+        return fleet.TryPlaceRobot(id, position)
             ? Ok(position)
-            : Problem(statusCode: StatusCodes.Status409Conflict, title: "La celda está ocupada por un robot o una estantería.");
+            : Problem(statusCode: StatusCodes.Status409Conflict, title: "La celda está ocupada o el robot está conectado. Solo se recolocan robots desconectados.");
     }
 
     [HttpPut("{id}/charging-step")]

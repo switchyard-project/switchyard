@@ -124,4 +124,16 @@ input[type="checkbox"] { width: 20px; height: 20px; min-height: 20px; padding: 0
     .plan-heading { flex-wrap: wrap; }
 }
 
-.assignment-panel:has(#mode-form) { margin: 0 0 24px; }
+
+/* Compact page entry and robot controls grouped by identity. */
+.workspace { padding-top: 24px; }
+.back-link { margin-bottom: 16px; }
+.page-heading { margin-bottom: 20px; }
+.robot-avatar { width: 64px; height: 64px; }
+.robot-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.robot-actions label { margin: 0; min-width: 180px; }
+.robot-actions select { margin-top: 8px; }
+.robot-row > .form-message { grid-column: 1 / -1; }
+.robot-row { padding-block: 24px; }
+@media (max-width: 700px) { .workspace { padding-top: 20px; } .robot-actions > * { width: 100%; } }
+.map-robot { background: transparent url('/assets/robot.svg') center / contain no-repeat; border: 0; color: transparent; }

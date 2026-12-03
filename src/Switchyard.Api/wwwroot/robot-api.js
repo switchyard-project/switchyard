@@ -34,7 +34,7 @@ export async function setRobotPosition(id, row, column) {
     }, {
         400: "Elige una fila y una columna dentro del almacén.",
         404: "No se encontró ese robot. Actualiza la lista.",
-        409: "Esa celda está ocupada por otro robot o una estantería."
+        409: "Esa celda está ocupada o el robot está conectado. Solo se recolocan robots desconectados."
     });
     if (!isPosition(position) || position.row !== row || position.column !== column) {
         throw new Error("El servidor no devolvió la posición esperada.");
