@@ -25,9 +25,8 @@
     </header>
 
     <main id="main" class="workspace">
-<a class="back-link" href="/" aria-label="Volver a almacenes">← Volver a almacenes</a>
-        <nav class="section-nav" aria-label="Secciones del almacén"><a data-warehouse-link href="/warehouse.html">Actividad</a><a data-warehouse-link href="/robots.html">Robots</a><a data-warehouse-link href="/tasks.html" aria-current="page">Tareas</a><a data-warehouse-link href="/history.html">Historial</a><a data-warehouse-link href="/design.html">Diseño</a></nav>
-        <p id="context-error" class="list-error" role="alert" hidden></p>
+        <a class="back-link" href="/" aria-label="Volver a almacenes">← Volver a almacenes</a>
+
         <div class="page-heading">
             <div>
                 <p class="eyebrow">EL TRABAJO EN MARCHA</p>
@@ -39,6 +38,16 @@
                 <span>tareas activas</span>
             </div>
         </div>
+
+        <nav class="section-nav" aria-label="Secciones del almacén">
+            <a data-warehouse-link href="/warehouse.html">Actividad</a>
+            <a data-warehouse-link href="/robots.html">Robots</a>
+            <a data-warehouse-link href="/tasks.html" aria-current="page">Tareas</a>
+            <a data-warehouse-link href="/history.html">Historial</a>
+            <a data-warehouse-link data-permission="manage" hidden href="/design.html">Diseño</a>
+        </nav>
+        <p id="context-error" class="list-error" role="alert" hidden></p>
+        <p id="assignment-guidance" class="scope-note" role="status" hidden></p>
 
         <div class="dashboard-grid">
             <section class="register-panel" aria-labelledby="create-heading">
@@ -93,12 +102,12 @@
                 <button class="secondary-button" type="submit" disabled>Asignar tarea</button>
             </form>
             <p id="assignment-message" role="status" aria-live="polite"></p>
-            <p class="list-footnote">Disponible indica que el robot está libre según las tareas activas. Un robot en modo automático recoge su asignación en la próxima consulta.</p>
+            <p class="list-footnote">Disponible indica que el robot está libre según las tareas activas. El cliente recoge su asignación en la próxima consulta, tanto en modo manual como automático. Sin comunicación, quedará esperando.</p>
         </section>
 
         <aside class="scope-note" aria-label="Alcance de la demo">
             <span class="scope-label">ENTREGA SIMULADA</span>
-            <p><strong>Para ver el recorrido, coloca el robot en el plano y arranca su cliente en modo automático.</strong> Las tareas con coordenadas se completan al llegar al destino después de la recogida.</p>
+            <p><strong>Para ver el recorrido, coloca el robot en el plano y mantén su cliente .NET conectado.</strong> Las tareas con coordenadas se completan al llegar al destino después de la recogida.</p>
         </aside>
         <noscript><p class="list-error">Necesitas activar JavaScript para crear tareas y consultar la lista.</p></noscript>
     </main>

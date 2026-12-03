@@ -81,14 +81,61 @@ public sealed class AccessAndOperationsTests : IDisposable
     }
 
     [Fact]
-    public async Task RevokingPermissionsAndLoggingOutInvalidateOldCookies()
+    public async Task PermissionChangesKeepTheSessionAndImmediatelyApplyNewAccess()
     {
+        var second = await Warehouse("Segundo");
         using var manager = await User("manager", [1]);
         var me = (await manager.GetFromJsonAsync<UserView>("/api/auth/me"))!;
         using var update = await _admin.PutAsJsonAsync($"/api/users/{me.Id}", new SaveUserRequest
-        { Email = me.Email, Name = me.Name, Role = "employee", WarehouseIds = [] });
+        { Email = me.Email, Name = "Nombre actualizado", Role = "employee", WarehouseIds = [second.Id] });
         Assert.Equal(HttpStatusCode.OK, update.StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await manager.GetAsync("/api/warehouses")).StatusCode);
+        var refreshed = (await manager.GetFromJsonAsync<UserView>("/api/auth/me"))!;
+        Assert.Equal("employee", refreshed.Role);
+        Assert.Equal("Nombre actualizado", refreshed.Name);
+        Assert.Equal([second.Id], refreshed.WarehouseIds);
+        Assert.Equal(HttpStatusCode.Forbidden, (await manager.GetAsync("/api/warehouses/1")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await manager.PostAsJsonAsync($"/api/warehouses/{second.Id}/zones", Zone())).StatusCode);
+        // The original cookie and antiforgery token remain valid after changing name and role.
+        Assert.Equal(HttpStatusCode.Created, (await manager.PostAsJsonAsync("/api/tasks", TaskRequest(second.Id))).StatusCode);
+    }
+
+    [Fact]
+    public async Task RemovingAdministratorRoleDoesNotKeepCookiePrivileges()
+    {
+        using var administrator = await User("admin", []);
+        var me = (await administrator.GetFromJsonAsync<UserView>("/api/auth/me"))!;
+        (await _admin.PutAsJsonAsync($"/api/users/{me.Id}", new SaveUserRequest
+        { Email = me.Email, Name = me.Name, Role = "employee", WarehouseIds = [1] })).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Forbidden, (await administrator.GetAsync("/api/users")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await administrator.GetAsync("/api/auth/me")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PasswordResetOrDeactivationRevokesExistingSessions(bool resetPassword)
+    {
+        using var employee = await User("employee", [1]);
+        var me = (await employee.GetFromJsonAsync<UserView>("/api/auth/me"))!;
+        var request = new SaveUserRequest
+        {
+            Email = me.Email,
+            Name = me.Name,
+            Role = me.Role,
+            WarehouseIds = [1],
+            Active = resetPassword,
+            Password = resetPassword ? "Replacement.Password-2026!" : null
+        };
+        (await _admin.PutAsJsonAsync($"/api/users/{me.Id}", request)).EnsureSuccessStatusCode();
+        // Reactivation must not restore a cookie issued before deactivation.
+        (await _admin.PutAsJsonAsync($"/api/users/{me.Id}", new SaveUserRequest
+        { Email = me.Email, Name = me.Name, Role = me.Role, WarehouseIds = [1] })).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await employee.GetAsync("/api/auth/me")).StatusCode);
+    }
+
+    [Fact]
+    public async Task LoggingOutInvalidatesTheSession()
+    {
         using var logout = await _admin.PostAsync("/api/auth/logout", null);
         Assert.Equal(HttpStatusCode.NoContent, logout.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await _admin.GetAsync("/api/warehouses")).StatusCode);
@@ -220,6 +267,29 @@ public sealed class AccessAndOperationsTests : IDisposable
         Assert.Single(events.Get(1, 0), item => item.Kind == "offline");
         events.Touch(robot.Id);
         Assert.Equal("online", events.Get(1, 0).Last().Kind);
+    }
+
+    [Fact]
+    public async Task RobotModeRequiresManagementPermissionAndSurvivesDatabaseInitialization()
+    {
+        var robot = await Robot();
+        var mode = new { controlMode = "manual" };
+        using var employee = await User("employee", [1]);
+        using var otherManager = await User("manager", []);
+        using var manager = await User("manager", [1]);
+        using var machine = _factory.CreateAnonymousClient();
+        machine.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await Token(robot.Id));
+        foreach (var forbidden in new[] { employee, otherManager, machine })
+            Assert.Equal(HttpStatusCode.Forbidden, (await forbidden.PutAsJsonAsync($"/api/robots/{robot.Id}/control-mode", mode)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await manager.PutAsJsonAsync($"/api/robots/{robot.Id}/control-mode", new { controlMode = "unknown" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await manager.PutAsJsonAsync($"/api/robots/{robot.Id}/control-mode", mode)).StatusCode);
+        DatabaseInitializer.Initialize(Path.Combine(_directory, "test.db"));
+        var stored = (await _admin.GetFromJsonAsync<RobotResponse>($"/api/robots/{robot.Id}"))!;
+        Assert.Equal(RobotControlMode.Manual, stored.ControlMode);
+        Assert.False(stored.IsConnected);
+        await machine.GetAsync($"/api/robots/{robot.Id}/tasks/assigned");
+        Assert.True((await _admin.GetFromJsonAsync<RobotResponse>($"/api/robots/{robot.Id}"))!.IsConnected);
+        Assert.Equal(HttpStatusCode.OK, (await _admin.PutAsJsonAsync($"/api/robots/{robot.Id}/control-mode", new { controlMode = "automatic" })).StatusCode);
     }
 
     private async Task<HttpClient> User(string role, long[] warehouses)

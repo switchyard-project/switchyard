@@ -25,6 +25,6 @@ La suite usa **sesiones reales**, cookie y antifalsificación. Comprueba el inic
 
 Una prueba arranca otra API con demo habilitada y verifica **tres procesos .NET reales**, creación de una tarea desde el plano, movimiento, aviso de entrega e historial. Otra conserva la comprobación de regreso a carga de un cliente independiente. Las instancias y bases son temporales; al terminar se cierran los procesos propios.
 
-Se comprueban ambos temas, navegación, sincronización entre pestañas, almacenamiento bloqueado y anchos móviles. Axe revisa reglas WCAG A/AA; no equivale a una auditoría completa ni a una prueba en un teléfono físico. El mapa operativo no tiene barras de desplazamiento; en plantas grandes las celdas se reducen y el editor conserva la entrada numérica como alternativa.
+Se comprueban ambos temas en almacenes, actividad, diseño, robots, tareas, historial y usuarios; también navegación, título sobre las pestañas, sincronización entre pestañas, almacenamiento bloqueado y anchos móviles. Se prueba el cambio de permisos con una sesión abierta, la ocultación de Diseño para empleados y la asignación manual a un cliente .NET real cuyo modo se cambia desde la web. Axe revisa reglas WCAG A/AA; no equivale a una auditoría completa ni a una prueba en un teléfono físico. El mapa operativo no tiene barras de desplazamiento; en plantas grandes las celdas se reducen y el editor conserva la entrada numérica como alternativa.
 
 Node, Playwright y axe son herramientas de desarrollo. Para ejecutar la aplicación basta con .NET y un navegador.

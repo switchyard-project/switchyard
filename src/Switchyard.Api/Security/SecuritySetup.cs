@@ -37,6 +37,9 @@ public static class SecuritySetup
                     var user = long.TryParse(id, out var value) ? accounts.Get(value) : null;
                     if (user is not { Active: true } || user.Version.ToString() != context.Principal?.FindFirstValue("version"))
                         context.RejectPrincipal();
+                    else
+                        // Refresh authorization from storage without extending the original session expiry.
+                        context.ReplacePrincipal(UserIdentity.Create(user));
                     return Task.CompletedTask;
                 };
             });

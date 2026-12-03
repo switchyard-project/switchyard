@@ -53,3 +53,9 @@ export async function registerRobot(name, warehouseId = 1) {
     }
     return robot;
 }
+
+export async function setRobotControlMode(id, controlMode) {
+    return requestJson(`${robotsUrl}/${encodeURIComponent(id)}/control-mode`, {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ controlMode })
+    }, { 400: "Elige modo manual o automático.", 404: "No se encontró ese robot. Actualiza la lista." });
+}

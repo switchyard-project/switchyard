@@ -26,3 +26,7 @@ La asignación manual sigue disponible. Una reclamación hecha con permiso de ge
 ## Comprobaciones
 
 Las [pruebas de API](../../tests/Switchyard.Tests/ShortestAssignmentTests.cs) verifican un rodeo por estanterías, la prioridad de las rutas sobre el orden de consulta, la comunicación reciente, las peticiones simultáneas y las recogidas aisladas.
+
+## Evolución: modos desde la web
+
+La [entrega 19](19-modos-de-robot.md) añade el modo persistido: solo los robots automáticos participan en este reparto. Los manuales siguen ejecutando las tareas que un gestor les asigna explícitamente. La selección por camino más corto se conserva entre los candidatos automáticos.

@@ -134,6 +134,11 @@ public sealed class TransportTaskRepository
         command.Parameters.AddWithValue("$robotId", robotId);
         var assigned = ReadAssignedTask(command);
         if (assigned is not null) return assigned;
+        if (useShortestPath)
+        {
+            command.CommandText = "SELECT control_mode FROM robots WHERE id=$robotId;";
+            if (command.ExecuteScalar() as string != RobotControlMode.Automatic) return null;
+        }
 
         AssignmentMap? map = null;
         foreach (var task in ReadPendingTasks(command, useShortestPath))
@@ -291,6 +296,8 @@ public sealed class TransportTaskRepository
                 EXISTS (
                     SELECT 1 FROM robot_signals s WHERE s.robot_id = p.robot_id AND s.status <> 'offline'
                         AND s.last_seen >= strftime('%Y-%m-%dT%H:%M:%fZ','now',$communicationWindow)
+                ) AND EXISTS (
+                    SELECT 1 FROM robots r WHERE r.id = p.robot_id AND r.control_mode = 'automatic'
                 ) AND NOT EXISTS (
                     SELECT 1 FROM transport_tasks t WHERE t.robot_id = p.robot_id AND t.completed = 0
                 )

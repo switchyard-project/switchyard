@@ -2,6 +2,7 @@ import { requestJson } from "./http-client.js";
 import { loadWarehouseContext } from "./warehouse-context.js";
 import { getRobots, registerRobot } from "./robot-api.js";
 import { mountCollectionPanel } from "./collection-panel.js";
+import { mountRobotModeForm } from "./robot-mode-form.js";
 import { mountRobotPositionForm } from "./robot-position-form.js";
 
 const robotList = document.querySelector("#robot-list");
@@ -23,6 +24,8 @@ function renderRobots(robots) {
         row.querySelector(".robot-position").textContent = robot.position
             ? `Fila ${robot.position.row}, columna ${robot.position.column}`
             : "Sin posición en el plano";
+        row.querySelector(".robot-mode").textContent = robot.controlMode === "manual" ? "Asignación manual" : "Asignación automática";
+        row.querySelector(".record-label").textContent = robot.isConnected ? "En comunicación" : "Sin comunicación";
         const identity = document.createElement("details");
         const summary = document.createElement("summary"); summary.textContent = "Conectar cliente .NET";
         const id = document.createElement("p"); id.textContent = `ID: ${robot.id}`;
@@ -49,6 +52,7 @@ function renderRobots(robots) {
 
 const warehouse = await loadWarehouseContext();
 if (warehouse) {
+    const modeForm = mountRobotModeForm(warehouse.id, () => panel.refresh());
     const positionForm = mountRobotPositionForm(warehouse, () => panel.refresh());
     const panel = mountCollectionPanel({
         form: document.querySelector("#register-form"),
@@ -56,6 +60,7 @@ if (warehouse) {
         render: robots => {
             renderRobots(robots);
             positionForm.update(robots);
+            modeForm.update(robots);
         },
         create: data => registerRobot(data.get("name"), warehouse.id),
         createdMessage: robot => `${robot.name ?? robot.id} registrado. Su alta ya está guardada en el servidor.`,

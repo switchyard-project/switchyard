@@ -1,3 +1,4 @@
+import { canManageWarehouse } from "./session.js";
 import { requestJson } from "./http-client.js";
 import { getRobots } from "./robot-api.js";
 import { mountAssignmentForm } from "./task-assignment.js";
@@ -65,6 +66,9 @@ document.querySelector("#cancel-edit").addEventListener("click", () => {
     editingId = null; delete document.querySelector("#task-form").dataset.submitLabel; locations.syncMode(); document.querySelector("#cancel-edit").hidden = true;
     document.querySelector("#create-button").textContent = "Crear tarea";
     document.querySelector("#form-message").textContent = "Nueva tarea.";
+});
+document.addEventListener("sessionchange", () => {
+    if (editingId && !canManageWarehouse(warehouse?.id)) document.querySelector("#cancel-edit").click();
 });
 if (warehouse) {
     const form = document.querySelector("#task-form");

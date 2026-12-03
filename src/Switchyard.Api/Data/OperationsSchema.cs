@@ -12,6 +12,12 @@ internal static class OperationsSchema
             command.CommandText = "ALTER TABLE robots ADD COLUMN name TEXT; UPDATE robots SET name = id;";
             command.ExecuteNonQuery();
         }
+        command.CommandText = "SELECT COUNT(*) FROM pragma_table_info('robots') WHERE name = 'control_mode';";
+        if ((long)command.ExecuteScalar()! == 0)
+        {
+            command.CommandText = "ALTER TABLE robots ADD COLUMN control_mode TEXT NOT NULL DEFAULT 'automatic' CHECK(control_mode IN ('manual','automatic'));";
+            command.ExecuteNonQuery();
+        }
         command.CommandText = """
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE COLLATE NOCASE,

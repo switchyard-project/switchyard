@@ -473,7 +473,7 @@ test('follows the system, preserves the editor when toggled and remembers the ch
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
 });
 
-test('keeps all four pages coherent and accessible in both themes, including task states and mobile widths', async t => {
+test('keeps every panel coherent and accessible in both themes, including task states and mobile widths', async t => {
     const { page, warehouse } = await fixture(t);
     await draw(page, warehouse, [2, 2], [3, 3]);
     await save(page, 'Estantería');
@@ -489,9 +489,15 @@ test('keeps all four pages coherent and accessible in both themes, including tas
     await post('/api/tasks', { pickup: 'E', destination: 'F', warehouseId: warehouse.id });
     for (const theme of ['dark', 'light']) {
         await page.evaluate(value => localStorage.setItem('switchyard.theme', value), theme);
-        for (const route of ['/', `/design.html?warehouse=${warehouse.id}`, `/robots.html?warehouse=${warehouse.id}`, `/tasks.html?warehouse=${warehouse.id}`]) {
+        for (const route of ['/', '/users.html', ...['warehouse', 'design', 'robots', 'tasks', 'history'].map(name => `/${name}.html?warehouse=${warehouse.id}`)]) {
             await page.goto(baseUrl + route);
-            await page.waitForFunction(() => document.querySelector('#loading-state').hidden);
+            if (route === '/users.html') await page.locator('#users-list article').first().waitFor();
+            else await page.waitForFunction(() => document.querySelector('#loading-state').hidden);
+            if (route.includes('?warehouse=')) {
+                const heading = await page.locator('h1').boundingBox();
+                const tabs = await page.locator('.section-nav').boundingBox();
+                assert.ok(heading.y + heading.height < tabs.y, `Warehouse heading must precede tabs: ${route}`);
+            }
             if (route.includes('design.html')) await page.locator('.map-zone').click();
             assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
             const surfaces = await page.evaluate(() => [...document.querySelectorAll('.topbar, .register-panel, .registry-panel, .plan-panel, .zone-form-panel, .zone-details')].map(element => getComputedStyle(element).backgroundColor));
@@ -594,6 +600,14 @@ test('an employee signs in, sees only assigned warehouses and creates a task wit
     await page.locator('.task-row').waitFor();
     assert.equal(await page.getByRole('button', { name: 'Editar', exact: true }).isVisible(), false);
     assert.equal(await page.locator('#assignment-form').isVisible(), false);
+    assert.equal(await page.getByRole('link', { name: 'Diseño', exact: true }).count(), 0);
+    await page.getByRole('link', { name: 'Robots', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('#loading-state').hidden);
+    assert.equal(await page.locator('#mode-form').isVisible(), false);
+    assert.equal(await page.locator('#position-form').isVisible(), false);
+    await page.goto(`${baseUrl}/design.html?warehouse=${warehouse.id}`);
+    await page.waitForURL(`${baseUrl}/warehouse.html?warehouse=${warehouse.id}`);
+    assert.equal(await page.getByRole('link', { name: 'Diseño', exact: true }).count(), 0);
     await page.getByRole('button', { name: 'Salir', exact: true }).click();
     await page.waitForURL('**/login.html');
 });
@@ -655,4 +669,89 @@ test('registers a friendly robot name and shows its generated machine identity',
     assert.match(robot.id, /^[A-F0-9]{32}$/);
     await page.getByText('Conectar cliente .NET', { exact: true }).click();
     await page.getByText(`ID: ${robot.id}`, { exact: true }).waitFor();
+});
+
+
+test('an open session refreshes role and warehouse access without signing in again', async t => {
+    const warehouse = await post('/api/warehouses', { name: `Permisos ${++sequence}`, rows: 8, columns: 8 });
+    const account = { email: `permissions-${warehouse.id}@switchyard.local`, name: 'Gestor activo', role: 'manager',
+        password: 'Browser.Permissions-2026!', warehouseIds: [warehouse.id] };
+    const created = await fetch(`${baseUrl}/api/users`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(account) });
+    assert.equal(created.status, 200);
+    const user = await created.json();
+    const context = await browser.newContext();
+    t.after(() => context.close());
+    await context.clearCookies();
+    await context.setExtraHTTPHeaders({});
+    const page = await context.newPage();
+    await page.goto(`${baseUrl}/login.html`);
+    await page.getByLabel('Correo electrónico').fill(account.email);
+    await page.getByLabel('Contraseña').fill(account.password);
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await page.waitForURL(baseUrl + '/');
+    await page.goto(`${baseUrl}/warehouse.html?warehouse=${warehouse.id}`);
+    await page.getByRole('link', { name: 'Diseño', exact: true }).waitFor();
+    async function change(values) {
+        const response = await fetch(`${baseUrl}/api/users/${user.id}`, { method: 'PUT',
+            headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...account, password: null, ...values }) });
+        assert.equal(response.status, 200);
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    }
+    await change({ name: 'Empleado activo', role: 'employee' });
+    await page.getByText('Empleado activo · Empleado', { exact: true }).waitFor();
+    assert.equal(await page.getByRole('link', { name: 'Diseño', exact: true }).count(), 0);
+    assert.match(page.url(), /warehouse.html/);
+    await change({ role: 'employee', warehouseIds: [] });
+    await page.waitForURL(baseUrl + '/');
+    assert.equal(await page.getByRole('button', { name: 'Salir', exact: true }).isVisible(), true);
+});
+
+test('changes robot mode from the web and a real manual client executes the task chosen by the manager', { timeout: 45000 }, async t => {
+    const { page, warehouse } = await fixture(t, { rows: 4, columns: 5 });
+    const robot = await post('/api/robots', { name: 'Entrega manual', warehouseId: warehouse.id });
+    const placed = await fetch(`${baseUrl}/api/robots/${robot.id}/position`, { method: 'PUT',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ row: 1, column: 1 }) });
+    assert.equal(placed.status, 200);
+    await page.goto(`${baseUrl}/robots.html?warehouse=${warehouse.id}`);
+    await page.locator('#mode-robot').selectOption(robot.id);
+    await page.getByLabel('Asignación de tareas', { exact: true }).selectOption('manual');
+    // Polling must not discard an unsaved selection or replace the focused form.
+    await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
+    await page.getByRole('button', { name: 'Actualizar', exact: true }).waitFor();
+    assert.equal(await page.locator('#control-mode').inputValue(), 'manual');
+    await page.getByRole('button', { name: 'Guardar modo', exact: true }).click();
+    await page.locator('#mode-message[data-state="success"]').waitFor();
+    await page.reload();
+    await page.locator('#mode-robot').selectOption(robot.id);
+    assert.equal(await page.locator('#control-mode').inputValue(), 'manual');
+    const credential = await fetch(`${baseUrl}/api/robots/${robot.id}/credential`, { method: 'POST' }).then(response => response.json());
+    const worker = spawn('dotnet', [path.join(root, 'src/Switchyard.Robot/bin/Release/net10.0/Switchyard.Robot.dll'), '--auto', robot.id, baseUrl],
+        { env: { ...process.env, SWITCHYARD_ROBOT_TOKEN: credential.token }, stdio: 'ignore' });
+    const exited = once(worker, 'exit');
+    t.after(async () => { if (worker.exitCode === null && worker.signalCode === null) worker.kill(); await exited; });
+    await page.goto(`${baseUrl}/tasks.html?warehouse=${warehouse.id}`);
+    await page.locator('#assignment-guidance').waitFor();
+    await chooseCell(page, 'pickup', 1, 2);
+    await chooseCell(page, 'destination', 1, 3);
+    await page.getByRole('button', { name: 'Crear tarea', exact: true }).click();
+    await page.locator('.task-row').waitFor();
+    await page.waitForTimeout(2500); // Let the real client poll: manual mode must leave the task pending.
+    const [task] = await fetch(`${baseUrl}/api/tasks?warehouseId=${warehouse.id}`).then(response => response.json());
+    assert.equal(task.status, 'pending');
+    await page.locator('#assignment-task').selectOption(String(task.id));
+    await page.locator('#assignment-robot').selectOption(robot.id);
+    await page.getByRole('button', { name: 'Asignar tarea', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('#assignment-message').textContent.includes('asignada a Entrega manual'));
+    await page.locator('.task-row').waitFor({ state: 'detached', timeout: 20000 });
+    const completed = await fetch(`${baseUrl}/api/tasks/${task.id}`).then(response => response.json());
+    assert.equal(completed.status, 'completed');
+    assert.equal(completed.robotId, robot.id);
+    await page.goto(`${baseUrl}/robots.html?warehouse=${warehouse.id}`);
+    await page.locator('#mode-robot').selectOption(robot.id);
+    await page.locator('#control-mode').selectOption('automatic');
+    await page.getByRole('button', { name: 'Guardar modo', exact: true }).click();
+    await page.locator('#mode-message[data-state="success"]').waitFor();
+    const current = await fetch(`${baseUrl}/api/robots/${robot.id}`).then(response => response.json());
+    assert.equal(current.controlMode, 'automatic');
+    assert.equal(current.isConnected, true);
 });

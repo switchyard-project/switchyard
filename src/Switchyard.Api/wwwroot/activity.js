@@ -40,7 +40,7 @@ if (warehouse) {
         try {
             const status = await requestJson(`/api/warehouses/${warehouse.id}/demo`);
             panel.hidden = !status.enabled;
-            message.textContent = status.error ?? `Demostración: ${status.running} clientes .NET en ejecución. Crea una tarea; un robot libre la recogerá automáticamente.`;
+            message.textContent = status.error ?? `Demostración: ${status.running} clientes .NET en ejecución. Los robots automáticos reciben trabajo del servidor; los manuales esperan tu asignación desde Tareas.`;
             button.disabled = status.running === 3;
         } catch { message.textContent = "No se pudo consultar la flota de demostración."; }
     }
