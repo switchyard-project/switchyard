@@ -47,7 +47,7 @@ public sealed class AccessAndOperationsTests : IDisposable
         using var user = await User(role, [1]);
         Assert.Single((await user.GetFromJsonAsync<WarehouseResponse[]>("/api/warehouses"))!);
         foreach (var route in new[] { $"/api/warehouses/{other.Id}", $"/api/warehouses/{other.Id}/zones",
-            $"/api/robots/{robot.Id}", $"/api/tasks/{task.Id}", $"/api/tasks?warehouseId={other.Id}",
+            $"/api/warehouses/{other.Id}/activity", $"/api/robots/{robot.Id}", $"/api/tasks/{task.Id}", $"/api/tasks?warehouseId={other.Id}",
             $"/api/warehouses/{other.Id}/events", "/api/users" })
             Assert.Equal(HttpStatusCode.Forbidden, (await user.GetAsync(route)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await user.PostAsJsonAsync("/api/tasks", TaskRequest(other.Id))).StatusCode);

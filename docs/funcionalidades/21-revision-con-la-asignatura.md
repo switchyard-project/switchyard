@@ -17,7 +17,7 @@ La referencia es `main` del [repositorio de ejercicios](https://github.com/mglez
 | Tema 5, recursos y verbos HTTP | Controladores de almacenes, robots y tareas | Encaja con la opción REST. No hace falta introducir SOAP además. |
 | Tema 5, petición autenticada sin sesión de usuario en RAM | Cookie protegida para personas, Bearer para robots, permisos consultados en SQLite | La cookie se envía en cada petición. El nombre «sesión» de la interfaz no significa que se use `ISession` para conservar una conversación en memoria del servidor. |
 | Ejemplo `03_asincronia/Clase10 --- 28-10/Desayuno/Desayuno/Program.cs` y tema 8 | `AutomaticWorker`, HTTP con await y esperas con Task.Delay | Conceptos compatibles. No copiar literalmente los async void de una demostración: aquí las operaciones devuelven Task y propagan cancelación. |
-| Tema 8, Parallel.ForEach, Parallel.Invoke e Interlocked | BFS secuencial y varios clientes concurrentes | Falta una entrega específica de cálculo paralelo y medición. No presentar await o varios procesos como prueba de paralelismo de rutas. |
+| Tema 8, Parallel.ForEach, Parallel.Invoke e Interlocked | BFS secuencial y varios clientes concurrentes | Esta revisión identificó el [cálculo paralelo de rutas](23-rutas-en-paralelo.md) como siguiente entrega. Las esperas con await y los procesos independientes permiten explicar la concurrencia. |
 | Tema 4, comunicación de bajo nivel | ASP.NET Core abstrae sockets y protocolo | Es una elección de nivel de abstracción; no es necesario reimplementar TCP para cumplir el proyecto REST. |
 
 ## Legibilidad y complejidad
@@ -46,7 +46,7 @@ Crear y editar tareas repetían la misma decisión sobre coordenadas. `Transport
 
 Conviene poder recorrer una tarea desde el formulario hasta el cliente .NET y explicar: qué valida el controlador, qué garantiza SQLite, quién selecciona el robot y cuándo se confirma un paso. Después distinguir autenticación de autorización, asincronía de paralelismo y ejecución local de despliegue distribuido.
 
-El siguiente incremento académico de más valor sería calcular rutas independientes en paralelo sobre una instantánea del plano y comparar con la versión secuencial. Aplicar los resultados requiere volver a validar el estado; no se deben paralelizar sin más las escrituras de movimiento. Es una propuesta pendiente, no una funcionalidad incorporada en esta revisión.
+Esta revisión propuso calcular rutas independientes en paralelo sobre una instantánea del plano. El [cálculo paralelo de rutas](23-rutas-en-paralelo.md) implementa esa propuesta para Actividad y permite comparar tiempos con el cálculo secuencial. Los movimientos se validan y escriben por separado.
 
 ## Comprobaciones
 

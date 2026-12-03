@@ -66,6 +66,12 @@ public sealed class RobotRepository
         connection.Open();
 
         using var command = connection.CreateCommand();
+        return ReadAll(command, warehouseId);
+    }
+
+    internal static IReadOnlyList<RobotResponse> ReadAll(SqliteCommand command, long warehouseId)
+    {
+        command.Parameters.Clear();
         command.CommandText = """
             SELECT r.id, r.registered_at, r.warehouse_id, p.row_index, p.column_index, COALESCE(r.name,r.id), r.control_mode,
                 EXISTS (SELECT 1 FROM robot_signals s WHERE s.robot_id=r.id AND s.status<>'offline'

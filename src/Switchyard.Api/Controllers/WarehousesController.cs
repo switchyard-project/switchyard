@@ -6,7 +6,7 @@ namespace Switchyard.Api.Controllers;
 
 [ApiController]
 [Route("api/warehouses")]
-public sealed class WarehousesController(WarehouseRepository warehouses) : ControllerBase
+public sealed class WarehousesController(WarehouseRepository warehouses, WarehouseActivityRepository activity) : ControllerBase
 {
     [HttpGet]
     public ActionResult<IReadOnlyList<WarehouseResponse>> GetAll() => Ok(warehouses.GetAll());
@@ -14,6 +14,10 @@ public sealed class WarehousesController(WarehouseRepository warehouses) : Contr
     [HttpGet("{id:long}")]
     public ActionResult<WarehouseResponse> GetById(long id) =>
         warehouses.GetById(id) is { } warehouse ? Ok(warehouse) : NotFound();
+
+    [HttpGet("{id:long}/activity")]
+    public ActionResult<WarehouseActivityResponse> GetActivity(long id, bool parallel = true) =>
+        warehouses.GetById(id) is { } warehouse ? Ok(activity.Get(warehouse, parallel)) : NotFound();
 
     [HttpPost]
     public ActionResult<WarehouseResponse> Create(CreateWarehouseRequest request)

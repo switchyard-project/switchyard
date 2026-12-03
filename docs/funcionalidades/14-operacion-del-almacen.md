@@ -19,9 +19,9 @@ Solo las tareas pendientes, todavía sin robot, permiten Editar y Borrar. Las co
 | Archivo / método | Responsabilidad |
 | --- | --- |
 | `warehouse-context.js / loadWarehouseContext` | Conserva `?warehouse=ID`, carga el nombre y actualiza cabecera y título. |
-| `activity.js / refresh` | Consulta zonas, robots y tareas cada segundo con la pestaña visible; conserva la vista anterior si falla la consulta. |
-| `plan-view.js / drawPlan` | Renderiza SVG ajustable, zonas, robots y selección. No mueve robots ni escribe en la API. |
-| `plan-view.js / previewPath` | Busca un camino visual en anchura con la última instantánea. Es una previsión; la API vuelve a decidir cada paso. |
+| `activity.js / refresh` | Consulta la instantánea del almacén cada segundo con la pestaña visible y conserva la vista anterior si falla la consulta. |
+| `plan-view.js / drawPlan` | Renderiza el SVG con zonas, robots, selección y rutas previstas. |
+| `WarehouseActivityRepository.Get` | Calcula las [rutas previstas en la API](23-rutas-en-paralelo.md) desde la instantánea. Cada paso se valida al solicitar el movimiento. |
 | `warehouse-geometry.js / shelfAccessCells` | Enumera las celdas contiguas a cada lado de una estantería y descarta las que quedan fuera del plano o dentro de otro estante. |
 | `task-locations.js / mountTaskLocations` | Conserva por separado el nombre elegido y las coordenadas del acceso. Vuelve a comprobar que las coordenadas sean transitables antes de guardar. |
 | `tasks-dashboard.js` | Crea y edita tareas, muestra solo las activas y ofrece acciones permitidas. |

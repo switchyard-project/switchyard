@@ -70,6 +70,12 @@ public sealed class WarehouseRepository
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
         using var command = connection.CreateCommand();
+        return ReadZones(command, warehouseId);
+    }
+
+    internal static IReadOnlyList<ZoneResponse> ReadZones(SqliteCommand command, long warehouseId)
+    {
+        command.Parameters.Clear();
         command.CommandText = """
             SELECT id, name, kind, start_row, start_column, rows, columns
             FROM warehouse_zones WHERE warehouse_id = $warehouseId ORDER BY id;

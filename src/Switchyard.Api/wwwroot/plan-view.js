@@ -16,29 +16,7 @@ function closestAccessCell(cell, accessCells) {
     return accessCells.reduce((closest, access) => distance(access) < distance(closest) ? access : closest);
 }
 
-// A read-only preview. Movement and collision checks always remain in the API.
-function previewPath(start, goal, warehouse, zones, occupied) {
-    const key = cell => `${cell.row},${cell.column}`;
-    const queue = [start], previous = new Map([[key(start), null]]);
-    for (let index = 0; index < queue.length; index++) {
-        const cell = queue[index];
-        if (key(cell) === key(goal)) {
-            const path = [];
-            for (let current = cell; current; current = previous.get(key(current))) path.unshift(current);
-            return path;
-        }
-        for (const [dr, dc] of [[-1, 0], [0, 1], [1, 0], [0, -1]]) {
-            const next = { row: cell.row + dr, column: cell.column + dc };
-            if (next.row < 1 || next.column < 1 || next.row > warehouse.rows || next.column > warehouse.columns
-                || previous.has(key(next)) || isShelf(next, zones) || occupied.has(key(next))) continue;
-            previous.set(key(next), cell);
-            queue.push(next);
-        }
-    }
-    return [];
-}
-
-export function drawPlan(container, warehouse, zones, robots = [], tasks = [], onChoose = null, selected = null, shelfAccess = true) {
+export function drawPlan(container, warehouse, zones, robots = [], routes = [], onChoose = null, selected = null, shelfAccess = true) {
     const svg = element("svg", { viewBox: `0 0 ${warehouse.columns * cellSize} ${warehouse.rows * cellSize}`,
         role: onChoose ? "group" : "img", "aria-label": `Plano de ${warehouse.name}` });
     const floor = element("g");
@@ -101,11 +79,8 @@ export function drawPlan(container, warehouse, zones, robots = [], tasks = [], o
             zone.kind === "charging" ? "ϟ" : zone.columns > 2 ? zone.name.slice(0, 20) : zone.kind === "shelf" ? "" : "▣"));
     }
     for (const [index, robot] of robots.filter(robot => robot.position).entries()) {
-        const task = tasks.find(task => task.robotId === robot.id && task.status === "assigned");
-        if (task?.pickupCell) {
-            const target = task.pickedUp ? task.destinationCell : task.pickupCell;
-            const occupied = new Set(robots.filter(other => other.id !== robot.id && other.position).map(other => `${other.position.row},${other.position.column}`));
-            const path = previewPath(robot.position, target, warehouse, zones, occupied);
+        const path = routes.find(route => route.robotId === robot.id)?.cells;
+        if (path?.length > 1) {
             decoration.append(element("polyline", { class: "route", style: `stroke: ${["var(--accent)", "var(--info-text)", "var(--warning-text)"][index % 3]}`, points: path.map(cell => `${(cell.column - .5) * cellSize},${(cell.row - .5) * cellSize}`).join(" ") }));
         }
         const x = (robot.position.column - 1) * cellSize, y = (robot.position.row - 1) * cellSize;

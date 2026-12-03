@@ -1,6 +1,6 @@
 # Arquitectura del proyecto
 
-> Actualización de la issue #41: ya existen la vista de actividad, la demo con tres procesos, los eventos y la autenticación con tres roles y almacenes asignados. Consulta [operación](funcionalidades/14-operacion-del-almacen.md), [flota](funcionalidades/15-flota-avisos-y-demostracion.md) y [permisos](funcionalidades/16-autenticacion-y-permisos.md). Las secciones de propuesta inicial que los describen como futuros quedan sustituidas por esos documentos. Reservas temporales, resolución de interbloqueos y cálculo paralelo de rutas siguen pendientes.
+> Actualización de la issue #41: ya existen la vista de actividad, la demo con tres procesos, los eventos y la autenticación con tres roles y almacenes asignados. Consulta [operación](funcionalidades/14-operacion-del-almacen.md), [flota](funcionalidades/15-flota-avisos-y-demostracion.md) y [permisos](funcionalidades/16-autenticacion-y-permisos.md). Las secciones de propuesta inicial que los describen como futuros quedan sustituidas por esos documentos. El [cálculo en paralelo](funcionalidades/23-rutas-en-paralelo.md) ya se usa para la vista de Actividad. Las reservas temporales y la resolución de interbloqueos siguen pendientes.
 
 
 **Estado actual.** La API REST guarda altas de robots y tareas de transporte en SQLite. Un robot registrado puede solicitar una tarea y confirmar su entrega simulada. Las tareas con coordenadas se pueden [recorrer celda a celda](funcionalidades/11-movimiento-en-el-plano.md).
@@ -54,9 +54,9 @@ Para el primer escenario usaremos un mapa con apartaderos y reglas de prioridad 
 
 ## Paralelismo
 
-Proponemos calcular varias rutas en paralelo sobre una instantánea del mapa. Antes de autorizar un movimiento, el coordinador deberá validar la propuesta contra las reservas y los obstáculos vigentes: la situación puede haber cambiado durante el cálculo.
+La API calcula las rutas previstas de varias tareas en paralelo sobre una instantánea del mapa. El coordinador valida los movimientos con los obstáculos vigentes y los guarda en transacciones individuales de SQLite.
 
-Compararemos el cálculo secuencial y el paralelo con las mismas peticiones y mapas. Registraremos tiempos y condiciones de la prueba; con mapas pequeños, el coste de coordinar el trabajo podría superar la mejora. La concurrencia de los robots y el paralelismo del cálculo se demostrarán por separado.
+El [recorrido de comparación](funcionalidades/23-rutas-en-paralelo.md) permite usar el mismo mapa con un bucle secuencial y con `Parallel.ForEach`. El tiempo informado corresponde al cálculo. En mapas pequeños, repartir el trabajo puede costar más que calcular las rutas una detrás de otra.
 
 ## Estado y fallos
 

@@ -17,6 +17,7 @@ builder.Services.AddSingleton(services => new TransportTaskRepository(GetDatabas
 builder.Services.AddSingleton(services => new TaskMovementRepository(GetDatabasePath(services)));
 
 builder.Services.AddSingleton(services => new WarehouseRepository(GetDatabasePath(services)));
+builder.Services.AddSingleton(services => new WarehouseActivityRepository(GetDatabasePath(services)));
 
 var app = builder.Build();
 
