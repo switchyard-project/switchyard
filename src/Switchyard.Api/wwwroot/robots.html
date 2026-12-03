@@ -9,6 +9,7 @@
     <title>Robots · Switchyard</title>
     <link rel="icon" href="/assets/switchyard-avatar.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/warehouse-editor.css">
     <script type="module" src="/dashboard.js"></script>
     <link rel="stylesheet" href="/theme.css">
     <link rel="stylesheet" href="/operations.css">
@@ -47,22 +48,7 @@
             <a data-warehouse-link data-permission="manage" hidden href="/design.html">Diseño</a>
         </nav>
         <p id="context-error" class="list-error" role="alert" hidden></p>
-        <section class="assignment-panel" data-permission="manage" aria-labelledby="mode-heading">
-            <h2 id="mode-heading">Cómo recibe trabajo cada robot</h2>
-            <p>En automático, el servidor le asigna tareas. En manual, tú eliges la tarea desde la pestaña Tareas. En ambos casos, el cliente .NET recorre el camino por su cuenta.</p>
-            <form id="mode-form" class="assignment-form">
-                <div><label for="mode-robot">Robot que quieres configurar</label>
-                    <select id="mode-robot" name="robotId" required disabled><option value="">Elige un robot</option></select></div>
-                <div><label for="control-mode">Asignación de tareas</label>
-                    <select id="control-mode" name="controlMode" required disabled>
-                        <option value="automatic">Automática · decide el servidor</option>
-                        <option value="manual">Manual · decide el gestor</option>
-                    </select></div>
-                <button class="secondary-button" type="submit" disabled>Guardar modo</button>
-            </form>
-            <p id="mode-current" class="field-help">Elige un robot para consultar y cambiar su modo.</p>
-            <p id="mode-message" class="form-message" role="status"></p>
-        </section>
+
 
         <div class="dashboard-grid">
             <section class="register-panel" aria-labelledby="register-heading">
@@ -108,34 +94,11 @@
             </section>
         </div>
 
-        <section class="assignment-panel" aria-labelledby="position-heading">
-            <h2 id="position-heading">Colocar un robot en el plano</h2>
-            <p>Elige una celda libre. Las filas y columnas empiezan en 1, arriba a la izquierda.</p>
-            <form id="position-form" class="assignment-form">
-                <div>
-                    <label for="position-robot">Robot</label>
-                    <select id="position-robot" name="robotId" required disabled>
-                        <option value="">Elige un robot</option>
-                    </select>
-                </div>
-                <div class="coordinate-fields">
-                    <div>
-                        <label for="position-row">Fila</label>
-                        <input id="position-row" name="row" type="number" min="1" required disabled>
-                    </div>
-                    <div>
-                        <label for="position-column">Columna</label>
-                        <input id="position-column" name="column" type="number" min="1" required disabled>
-                    </div>
-                </div>
-                <button class="secondary-button" type="submit" disabled>Guardar posición</button>
-            </form>
-            <p id="position-message" class="form-message" role="status"></p>
-        </section>
+
 
         <aside class="scope-note" aria-label="Alcance del panel">
             <span class="scope-label">PASO A PASO</span>
-            <p><strong>Registrado no significa conectado.</strong> La ficha indica si el cliente ha comunicado en los últimos 15 segundos. Cambiar el modo guarda su forma de trabajar; no inicia un proceso remoto. Los tres clientes de la demo se conectan al arrancar la API.</p>
+            <p><strong>Registrado no significa conectado.</strong> La ficha indica si el cliente ha comunicado en los últimos 15 segundos. Colócalo en una estación de carga y pulsa Conectar robot para empezar. Los tres robots de la demo se conectan al arrancar la API.</p>
         </aside>
         <noscript><p class="list-error">Necesitas activar JavaScript para registrar robots y consultar la lista.</p></noscript>
     </main>
@@ -143,7 +106,7 @@
 
     <template id="robot-template">
         <article class="robot-row" role="listitem">
-            <span class="robot-icon" aria-hidden="true">R</span>
+            <img class="robot-avatar" src="/assets/robot.svg" width="64" height="64" alt="">
             <div class="robot-details"><h3></h3><p>Alta: <time></time></p><p class="robot-position"></p><p class="robot-mode"></p></div>
             <span class="record-label">Registrado</span>
         </article>

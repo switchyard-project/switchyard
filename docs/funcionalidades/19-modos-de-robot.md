@@ -2,6 +2,8 @@
 
 Issue: [#50](https://github.com/switchyard-project/switchyard/issues/50). Esta entrega conserva la [asignación por el camino más corto](17-asignacion-por-camino.md).
 
+> La [entrega 22](22-fichas-y-conexion-de-robots.md) sustituye el formulario global por controles en cada ficha e incorpora conexión local y colocación por minimapa. El comportamiento de asignación descrito aquí se conserva.
+
 ## Qué significa cada modo
 
 En **automático**, el servidor reparte trabajo entre los robots automáticos disponibles. En **manual**, un administrador o gestor elige la tarea y el robot desde Tareas. En ambos casos, el cliente .NET ejecuta el recorrido, espera si no puede avanzar y confirma la entrega. Manual no significa conducir cada paso con botones ni confirmar en la terminal.

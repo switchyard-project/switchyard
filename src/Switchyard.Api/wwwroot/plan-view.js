@@ -38,7 +38,7 @@ function previewPath(start, goal, warehouse, zones, occupied) {
     return [];
 }
 
-export function drawPlan(container, warehouse, zones, robots = [], tasks = [], onChoose = null, selected = null) {
+export function drawPlan(container, warehouse, zones, robots = [], tasks = [], onChoose = null, selected = null, shelfAccess = true) {
     const svg = element("svg", { viewBox: `0 0 ${warehouse.columns * cellSize} ${warehouse.rows * cellSize}`,
         role: onChoose ? "group" : "img", "aria-label": `Plano de ${warehouse.name}` });
     const floor = element("g");
@@ -55,7 +55,7 @@ export function drawPlan(container, warehouse, zones, robots = [], tasks = [], o
         if (!controls) continue;
 
         const zone = zones.find(area => zoneContainsCell(area, cell));
-        const access = zone?.kind === "shelf" ? accessByShelf.get(zone.id) : null;
+        const access = shelfAccess && zone?.kind === "shelf" ? accessByShelf.get(zone.id) : null;
         if (access?.length === 0) continue;
 
         const control = element("rect", { x, y, width: cellSize, height: cellSize, class: "cell-control" });
@@ -111,8 +111,7 @@ export function drawPlan(container, warehouse, zones, robots = [], tasks = [], o
         const x = (robot.position.column - 1) * cellSize, y = (robot.position.row - 1) * cellSize;
         const body = element("g");
         body.append(element("title", {}, `${robot.name ?? robot.id}: fila ${robot.position.row}, columna ${robot.position.column}`));
-        body.append(element("rect", { x: x + 7, y: y + 8, width: 22, height: 20, rx: 7, class: "robot-body" }));
-        body.append(element("rect", { x: x + 12, y: y + 13, width: 12, height: 5, rx: 2, class: "robot-eye" }));
+        body.append(element("image", { href: "/assets/robot.svg", x: x + 4, y: y + 3, width: 28, height: 28 }));
         decoration.append(body);
         decoration.append(element("text", { x: x + 18, y: y + 34, class: "robot-name" }, (robot.name ?? robot.id).slice(0, 10)));
     }

@@ -298,15 +298,14 @@ test('places a robot from the Robots panel and updates the existing plan after r
     await post('/api/robots', { id: robotId, warehouseId: warehouse.id });
     const robots = await context.newPage();
     await robots.goto(`${baseUrl}/robots.html?warehouse=${warehouse.id}`);
-    await robots.locator('#position-robot').selectOption(robotId);
+
 
     const marker = page.locator('.map-robot').filter({ hasText: robotId });
     assert.equal(await marker.count(), 0);
     for (const [row, column] of [[2, 3], [4, 2]]) {
         await robots.bringToFront();
-        await robots.locator('#position-row').fill(String(row));
-        await robots.locator('#position-column').fill(String(column));
-        await robots.getByRole('button', { name: 'Guardar posición' }).click();
+        await robots.getByRole('button', { name: 'Colocar en el plano' }).click();
+        await robots.getByRole('dialog').locator(`[data-row="${row}"][data-column="${column}"]`).click();
         const position = `Fila ${row}, columna ${column}`;
         await robots.locator('.robot-position').filter({ hasText: position }).waitFor();
 
@@ -603,8 +602,8 @@ test('an employee signs in, sees only assigned warehouses and creates a task wit
     assert.equal(await page.getByRole('link', { name: 'Diseño', exact: true }).count(), 0);
     await page.getByRole('link', { name: 'Robots', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('#loading-state').hidden);
-    assert.equal(await page.locator('#mode-form').isVisible(), false);
-    assert.equal(await page.locator('#position-form').isVisible(), false);
+    assert.equal(await page.locator('.robot-actions:visible').count(), 0);
+    assert.equal(await page.getByRole('button', { name: 'Colocar en el plano' }).count(), 0);
     await page.goto(`${baseUrl}/design.html?warehouse=${warehouse.id}`);
     await page.waitForURL(`${baseUrl}/warehouse.html?warehouse=${warehouse.id}`);
     assert.equal(await page.getByRole('link', { name: 'Diseño', exact: true }).count(), 0);
@@ -709,26 +708,27 @@ test('an open session refreshes role and warehouse access without signing in aga
 test('changes robot mode from the web and a real manual client executes the task chosen by the manager', { timeout: 45000 }, async t => {
     const { page, warehouse } = await fixture(t, { rows: 4, columns: 5 });
     const robot = await post('/api/robots', { name: 'Entrega manual', warehouseId: warehouse.id });
+    let workerOutput = '';
+    const captureWorker = data => { workerOutput += data.toString(); };
+    server.stdout.on('data', captureWorker);
+    t.after(() => server.stdout.off('data', captureWorker));
     const placed = await fetch(`${baseUrl}/api/robots/${robot.id}/position`, { method: 'PUT',
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ row: 1, column: 1 }) });
     assert.equal(placed.status, 200);
     await page.goto(`${baseUrl}/robots.html?warehouse=${warehouse.id}`);
-    await page.locator('#mode-robot').selectOption(robot.id);
-    await page.getByLabel('Asignación de tareas', { exact: true }).selectOption('manual');
-    // Polling must not discard an unsaved selection or replace the focused form.
-    await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
-    await page.getByRole('button', { name: 'Actualizar', exact: true }).waitFor();
-    assert.equal(await page.locator('#control-mode').inputValue(), 'manual');
-    await page.getByRole('button', { name: 'Guardar modo', exact: true }).click();
-    await page.locator('#mode-message[data-state="success"]').waitFor();
+    await page.getByRole('combobox', { name: 'Modo de Entrega manual' }).selectOption('manual');
+    await page.locator('.robot-row .form-message[data-state="success"]').waitFor();
     await page.reload();
-    await page.locator('#mode-robot').selectOption(robot.id);
-    assert.equal(await page.locator('#control-mode').inputValue(), 'manual');
-    const credential = await fetch(`${baseUrl}/api/robots/${robot.id}/credential`, { method: 'POST' }).then(response => response.json());
-    const worker = spawn('dotnet', [path.join(root, 'src/Switchyard.Robot/bin/Release/net10.0/Switchyard.Robot.dll'), '--auto', robot.id, baseUrl],
-        { env: { ...process.env, SWITCHYARD_ROBOT_TOKEN: credential.token }, stdio: 'ignore' });
-    const exited = once(worker, 'exit');
-    t.after(async () => { if (worker.exitCode === null && worker.signalCode === null) worker.kill(); await exited; });
+    await page.getByRole('heading', { name: 'Entrega manual', exact: true }).waitFor();
+    assert.equal(await page.getByRole('combobox', { name: 'Modo de Entrega manual' }).inputValue(), 'manual');
+    await page.getByRole('button', { name: 'Conectar robot', exact: true }).click();
+    await page.locator('.robot-row .form-message[data-state="error"]').waitFor();
+    assert.match(await page.locator('.robot-row .form-message').textContent(), /carga/i);
+    await post(`/api/warehouses/${warehouse.id}/zones`, { name: 'Cargador', kind: 'charging', startRow: 1, startColumn: 1, rows: 1, columns: 1 });
+    await page.getByRole('button', { name: 'Conectar robot', exact: true }).click();
+    await page.locator('.robot-row .form-message[data-state="success"]').waitFor();
+    // Repeated API requests must retain the existing process and its credential.
+    for (let i = 0; i < 2; i++) assert.equal((await fetch(`${baseUrl}/api/robots/${robot.id}/connection`, { method: 'POST' })).status, 200);
     await page.goto(`${baseUrl}/tasks.html?warehouse=${warehouse.id}`);
     await page.locator('#assignment-guidance').waitFor();
     await chooseCell(page, 'pickup', 1, 2);
@@ -746,11 +746,10 @@ test('changes robot mode from the web and a real manual client executes the task
     const completed = await fetch(`${baseUrl}/api/tasks/${task.id}`).then(response => response.json());
     assert.equal(completed.status, 'completed');
     assert.equal(completed.robotId, robot.id);
+    assert.equal(workerOutput.split(`Robot ${robot.id} en espera`).length - 1, 1, 'Only one local client should start');
     await page.goto(`${baseUrl}/robots.html?warehouse=${warehouse.id}`);
-    await page.locator('#mode-robot').selectOption(robot.id);
-    await page.locator('#control-mode').selectOption('automatic');
-    await page.getByRole('button', { name: 'Guardar modo', exact: true }).click();
-    await page.locator('#mode-message[data-state="success"]').waitFor();
+    await page.getByRole('combobox', { name: 'Modo de Entrega manual' }).selectOption('automatic');
+    await page.locator('.robot-row .form-message[data-state="success"]').waitFor();
     const current = await fetch(`${baseUrl}/api/robots/${robot.id}`).then(response => response.json());
     assert.equal(current.controlMode, 'automatic');
     assert.equal(current.isConnected, true);
