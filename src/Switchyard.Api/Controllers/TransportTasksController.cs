@@ -27,11 +27,7 @@ public sealed class TransportTasksController : ControllerBase
         var warehouse = _warehouses.GetById(request.WarehouseId);
         if (warehouse is null) return NotFound();
 
-        var pickup = request.PickupCell;
-        var destination = request.DestinationCell;
-        if ((pickup is null) != (destination is null)
-            || (pickup is not null && !IsInside(pickup, warehouse))
-            || (destination is not null && !IsInside(destination, warehouse)))
+        if (!HasValidRoute(request, warehouse))
         {
             return Problem(statusCode: StatusCodes.Status400BadRequest,
                 title: "Indica las dos celdas de la ruta dentro del almacén.");
@@ -48,9 +44,7 @@ public sealed class TransportTasksController : ControllerBase
     {
         var warehouse = _warehouses.GetById(request.WarehouseId);
         if (warehouse is null || _tasks.GetById(id) is null) return NotFound();
-        if ((request.PickupCell is null) != (request.DestinationCell is null)
-            || (request.PickupCell is not null && !IsInside(request.PickupCell, warehouse))
-            || (request.DestinationCell is not null && !IsInside(request.DestinationCell, warehouse)))
+        if (!HasValidRoute(request, warehouse))
             return Problem(statusCode: 400, title: "Indica las dos celdas dentro del almacén.");
         var task = _tasks.Update(id, request);
         return task is null ? Problem(statusCode: 409,
@@ -133,6 +127,14 @@ public sealed class TransportTasksController : ControllerBase
         return Problem(
             statusCode: StatusCodes.Status409Conflict,
             title: "La tarea requiere su robot asignado y, si tiene ruta, haber llegado al destino.");
+    }
+
+    private static bool HasValidRoute(CreateTransportTaskRequest request, WarehouseResponse warehouse)
+    {
+        if (request.PickupCell is null && request.DestinationCell is null) return true;
+        if (request.PickupCell is null || request.DestinationCell is null) return false;
+
+        return IsInside(request.PickupCell, warehouse) && IsInside(request.DestinationCell, warehouse);
     }
 
     private static bool IsInside(RobotPosition cell, WarehouseResponse warehouse) =>
