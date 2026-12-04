@@ -22,14 +22,14 @@ La batería es una **regla de arranque de la simulación local**: un proceso nue
 
 La regla se comprueba en el servidor al solicitar el arranque local; no es una política de autenticación de los clientes externos ya existentes. Un cliente externo usa su credencial de máquina y conserva el protocolo anterior. Ampliar la batería a cualquier dispositivo requeriría modelar y persistir su energía, no deducirla de su posición en cada paso.
 
-No se permite recolocar desde la web un robot con comunicación reciente o con un proceso local vivo. Los procesos locales son propiedad de la instancia API que los inició y terminan al cerrarla. Los robots nuevos se conectan con el botón; al reiniciar solo los tres de la demo se inician automáticamente. No se implementa todavía desconexión individual desde la web.
+No se permite recolocar desde la web un robot con comunicación reciente o con un proceso local vivo. Los procesos locales son propiedad de la instancia API que los inició y terminan al cerrarla. Los robots se conectan con el botón. El arranque automático opcional (`LocalRobots:AutoStart=true`) intenta conectar los robots de todos los almacenes; es independiente de los datos de ejemplo. No se implementa todavía desconexión individual desde la web.
 
 ## API y métodos
 
 - `POST /api/robots/{id}/connection`: requiere gestión del almacén; devuelve 200 si se inició el cliente o ya estaba conectado, 409 si falta carga inicial o no se puede arrancar localmente y 404 para un ID inexistente con administrador. El filtro puede responder 403 antes para recursos no autorizados.
-- `DemoFleet.StartRobot`: reutiliza la gestión de procesos de la demo para cualquier robot registrado. Serializa arranques con un lock, no duplica un proceso propio vivo y no rota la credencial de un robot que ya está comunicando. El token se transmite por entorno, sin shell ni ejecutables elegidos por el usuario.
-- `DemoFleet.TryPlaceRobot`: comparte el bloqueo con el arranque local para evitar recolocar mientras se lanza ese proceso. La validación de ocupación sigue en `RobotRepository.TrySetPosition`. No es una exclusión distribuida entre varias instancias de API.
-- `RunningCount` cuenta únicamente los procesos de la demo original, aunque la instancia gestione más robots.
+- `LocalRobotFleet.StartRobot`: gestiona procesos locales para cualquier robot registrado, sin depender de datos de ejemplo. Serializa arranques con un lock, no duplica un proceso propio vivo y no rota la credencial de un robot que ya está comunicando. El token se transmite por entorno, sin shell ni ejecutables elegidos por el usuario.
+- `LocalRobotFleet.TryPlaceRobot`: comparte el bloqueo con el arranque local para evitar recolocar mientras se lanza ese proceso. La validación de ocupación sigue en `RobotRepository.TrySetPosition`. No es una exclusión distribuida entre varias instancias de API.
+- La [entrega 24](24-demostracion-complementaria.md) separa estos procesos de los ejemplos y añade conexión conjunta desde Robots. Actividad cuenta los robots en comunicación, también los clientes externos.
 - `robot-card.js` concentra los controles de cada ficha y reutiliza `setRobotControlMode`, `setRobotPosition` y `drawPlan`. El selector de colocación desactiva la elección del acceso de estanterías: se selecciona la celda exacta y una estantería se rechaza.
 - `dashboard.js` mantiene las fichas por ID. Se eliminan los dos módulos de formularios globales sustituidos.
 - `assets/robot.svg` reproduce la referencia visual con formas vectoriales y se comparte entre fichas y plano operativo. El editor utiliza el mismo recurso. El espaciado superior se reduce mediante CSS compartido, en ambos temas.

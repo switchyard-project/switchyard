@@ -6,11 +6,11 @@ Issue: [#41](https://github.com/switchyard-project/switchyard/issues/41).
 
 En Desarrollo, `Demo:Enabled=true` prepara un almacén de 12 × 12 m con dos estanterías, recepción, expedición y tres cargadores. Atlas, Boreal y Cometa empiezan colocados en los cargadores. No se crean tareas automáticamente: las elige la persona desde el panel.
 
-`DemoInitializer.Initialize` reutiliza el almacén 1 únicamente si sigue vacío y conserva sus dimensiones originales. Si ya hay datos, crea un almacén separado. Un marcador en `demo_configuration` evita repetir la preparación al reiniciar; `demo_robots` identifica los tres clientes que puede iniciar. No se restablece un plano que el usuario haya editado.
+La [entrega 24](24-demostracion-complementaria.md) separa la preparación de datos y el arranque de procesos. `DemoInitializer.Initialize` conserva un marcador en `demo_configuration` para no repetir la carga. No restablece un plano que el usuario haya editado y ya no mantiene un registro de robots especiales.
 
-`DemoFleet` espera a que el servidor esté escuchando y lanza tres procesos `dotnet Switchyard.Robot.dll --auto ID URL`. El proyecto API compila y copia el cliente a su salida `robots/`; no hace falta iniciar tres terminales. Las credenciales se pasan por el entorno, no por la línea de comandos. Solo se permite este arranque con una dirección HTTP de bucle local, propio de la demo. Publicar para uso remoto requiere preparar los clientes por separado.
+`LocalRobotFleet` conecta clientes de cualquier almacén desde Robots, o al arrancar si se configura `LocalRobots:AutoStart=true`. Cada uno ejecuta `dotnet Switchyard.Robot.dll --auto ID URL` con una credencial propia transmitida por el entorno. El perfil opcional Switchyard.Demo activa tanto los datos como el arranque local, pero ninguna de las dos funciones necesita la otra.
 
-El servicio conserva únicamente los procesos que él ha creado y los detiene al cerrar la API. La vista Actividad informa de cuántos siguen ejecutándose y permite reiniciar los detenidos. Esto no sustituye un supervisor de producción ni ofrece una garantía de disponibilidad.
+El servicio conserva únicamente los procesos que él ha creado y los detiene al cerrar la API. Actividad informa de los robots con comunicación reciente, incluidos los externos. La conexión local requiere Development y una dirección HTTP de bucle local; no sustituye un supervisor de producción.
 
 ## Identidad y compatibilidad
 
@@ -42,6 +42,6 @@ Los eventos permanecen en SQLite; Actividad muestra los últimos recibidos. Los 
 - **¿Un robot sin comunicación ha fallado seguro?** No. Puede ser un problema de red o una pausa. Es una sospecha basada en tiempo, no una prueba de avería.
 - **¿Se puede repetir una finalización?** El cambio `completed: 0 → 1` genera un solo evento; repetir la petición no duplica el aviso de entrega.
 - **¿Todos los avisos son atómicos con el movimiento?** Los de asignación y finalización sí. Las señales de problema se guardan después de la operación: una caída entre ambas escrituras puede retrasar ese aviso hasta la siguiente consulta.
-- **¿Qué falta de los retos iniciales?** Reservas temporales, resolución de interbloqueos, reasignación tras fallo y cálculo paralelo explícito de rutas. Varios clientes concurrentes no equivalen a haber implementado esos algoritmos.
+- **¿Qué falta de los retos iniciales?** Reservas temporales, resolución de interbloqueos, reasignación tras fallo. El cálculo paralelo de rutas previstas está disponible desde la entrega 23. Varios clientes concurrentes no equivalen a haber implementado esos algoritmos.
 
 La demo de navegador arranca una API temporal con tres procesos hijos, crea una tarea desde el selector y comprueba finalización, aviso e historial. Las pruebas API conservan la cobertura de movimiento, ocupación e idempotencia anterior.

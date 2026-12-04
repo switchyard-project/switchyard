@@ -2,6 +2,8 @@
 
 > Actualización de la issue #41: ya existen la vista de actividad, la demo con tres procesos, los eventos y la autenticación con tres roles y almacenes asignados. Consulta [operación](funcionalidades/14-operacion-del-almacen.md), [flota](funcionalidades/15-flota-avisos-y-demostracion.md) y [permisos](funcionalidades/16-autenticacion-y-permisos.md). Las secciones de propuesta inicial que los describen como futuros quedan sustituidas por esos documentos. El [cálculo en paralelo](funcionalidades/23-rutas-en-paralelo.md) ya se usa para la vista de Actividad. Las reservas temporales y la resolución de interbloqueos siguen pendientes.
 
+La [entrega 24](funcionalidades/24-demostracion-complementaria.md) deja la demo como carga opcional de datos. El arranque normal, el administrador inicial y la conexión de clientes locales funcionan sin ella. Los clientes .NET externos conservan su protocolo; la simulación local es una comodidad de Desarrollo.
+
 
 **Estado actual.** La API REST guarda altas de robots y tareas de transporte en SQLite. Un robot registrado puede solicitar una tarea y confirmar su entrega simulada. Las tareas con coordenadas se pueden [recorrer celda a celda](funcionalidades/11-movimiento-en-el-plano.md).
 

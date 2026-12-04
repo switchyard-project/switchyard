@@ -28,8 +28,6 @@ public static class DatabaseInitializer
                 rows INTEGER NOT NULL CHECK(rows BETWEEN 1 AND 50),
                 columns INTEGER NOT NULL CHECK(columns BETWEEN 1 AND 50)
             );
-            INSERT INTO warehouses (id, name, rows, columns)
-                VALUES (1, 'Almacén de demostración', 12, 12) ON CONFLICT(id) DO NOTHING;
             CREATE TABLE IF NOT EXISTS robots (id TEXT PRIMARY KEY NOT NULL, registered_at TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS transport_tasks (
                 id INTEGER PRIMARY KEY, pickup TEXT NOT NULL, destination TEXT NOT NULL,
@@ -92,6 +90,13 @@ public static class DatabaseInitializer
         // Table names come only from the two constants above, never from a request.
         command.CommandText = $"SELECT COUNT(*) FROM pragma_table_info('{table}') WHERE name = 'warehouse_id';";
         if ((long)command.ExecuteScalar()! != 0) return;
+        // Only pre-warehouse records need the historical fallback warehouse.
+        command.CommandText = $"""
+            INSERT INTO warehouses(id,name,rows,columns)
+            SELECT 1,'Almacén inicial',12,12 WHERE EXISTS(SELECT 1 FROM {table})
+            ON CONFLICT(id) DO NOTHING;
+            """;
+        command.ExecuteNonQuery();
         command.CommandText = $"ALTER TABLE {table} ADD COLUMN warehouse_id INTEGER NOT NULL DEFAULT 1 REFERENCES warehouses(id);";
         command.ExecuteNonQuery();
     }

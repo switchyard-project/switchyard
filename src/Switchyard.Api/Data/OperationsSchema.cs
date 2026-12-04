@@ -42,9 +42,6 @@ internal static class OperationsSchema
                 robot_id TEXT PRIMARY KEY REFERENCES robots(id), status TEXT NOT NULL,
                 last_seen TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
             );
-            CREATE TABLE IF NOT EXISTS demo_configuration (
-                id INTEGER PRIMARY KEY CHECK(id=1), warehouse_id INTEGER NOT NULL REFERENCES warehouses(id)
-            );
             CREATE TRIGGER IF NOT EXISTS task_assigned_event AFTER UPDATE OF robot_id ON transport_tasks
             WHEN OLD.robot_id IS NULL AND NEW.robot_id IS NOT NULL
             BEGIN

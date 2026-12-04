@@ -4,23 +4,16 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Switchyard.Api.Security;
 using Switchyard.Api.Data;
 
-namespace Switchyard.Api.Demo;
+namespace Switchyard.Api;
 
 // Owns only the child processes it creates. No shell, user-supplied executable or synthetic movement.
-public sealed class DemoFleet(IHostApplicationLifetime lifetime, IServer server, AccountRepository accounts,
-    ILogger<DemoFleet> logger, IHostEnvironment environment, RobotRepository robots, WarehouseRepository warehouses) : BackgroundService
+public sealed class LocalRobotFleet(IHostApplicationLifetime lifetime, IServer server, AccountRepository accounts,
+    ILogger<LocalRobotFleet> logger, IHostEnvironment environment, RobotRepository robots, WarehouseRepository warehouses,
+    IConfiguration configuration, EventRepository events) : BackgroundService
 {
     private readonly object _gate = new();
     private readonly Dictionary<string, Process> _processes = [];
-    public DemoWarehouse? Warehouse { get; set; }
-    public string? Error { get; private set; }
-
-    public int RunningCount
-    {
-        get { lock (_gate) return _processes.Count(entry => Warehouse?.RobotIds.Contains(entry.Key) == true && !entry.Value.HasExited); }
-    }
-
-    public bool IsRunning(string id)
+    private bool IsRunning(string id)
     {
         lock (_gate) return _processes.TryGetValue(id, out var process) && !process.HasExited;
     }
@@ -34,35 +27,39 @@ public sealed class DemoFleet(IHostApplicationLifetime lifetime, IServer server,
         }
     }
 
-    public bool Start()
+    public IReadOnlyList<string> StartWarehouse(long warehouseId)
     {
-        if (Warehouse is null) return false;
-        var started = true;
-        foreach (var id in Warehouse.RobotIds) started = StartRobot(id) && started;
-        return started;
+        var errors = new List<string>();
+        foreach (var robot in robots.GetAll(warehouseId))
+        {
+            var error = StartRobot(robot.Id);
+            if (error is not null) errors.Add($"{robot.Name ?? robot.Id}: {error}");
+        }
+        return errors;
     }
 
-    public bool StartRobot(string id)
+    public string? StartRobot(string id)
     {
         lock (_gate)
         {
+            if (lifetime.ApplicationStopping.IsCancellationRequested) return "El servidor se está cerrando. Reintenta cuando vuelva a estar disponible.";
             var robot = robots.GetById(id);
-            if (robot is null) { Error = "No existe el robot."; return false; }
-            if (IsRunning(id) || robot.IsConnected) return true;
+            if (robot is null) return "No existe el robot.";
+            if (IsRunning(id) || robot.IsConnected) return null;
             if (!environment.IsDevelopment())
-            { Error = "La conexión de procesos simulados está disponible en Desarrollo."; return false; }
+                return "La conexión de procesos simulados está disponible en Desarrollo.";
             var position = robot.Position;
             var charged = position is not null && warehouses.GetZones(robot.WarehouseId).Any(zone =>
                 zone.Kind == "charging" && position.Row >= zone.StartRow && position.Row < zone.StartRow + zone.Rows
                 && position.Column >= zone.StartColumn && position.Column < zone.StartColumn + zone.Columns);
             if (!charged)
-            { Error = "Sin carga inicial. Coloca el robot en una estación de carga antes de conectarlo."; return false; }
+                return "Sin carga inicial. Coloca el robot en una estación de carga antes de conectarlo.";
             var assembly = Path.Combine(AppContext.BaseDirectory, "robots", "Switchyard.Robot.dll");
             var address = server.Features.Get<IServerAddressesFeature>()?.Addresses
                 .Select(value => Uri.TryCreate(value, UriKind.Absolute, out var uri) ? uri : null)
                 .FirstOrDefault(uri => uri is { Scheme: "http", IsLoopback: true });
             if (!File.Exists(assembly) || address is null)
-            { Error = "Compila la solución y sirve la API en una dirección HTTP local para conectar la simulación."; return false; }
+                return "Compila la solución y sirve la API en una dirección HTTP local para conectar la simulación.";
             try
             {
                 if (_processes.Remove(id, out var previous)) previous.Dispose();
@@ -73,14 +70,12 @@ public sealed class DemoFleet(IHostApplicationLifetime lifetime, IServer server,
                 start.ArgumentList.Add(address.ToString());
                 start.Environment["SWITCHYARD_ROBOT_TOKEN"] = accounts.IssueRobotToken(id);
                 _processes[id] = Process.Start(start) ?? throw new InvalidOperationException("No se pudo iniciar el cliente robot.");
-                Error = null;
-                return true;
+                return null;
             }
             catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
             {
                 logger.LogError(exception, "No se pudo iniciar el robot {RobotId}.", id);
-                Error = "No se pudo conectar el robot. Comprueba que dotnet está disponible y reintenta.";
-                return false;
+                return "No se pudo conectar el robot. Comprueba que dotnet está disponible y reintenta.";
             }
         }
     }
@@ -89,19 +84,33 @@ public sealed class DemoFleet(IHostApplicationLifetime lifetime, IServer server,
     {
         var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var registration = lifetime.ApplicationStarted.Register(() => ready.TrySetResult());
-        await ready.Task.WaitAsync(stoppingToken);
-        if (Warehouse is not null) Start();
-        try { await Task.Delay(Timeout.Infinite, stoppingToken); }
+        try
+        {
+            await ready.Task.WaitAsync(stoppingToken);
+            if (environment.IsDevelopment() && configuration.GetValue<bool>("LocalRobots:AutoStart"))
+            {
+                foreach (var warehouse in warehouses.GetAll())
+                    foreach (var error in StartWarehouse(warehouse.Id))
+                        logger.LogWarning("Arranque local: {Reason}", error);
+            }
+            await Task.Delay(Timeout.Infinite, stoppingToken);
+        }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }
         finally
         {
             lock (_gate)
             {
-                foreach (var process in _processes.Values)
+                foreach (var (id, process) in _processes)
                 {
-                    try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
-                    catch (InvalidOperationException) { /* The process exited while stopping. */ }
-                    process.Dispose();
+                    try
+                    {
+                        if (!process.HasExited) process.Kill(entireProcessTree: true);
+                        // A stopped child must not look connected on an immediate API restart.
+                        if (process.WaitForExit(5000)) events.Signal(id, "offline");
+                    }
+                    catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception or Microsoft.Data.Sqlite.SqliteException)
+                    { logger.LogWarning(exception, "No se pudo confirmar la parada del robot local {RobotId}.", id); }
+                    finally { process.Dispose(); }
                 }
                 _processes.Clear();
             }

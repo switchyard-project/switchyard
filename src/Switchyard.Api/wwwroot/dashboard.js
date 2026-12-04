@@ -2,6 +2,7 @@ import { loadWarehouseContext } from "./warehouse-context.js";
 import { getRobots, registerRobot } from "./robot-api.js";
 import { mountCollectionPanel } from "./collection-panel.js";
 import { createRobotCard } from "./robot-card.js";
+import { requestJson } from "./http-client.js";
 
 const warehouse = await loadWarehouseContext();
 if (warehouse) {
@@ -24,4 +25,15 @@ if (warehouse) {
         createdMessage: robot => `${robot.name ?? robot.id} registrado. Colócalo en carga y conéctalo desde su ficha.`,
         uncertaintyMessage: "Si la respuesta no llegó, actualiza la lista antes de repetir el alta."
     });
+    const connect = document.querySelector("#connect-robots");
+    const message = document.querySelector("#connections-message");
+    connect.addEventListener("click", async () => {
+        connect.disabled = true;
+        try {
+            const result = await requestJson(`/api/warehouses/${warehouse.id}/connections`, { method: "POST" });
+            message.textContent = result.message;
+        } catch (error) { message.textContent = error.message; }
+        finally { connect.disabled = false; await panel.refresh(); }
+    });
+    connect.disabled = false;
 }

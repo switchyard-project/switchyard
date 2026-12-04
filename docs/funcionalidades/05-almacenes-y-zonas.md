@@ -16,7 +16,7 @@ El [editor visual](07-editor-visual-del-almacen.md) amplía esta entrega: permit
 3. Añade «Estantería A»: tipo estantería, fila 2, columna 3, alto 5 y ancho 2.
 4. Añade «Bahía de salida»: fila 9, columna 8, alto 1 y ancho 3.
 5. En **Robots**, registra `NORTE-01`. En **Tareas**, crea una recogida y un destino.
-6. Vuelve a **Almacenes** y abre el de demostración: sus listas son independientes.
+6. Vuelve a **Almacenes** y crea o abre otro: sus listas son independientes.
 7. Detén y reinicia la API con la misma base. El plano, las zonas y los registros siguen ahí.
 
 El número de robots se calcula a partir de las altas reales. Crear «7 robots» de golpe sería confundir siete registros con siete procesos conectados. Para ejecutar el robot registrado en la web:
@@ -25,7 +25,7 @@ El número de robots se calcula a partir de las altas reales. Crear «7 robots»
 dotnet run --project src/Switchyard.Robot --configuration Release --no-build -- --work NORTE-01 http://localhost:5080
 ```
 
-El servidor obtiene el almacén a partir de ese identificador. El alta por consola anterior sigue usando el almacén de demostración; para otro almacén, utiliza el panel o envía `warehouseId` en `POST /api/robots`.
+El servidor obtiene el almacén a partir de ese identificador. Los clientes anteriores que omiten el almacén siguen usando el ID 1, que debe existir; para otro almacén, utiliza el panel o envía `warehouseId` en `POST /api/robots`.
 
 ## Contratos y reglas
 
@@ -72,7 +72,7 @@ Las pruebas de Chromium comprueban los enlaces de dos almacenes en una ventana d
 
 ## Migración sin borrar la demo anterior
 
-Antes había dos tablas. Ahora se crean `warehouses` y `warehouse_zones` y se añade `warehouse_id` a `robots` y `transport_tasks`. El almacén 1 se crea como «Almacén de demostración», de 12 × 12. Los identificadores, fechas, asignaciones y entregas anteriores se conservan.
+Antes había dos tablas. Ahora se crean `warehouses` y `warehouse_zones` y se añade `warehouse_id` a `robots` y `transport_tasks`. Desde la [entrega 24](24-demostracion-complementaria.md), el almacén 1 solo se crea durante esta migración si hay registros antiguos que lo necesitan; se llama «Almacén inicial» y mide 12 × 12. Los almacenes existentes conservan su nombre. Una instalación nueva empieza sin almacenes. Los identificadores, fechas, asignaciones y entregas anteriores se conservan.
 
 La conexión de migración desactiva las claves foráneas porque SQLite no permite añadir una referencia con valor por defecto no nulo cuando están activadas. Toda la modificación ocurre en una transacción y `foreign_key_check` comprueba las referencias antes de confirmar. Si falla, se revierte y la API no arranca. Las conexiones de los repositorios sí activan las claves foráneas. No se reutiliza la conexión de migración para atender clientes. [Reglas de ALTER TABLE de SQLite](https://www.sqlite.org/lang_altertable.html).
 

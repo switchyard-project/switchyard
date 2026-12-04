@@ -6,8 +6,8 @@
   <ItemGroup>
     <ProjectReference Include="../Switchyard.Robot/Switchyard.Robot.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
-  <Target Name="CopyDemoRobot" AfterTargets="Build">
-    <ItemGroup><DemoRobotFile Include="../Switchyard.Robot/bin/$(Configuration)/net10.0/*.dll;../Switchyard.Robot/bin/$(Configuration)/net10.0/*.deps.json;../Switchyard.Robot/bin/$(Configuration)/net10.0/*.runtimeconfig.json" /></ItemGroup>
-    <Copy SourceFiles="@(DemoRobotFile)" DestinationFolder="$(OutDir)robots" SkipUnchangedFiles="true" />
+  <Target Name="CopyLocalRobot" AfterTargets="Build">
+    <ItemGroup><LocalRobotFile Include="../Switchyard.Robot/bin/$(Configuration)/net10.0/*.dll;../Switchyard.Robot/bin/$(Configuration)/net10.0/*.deps.json;../Switchyard.Robot/bin/$(Configuration)/net10.0/*.runtimeconfig.json" /></ItemGroup>
+    <Copy SourceFiles="@(LocalRobotFile)" DestinationFolder="$(OutDir)robots" SkipUnchangedFiles="true" />
   </Target>
 </Project>

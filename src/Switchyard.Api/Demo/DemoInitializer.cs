@@ -3,30 +3,25 @@ using Switchyard.Api.Security;
 
 namespace Switchyard.Api.Demo;
 
-public sealed record DemoWarehouse(long Id, IReadOnlyList<string> RobotIds);
-
 public static class DemoInitializer
 {
-    public static DemoWarehouse? Initialize(string path, IHostEnvironment environment, IConfiguration configuration, AccountRepository accounts)
+    public static void Initialize(string path, IHostEnvironment environment, IConfiguration configuration, AccountRepository accounts)
     {
-        if (!environment.IsDevelopment() || !configuration.GetValue<bool>("Demo:Enabled"))
-        {
-            var email = configuration["Bootstrap:AdminEmail"];
-            var password = configuration["Bootstrap:AdminPassword"];
-            if (accounts.List().Count == 0 && !string.IsNullOrWhiteSpace(email) && password is { Length: >= 12 })
-                accounts.Save(null, new SaveUserRequest { Email = email, Password = password, Name = "Administrador", Role = "admin" });
-            return null;
-        }
+        if (!environment.IsDevelopment() || !configuration.GetValue<bool>("Demo:Enabled")) return;
         using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
         { DataSource = path, ForeignKeys = true, Pooling = false }.ToString());
         connection.Open();
         long warehouseId;
-        var robotIds = new List<string>();
         using (var transaction = connection.BeginTransaction(deferred: false))
         {
             using var command = connection.CreateCommand();
             command.Transaction = transaction;
-            command.CommandText = "CREATE TABLE IF NOT EXISTS demo_robots(robot_id TEXT PRIMARY KEY REFERENCES robots(id)); SELECT warehouse_id FROM demo_configuration WHERE id=1;";
+            command.CommandText = """
+                CREATE TABLE IF NOT EXISTS demo_configuration (
+                    id INTEGER PRIMARY KEY CHECK(id=1), warehouse_id INTEGER NOT NULL REFERENCES warehouses(id)
+                );
+                SELECT warehouse_id FROM demo_configuration WHERE id=1;
+                """;
             var existing = command.ExecuteScalar();
             if (existing is long value) warehouseId = value;
             else
@@ -64,7 +59,6 @@ public static class DemoInitializer
                     command.CommandText = """
                         INSERT INTO robots(id,name,registered_at,warehouse_id) VALUES($id,$name,$date,$warehouse);
                         INSERT INTO robot_positions(robot_id,warehouse_id,row_index,column_index) VALUES($id,$warehouse,$row,$column);
-                        INSERT INTO demo_robots(robot_id) VALUES($id);
                         """;
                     command.Parameters.AddWithValue("$id", Guid.NewGuid().ToString("N").ToUpperInvariant());
                     command.Parameters.AddWithValue("$name", name);
@@ -75,9 +69,6 @@ public static class DemoInitializer
                     command.ExecuteNonQuery();
                 }
             }
-            command.Parameters.Clear();
-            command.CommandText = "SELECT robot_id FROM demo_robots ORDER BY robot_id;";
-            using (var reader = command.ExecuteReader()) while (reader.Read()) robotIds.Add(reader.GetString(0));
             transaction.Commit();
         }
         var existingEmails = accounts.List().Select(user => user.Email).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -89,6 +80,5 @@ public static class DemoInitializer
             if (!existingEmails.Contains(email)) accounts.Save(null, new SaveUserRequest
             { Email = email, Name = name, Role = role, Password = password, WarehouseIds = [warehouseId] });
         }
-        return new DemoWarehouse(warehouseId, robotIds);
     }
 }

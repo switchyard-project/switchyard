@@ -4,7 +4,7 @@ Al abrir Switchyard aparece el inicio de sesión. Cada persona ve los almacenes 
 
 ## Probar los tres roles
 
-Compila la solución e inicia **Switchyard.Api** con su perfil habitual de Desarrollo. La primera ejecución prepara un almacén con estanterías, bahías, cargadores y tres robots. Los clientes .NET arrancan como procesos independientes cuando la API está escuchando.
+Compila la solución e inicia el proyecto **Switchyard.Api** con el perfil opcional **Switchyard.Demo**. Usa `data/demo.db`, separada de la base habitual. La primera ejecución prepara un almacén con estanterías, bahías, cargadores y tres robots. Los clientes .NET arrancan como procesos independientes cuando la API está escuchando.
 
 | Rol | Correo de demostración | Contraseña de demostración |
 | --- | --- | --- |
@@ -51,11 +51,11 @@ El aviso de Tareas indica si no hay robots automáticos en comunicación. Puedes
 
 ## Conectar robots simulados desde la web
 
-En Desarrollo, pulsa **Colocar en el plano** en la ficha, selecciona una estación de carga y pulsa **Conectar robot**. La API arranca su proceso .NET. Un robot colocado fuera del cargador no tiene carga inicial para este arranque. Una vez conectado puede salir a trabajar; no hay consumo porcentual simulado. [Recorrido y límites](funcionalidades/22-fichas-y-conexion-de-robots.md).
+En Desarrollo, pulsa **Colocar en el plano** en la ficha, selecciona una estación de carga y pulsa **Conectar robot**. La API arranca su proceso .NET. **Conectar robots del almacén** intenta conectar todos sus robots con las mismas reglas; las fichas muestran cuáles comunican. Si alguno falla, los demás pueden haberse iniciado. Ambas opciones requieren ser administrador o gestor del almacén. Un robot colocado fuera del cargador no tiene carga inicial para este arranque. Una vez conectado puede salir a trabajar; no hay consumo porcentual simulado. [Recorrido y límites](funcionalidades/22-fichas-y-conexion-de-robots.md).
 
 ## Conectar un cliente externo
 
-Los tres clientes de la demo se conectan automáticamente. Para otro robot:
+Puedes ejecutar el cliente en otra terminal o máquina, tanto para robots propios como para los de ejemplo:
 
 1. Regístralo con un nombre, por ejemplo «Reparto norte», en **Robots**. El servidor genera su ID.
 2. Colócalo en una celda libre.
@@ -82,8 +82,10 @@ La credencial permite a ese cliente trabajar solo como su robot. No permite crea
 
 ## Ejecutar sin datos de demostración
 
-Usa una base distinta de la demo, HTTPS y el entorno `Production`. Configura `Bootstrap:AdminEmail` y `Bootstrap:AdminPassword` mediante variables de entorno o el almacén de secretos del entorno. Se crea el primer administrador solo cuando aún no hay usuarios; una contraseña inicial debe tener al menos 12 caracteres. Los nombres de variables son `Bootstrap__AdminEmail`, `Bootstrap__AdminPassword` y `Database__Path`. No incluyas sus valores reales en el repositorio.
+El perfil **Switchyard.Api** empieza sin ejemplos y usa `data/switchyard.db`. Funciona también en Desarrollo con tus propios datos; no necesitas activar la demo para conectar robots locales. Antes del primer arranque, configura `Bootstrap:AdminEmail` y `Bootstrap:AdminPassword` mediante variables de entorno o el almacén de secretos del entorno. Se crea el primer administrador solo cuando aún no hay usuarios; una contraseña inicial debe tener al menos 12 caracteres. Los nombres de variables son `Bootstrap__AdminEmail`, `Bootstrap__AdminPassword` y `Database__Path`. No incluyas sus valores reales en el repositorio.
 
-Una instalación sin administrador inicial no ofrece registro anónimo. No reutilices una base de demostración en producción: contiene cuentas de contraseña pública. La preparación de la demo no se ejecuta en Production, pero tampoco borra cuentas existentes.
+Por ejemplo, define el correo en `Bootstrap__AdminEmail` y una contraseña propia en `Bootstrap__AdminPassword` en la terminal o en la configuración local del IDE; después inicia el perfil normal. Crea el primer almacén desde la web. El administrador inicial no depende de la demo y no se modifica al reiniciar. Puedes retirar esas variables después de crear la cuenta.
+
+Una instalación sin administrador inicial no ofrece registro anónimo. Para un despliegue usa HTTPS y `Production`. No reutilices una base de demostración en producción: contiene cuentas de contraseña pública. La preparación de la demo no se ejecuta en Production, pero tampoco borra cuentas existentes.
 
 Para un entorno de empresa siguen pendientes el despliegue y operación con HTTPS, copias de seguridad, gestión de claves de protección de datos, recuperación de cuentas y revisión de seguridad. Esta entrega es una simulación funcional, no un sistema para conducir maquinaria real.

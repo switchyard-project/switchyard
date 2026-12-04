@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Hosting;
+using Switchyard.Api.Data;
+using Switchyard.Contracts;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -9,9 +11,16 @@ internal sealed class TestApiFactory : WebApplicationFactory<Program>
 {
     private readonly string _databasePath;
 
-    public TestApiFactory(string databasePath)
+    public TestApiFactory(string databasePath, bool prepareWarehouse = true)
     {
         _databasePath = databasePath;
+        if (prepareWarehouse)
+        {
+            DatabaseInitializer.Initialize(databasePath);
+            var warehouses = new WarehouseRepository(databasePath);
+            if (warehouses.GetAll().Count == 0)
+                warehouses.Create(new CreateWarehouseRequest { Name = "Almacén de pruebas", Rows = 12, Columns = 12 });
+        }
     }
 
     public new HttpClient CreateClient()
@@ -43,6 +52,7 @@ internal sealed class TestApiFactory : WebApplicationFactory<Program>
         builder.UseEnvironment("Development");
         builder.UseSetting("Database:Path", _databasePath);
         builder.UseSetting("Demo:Enabled", "false");
+        builder.UseSetting("LocalRobots:AutoStart", "false");
         builder.UseSetting("Bootstrap:AdminEmail", "tests@switchyard.local");
         builder.UseSetting("Bootstrap:AdminPassword", "Tests.Password-2026!");
     }

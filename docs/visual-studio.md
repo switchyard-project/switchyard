@@ -1,13 +1,13 @@
 # Arrancar Switchyard en Visual Studio
 
-**Establece `Switchyard.Api` como proyecto de inicio.** Ese proyecto sirve la web y, con el perfil local de Desarrollo, inicia los tres procesos robot de la demo cuando la API está escuchando.
+**Establece `Switchyard.Api` como proyecto de inicio.** Ese proyecto sirve la web. El perfil **Switchyard.Api** trabaja con tus datos; **Switchyard.Demo** prepara ejemplos en una base separada y activa el arranque de clientes locales.
 
 ## Primera ejecución
 
 1. Abre `Switchyard.sln` con Visual Studio para Windows compatible con el SDK .NET 10 instalado y la carga de trabajo de ASP.NET/web.
 2. Compila la solución.
 3. Pulsa con el botón derecho en **Switchyard.Api → Establecer como proyecto de inicio**.
-4. Selecciona el perfil **Switchyard.Api** y pulsa F5 o Ctrl+F5.
+4. Para explorar los ejemplos, selecciona el perfil **Switchyard.Demo** y pulsa F5 o Ctrl+F5. Para tus propios almacenes, usa **Switchyard.Api** y configura antes el [primer administrador](acceso-y-roles.md#ejecutar-sin-datos-de-demostración).
 5. Abre <http://localhost:5080> si el IDE no abre el navegador.
 6. Entra con una [cuenta de demostración](acceso-y-roles.md), abre el almacén y crea una tarea escogiendo recogida y destino en el mapa.
 
@@ -21,7 +21,7 @@ Registra otro robot desde la web, colócalo en el plano y genera su credencial d
 - Define `SWITCHYARD_ROBOT_TOKEN` con la credencial emitida.
 - Mantén la API abierta e inicia una nueva instancia de Switchyard.Robot, o ejecuta el cliente desde la terminal.
 
-No publiques la credencial en `launchSettings.json`. Los perfiles compartidos contienen IDs de ejemplo que debes sustituir en tu configuración local. No arranques un segundo proceso con la identidad de uno de los robots que la demo ya está ejecutando.
+No publiques la credencial en `launchSettings.json`. Los perfiles compartidos contienen IDs de ejemplo que debes sustituir en tu configuración local. No arranques un segundo proceso con la identidad de un robot que ya está conectado.
 
 En PowerShell, desde la raíz:
 
