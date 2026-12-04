@@ -38,7 +38,7 @@ No hace falta un tablero para empezar. Si más adelante usamos GitHub Projects o
 
 ## 2. Trabajar en una rama por tarea
 
-`develop` reúne las entregas revisadas que estamos preparando. `main` conserva la versión estable de la demo. El trabajo nuevo sale de `develop` actualizado, en una rama por tarea, y vuelve mediante PR. No desarrollamos directamente sobre ninguna de las dos ramas compartidas. Este acuerdo sustituye, desde el 27 de noviembre de 2026, al flujo inicial que trabajaba únicamente con `main`.
+`develop` reúne las entregas revisadas que estamos preparando. `main` conserva la versión estable de la aplicación. El trabajo nuevo sale de `develop` actualizado, en una rama por tarea, y vuelve mediante PR. No desarrollamos directamente sobre ninguna de las dos ramas compartidas. Este acuerdo sustituye, desde el 27 de noviembre de 2026, al flujo inicial que trabajaba únicamente con `main`.
 
 Nombramos las ramas así:
 

@@ -1,3 +1,4 @@
+using Switchyard.Api;
 using Switchyard.Api.Data;
 using Switchyard.Api.Demo;
 using Switchyard.Api.Security;
@@ -10,8 +11,8 @@ builder.Services.AddSingleton(services => new AccountRepository(GetDatabasePath(
 builder.Services.AddProblemDetails();
 builder.Services.AddSingleton(services => new EventRepository(GetDatabasePath(services)));
 builder.Services.AddHostedService<RobotMonitor>();
-builder.Services.AddSingleton<DemoFleet>();
-builder.Services.AddHostedService(services => services.GetRequiredService<DemoFleet>());
+builder.Services.AddSingleton<LocalRobotFleet>();
+builder.Services.AddHostedService(services => services.GetRequiredService<LocalRobotFleet>());
 builder.Services.AddSingleton(services => new RobotRepository(GetDatabasePath(services)));
 builder.Services.AddSingleton(services => new TransportTaskRepository(GetDatabasePath(services)));
 builder.Services.AddSingleton(services => new TaskMovementRepository(GetDatabasePath(services)));
@@ -22,14 +23,23 @@ builder.Services.AddSingleton(services => new WarehouseActivityRepository(GetDat
 var app = builder.Build();
 
 DatabaseInitializer.Initialize(GetDatabasePath(app.Services));
-app.Services.GetRequiredService<DemoFleet>().Warehouse = DemoInitializer.Initialize(GetDatabasePath(app.Services),
-    app.Environment, app.Configuration, app.Services.GetRequiredService<AccountRepository>());
+var accounts = app.Services.GetRequiredService<AccountRepository>();
+BootstrapAdministrator(accounts, app.Configuration);
+DemoInitializer.Initialize(GetDatabasePath(app.Services), app.Environment, app.Configuration, accounts);
 app.UseExceptionHandler();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseAccessControl();
 app.MapControllers();
 app.Run();
+
+static void BootstrapAdministrator(AccountRepository accounts, IConfiguration configuration)
+{
+    var email = configuration["Bootstrap:AdminEmail"];
+    var password = configuration["Bootstrap:AdminPassword"];
+    if (accounts.List().Count == 0 && !string.IsNullOrWhiteSpace(email) && password is { Length: >= 12 })
+        accounts.Save(null, new SaveUserRequest { Email = email, Password = password, Name = "Administrador", Role = "admin" });
+}
 
 static string GetDatabasePath(IServiceProvider services)
 {

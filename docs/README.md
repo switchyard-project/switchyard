@@ -31,6 +31,7 @@ El [README principal](../README.md) presenta la aplicación. Aquí guardaremos l
 | [21 · Revisión frente a la asignatura](funcionalidades/21-revision-con-la-asignatura.md) | Comparación con los ejercicios, complejidad, duplicación y preparación de la defensa. |
 | [22 · Fichas y conexión de robots](funcionalidades/22-fichas-y-conexion-de-robots.md) | Controles por robot, minimapa y arranque local con carga inicial. |
 | [23 · Cálculo paralelo de rutas](funcionalidades/23-rutas-en-paralelo.md) | Instantánea del plano, Parallel.ForEach y comparación con el cálculo secuencial. |
+| [24 · Demostración complementaria](funcionalidades/24-demostracion-complementaria.md) | Datos de ejemplo opcionales, arranque normal, procesos locales y compatibilidad. |
 | [Acceso y roles](acceso-y-roles.md) | Cuentas de demo, permisos, gestión de usuarios y conexión de robots. |
 | [Criterios de código](criterios-de-codigo.md) | Cómo mantener el código sencillo, legible y verificable en las siguientes entregas. |
 | [Cómo trabajamos](flujo-de-trabajo.md) | Responsables, issues, ramas, commits, pull requests y criterios de revisión. Punto de entrada para colaboradores. |

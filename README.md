@@ -16,7 +16,7 @@
   <a href="docs/README.md">Documentación técnica</a>
 </p>
 
-> **Ya puedes probarlo:** entra con una [cuenta de demostración](docs/acceso-y-roles.md), abre el almacén preparado y crea una tarea escogiendo recogida y destino en el plano. Tres procesos .NET independientes ejecutan los robots; el mapa muestra sus movimientos y los avisos cuentan qué ocurre. Desde Robots puedes elegir asignación manual o automática; el cliente recorre el camino en ambos casos. Las entregas terminadas pasan al historial. Administradores, gestores y empleados tienen permisos diferentes, comprobados en el servidor.
+> **Ya puedes utilizarlo:** crea tus almacenes, diseña sus zonas y conecta robots desde sus fichas. Cada robot tiene su propio cliente .NET; el mapa muestra sus movimientos y los avisos cuentan qué ocurre. Puedes asignar tareas a mano o dejar que el servidor las reparta. Administradores, gestores y empleados tienen permisos diferentes. Para probarlo sin configurar todo, hay un [perfil opcional con datos de ejemplo](docs/ejecucion.md#primera-demostración).
 
 ## La idea
 
@@ -125,7 +125,7 @@ El mayor riesgo del proyecto es intentar resolver toda la robótica de un almac�
 | **1 · Una entrega completa — disponible** | Creamos la tarea en el panel, un cliente .NET la solicita y confirma su entrega; el panel muestra los cambios guardados. |
 | **1.1 · Un espacio propio — disponible** | Creamos almacenes, dibujamos y editamos zonas, y mantenemos separados robots y tareas. |
 | **1.2 · Operación y acceso — disponible** | Mapa de actividad, tareas por celdas, historial, avisos y tres roles con permisos por almacén. |
-| **1.3 · Demo preparada — disponible** | Tres robots .NET se inician con la API local y ejecutan las entregas que creamos desde el panel. |
+| **1.3 · Ejemplos opcionales — disponible** | Un perfil separado prepara un almacén y tres robots. Usa las mismas funciones que cualquier otro almacén. |
 | **2 · Un almacén compartido** | Varios robots se desplazan con reservas de espacio y esperas visibles. |
 | **3 · Rutas en paralelo — disponible** | El servidor calcula las rutas previstas de Actividad y permite comparar tiempos con el cálculo secuencial. |
 | **4 · Cuando algo falla** | Introducimos obstáculos y desconexiones, detectamos bloqueos y probamos una recuperación acotada. |
@@ -139,16 +139,24 @@ El panel se adapta a pantallas pequeñas y ya diferencia los permisos de cada pe
 
 ## Estado del repositorio y puesta en marcha
 
-Necesitas el **SDK de .NET 10**. Si utilizas Visual Studio, empieza por [los perfiles y proyectos de inicio](docs/visual-studio.md). Desde la raíz del repositorio, compila y arranca la API en una terminal:
+Necesitas el **SDK de .NET 10**. Si utilizas Visual Studio, empieza por [los perfiles y proyectos de inicio](docs/visual-studio.md). Para empezar con tus propios datos, configura el [primer administrador](docs/acceso-y-roles.md#ejecutar-sin-datos-de-demostración). Desde la raíz del repositorio:
 
 ```bash
 dotnet build Switchyard.sln --configuration Release
-dotnet run --project src/Switchyard.Api --configuration Release --no-build -- --urls http://localhost:5080
+dotnet run --project src/Switchyard.Api --configuration Release --no-build --launch-profile Switchyard.Api
 ```
 
-Abre [el panel de Switchyard](http://localhost:5080) y entra con **admin@switchyard.local**, contraseña de demo **Demo.Admin-2026!**. Abre el almacén preparado y crea una tarea desde el plano. La [guía de acceso](docs/acceso-y-roles.md) recoge también las cuentas de gestor y empleado, sus permisos y cómo conectar robots propios.
+Abre [el panel de Switchyard](http://localhost:5080), entra con tu cuenta y crea el primer almacén. El arranque normal no añade ejemplos.
 
-En Visual Studio basta con **Switchyard.Api** como proyecto de inicio para esta demo. No necesitas Node ni un frontend aparte. Las cuentas públicas y el arranque automático de robots se preparan solo en Desarrollo; no son una configuración de producción.
+Si prefieres explorar primero un almacén preparado, detén la API y elige este perfil:
+
+```bash
+dotnet run --project src/Switchyard.Api --configuration Release --no-build --launch-profile Switchyard.Demo
+```
+
+Utiliza una base separada (`data/demo.db`) y las [cuentas de ejemplo](docs/acceso-y-roles.md). Puedes cambiar sus zonas, robots y tareas: reiniciar conserva tus cambios. La demostración solo aporta datos; las funciones de la aplicación son las mismas.
+
+En Visual Studio basta con **Switchyard.Api** como proyecto de inicio y el perfil que quieras utilizar. No necesitas Node ni un frontend aparte. Las cuentas públicas y el arranque automático de robots se preparan solo en Desarrollo; no son una configuración de producción.
 
 La [guía de ejecución](docs/ejecucion.md) explica el recorrido, las pruebas y la configuración. Para preparar la exposición, consulta [operación del almacén](docs/funcionalidades/14-operacion-del-almacen.md), [flota y avisos](docs/funcionalidades/15-flota-avisos-y-demostracion.md) y [autenticación y permisos](docs/funcionalidades/16-autenticacion-y-permisos.md).
 

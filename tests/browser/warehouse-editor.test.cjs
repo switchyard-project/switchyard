@@ -32,7 +32,7 @@ before(async () => {
     baseUrl = `http://127.0.0.1:${port}`;
     server = spawn('dotnet', [path.join(root, 'src/Switchyard.Api/bin/Release/net10.0/Switchyard.Api.dll')], {
         cwd: path.join(root, 'src/Switchyard.Api'),
-        env: { ...process.env, ASPNETCORE_URLS: baseUrl, ASPNETCORE_ENVIRONMENT: 'Development', Demo__Enabled: 'false', Bootstrap__AdminEmail: 'browser@switchyard.local', Bootstrap__AdminPassword: 'Browser.Tests-2026!', Database__Path: path.join(directory, 'test.db') },
+        env: { ...process.env, ASPNETCORE_URLS: baseUrl, ASPNETCORE_ENVIRONMENT: 'Development', Demo__Enabled: 'false', LocalRobots__AutoStart: 'false', Bootstrap__AdminEmail: 'browser@switchyard.local', Bootstrap__AdminPassword: 'Browser.Tests-2026!', Database__Path: path.join(directory, 'test.db') },
         stdio: ['ignore', 'pipe', 'pipe']
     });
     let output = '';
@@ -636,24 +636,29 @@ test('an employee signs in, sees only assigned warehouses and creates a task wit
     await page.waitForURL('**/login.html');
 });
 
-test('the prepared demo starts three real .NET clients, executes a map task and archives it with a notification', { timeout: 75000 }, async t => {
+test('sample data, warehouse connections and automatic startup work independently with real .NET clients', { timeout: 100000 }, async t => {
     const listener = net.createServer();
     await new Promise(resolve => listener.listen(0, '127.0.0.1', resolve));
     const port = listener.address().port;
     await new Promise(resolve => listener.close(resolve));
     const demoUrl = `http://127.0.0.1:${port}`;
-    const demo = spawn('dotnet', [path.join(root, 'src/Switchyard.Api/bin/Release/net10.0/Switchyard.Api.dll')], {
-        cwd: path.join(root, 'src/Switchyard.Api'), env: { ...process.env, ASPNETCORE_URLS: demoUrl,
-            ASPNETCORE_ENVIRONMENT: 'Development', Demo__Enabled: 'true', Database__Path: path.join(directory, 'demo.db') }, stdio: ['ignore', 'pipe', 'pipe']
-    });
-    let output = ''; demo.stdout.on('data', data => { output += data; }); demo.stderr.on('data', data => { output += data; });
-    const exited = once(demo, 'exit');
-    t.after(async () => { if (demo.exitCode === null) demo.kill(); await exited; });
-    for (let attempt = 0; attempt < 100; attempt++) {
-        try { if ((await nativeFetch(`${demoUrl}/api/auth/csrf`)).ok) break; } catch { }
-        if (attempt === 99 || demo.exitCode !== null) throw new Error(output);
-        await new Promise(resolve => setTimeout(resolve, 100));
+    let demo, exited, output;
+    async function startApi(seed, autoStart) {
+        demo = spawn('dotnet', [path.join(root, 'src/Switchyard.Api/bin/Release/net10.0/Switchyard.Api.dll')], {
+            cwd: path.join(root, 'src/Switchyard.Api'), env: { ...process.env, ASPNETCORE_URLS: demoUrl,
+                ASPNETCORE_ENVIRONMENT: 'Development', Demo__Enabled: String(seed), LocalRobots__AutoStart: String(autoStart),
+                Database__Path: path.join(directory, 'demo.db') }, stdio: ['ignore', 'pipe', 'pipe']
+        });
+        output = ''; demo.stdout.on('data', data => { output += data; }); demo.stderr.on('data', data => { output += data; });
+        exited = once(demo, 'exit');
+        for (let attempt = 0; attempt < 100; attempt++) {
+            try { if ((await nativeFetch(`${demoUrl}/api/auth/csrf`)).ok) return; } catch { }
+            if (attempt === 99 || demo.exitCode !== null) throw new Error(output);
+            await new Promise(resolve => setTimeout(resolve, 100));
+        }
     }
+    t.after(async () => { if (demo.exitCode === null) demo.kill(); await exited; });
+    await startApi(true, false);
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     t.after(() => context.close());
     await context.clearCookies();
@@ -666,7 +671,13 @@ test('the prepared demo starts three real .NET clients, executes a map task and 
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
     await page.waitForURL(demoUrl + '/');
     await page.getByRole('link', { name: 'Abrir almacén', exact: true }).click();
-    await page.getByText(/Demostración: 3 clientes .NET en ejecución/).waitFor({ timeout: 15000 });
+    await page.locator('#activity-summary').filter({ hasText: '3 robots · 0 conectados' }).waitFor();
+    assert.doesNotMatch(output, /en espera de tareas/);
+    await page.getByRole('link', { name: 'Robots', exact: true }).click();
+    await page.getByRole('button', { name: 'Conectar robots del almacén', exact: true }).click();
+    await page.locator('#connections-message').filter({ hasText: 'Conexiones solicitadas' }).waitFor();
+    await page.getByRole('link', { name: 'Actividad', exact: true }).click();
+    await page.locator('#activity-summary').filter({ hasText: '3 robots · 3 conectados' }).waitFor({ timeout: 15000 });
     assert.match(output, /en espera de tareas/);
     await page.getByRole('link', { name: 'Tareas', exact: true }).click();
     await chooseCell(page, 'pickup', 2, 1); await chooseCell(page, 'destination', 2, 2);
@@ -679,6 +690,34 @@ test('the prepared demo starts three real .NET clients, executes a map task and 
     assert.equal(await page.locator('.task-row').count(), 0);
     await page.getByRole('link', { name: 'Historial', exact: true }).click();
     await page.getByRole('heading', { name: /Tarea #1 · Completada/ }).waitFor();
+    const warehouseId = new URL(page.url()).searchParams.get('warehouse');
+    for (let attempt = 0; ; attempt++) {
+        const robots = await page.request.get(`${demoUrl}/api/robots?warehouseId=${warehouseId}`).then(response => response.json());
+        if (robots.every(robot => [[1, 1], [1, 12], [12, 12]].some(([row, column]) => robot.position.row === row && robot.position.column === column))) break;
+        assert.ok(attempt < 30, 'Robots must return to charging before restarting the local clients');
+        await new Promise(resolve => setTimeout(resolve, 500));
+    }
+    // An ordinary warehouse and robot must also participate in startup, without a demo registry.
+    const ownWarehouseId = await page.evaluate(async () => {
+        const { token } = await fetch('/api/auth/csrf').then(response => response.json());
+        async function write(url, body, method = 'POST') {
+            const response = await fetch(url, { method, headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token }, body: JSON.stringify(body) });
+            if (!response.ok) throw new Error(await response.text());
+            return response.json();
+        }
+        const own = await write('/api/warehouses', { name: 'Empresa independiente', rows: 4, columns: 4 });
+        await write(`/api/warehouses/${own.id}/zones`, { name: 'Carga', kind: 'charging', startRow: 1, startColumn: 1, rows: 1, columns: 1 });
+        const robot = await write('/api/robots', { name: 'Robot propio', warehouseId: own.id });
+        await write(`/api/robots/${robot.id}/position`, { row: 1, column: 1 }, 'PUT');
+        return own.id;
+    });
+    demo.kill(); await exited;
+    await startApi(false, true);
+    await page.goto(`${demoUrl}/warehouse.html?warehouse=${warehouseId}`);
+    await page.locator('#activity-summary').filter({ hasText: '3 robots · 3 conectados' }).waitFor({ timeout: 15000 });
+    await page.goto(`${demoUrl}/warehouse.html?warehouse=${ownWarehouseId}`);
+    await page.locator('#activity-summary').filter({ hasText: '1 robots · 1 conectados' }).waitFor({ timeout: 15000 });
+    assert.equal((output.match(/en espera de tareas/g) ?? []).length, 4);
     assert.deepEqual(errors, []);
 });
 

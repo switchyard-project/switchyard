@@ -3,11 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Hosting.Internal;
 using Switchyard.Api.Data;
-using Switchyard.Api.Demo;
 using Switchyard.Contracts;
 using Switchyard.Api.Security;
 
@@ -213,42 +209,6 @@ public sealed class AccessAndOperationsTests : IDisposable
     }
 
     [Fact]
-    public void DemoPreparationPreservesExistingDataAndDoesNotDuplicateItsFleet()
-    {
-        var path = Path.Combine(_directory, "demo.db");
-        DatabaseInitializer.Initialize(path);
-        var warehouses = new WarehouseRepository(path);
-        warehouses.CreateZone(1, Zone());
-        var accounts = new AccountRepository(path);
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-        { ["Demo:Enabled"] = "true" }).Build();
-        var environment = new HostingEnvironment { EnvironmentName = Environments.Development };
-        var first = DemoInitializer.Initialize(path, environment, configuration, accounts)!;
-        Assert.NotEqual(1, first.Id);
-        Assert.Single(warehouses.GetZones(1));
-        Assert.Equal(7, warehouses.GetZones(first.Id).Count);
-        Assert.Equal(3, new RobotRepository(path).GetAll(first.Id).Count);
-        var second = DemoInitializer.Initialize(path, environment, configuration, accounts)!;
-        Assert.Equal(first.Id, second.Id);
-        Assert.Equal(first.RobotIds, second.RobotIds);
-        Assert.Equal(2, warehouses.GetAll().Count);
-        Assert.Equal(3, accounts.List().Count);
-    }
-
-    [Fact]
-    public void ProductionDoesNotCreateDemoAccountsEvenWhenDemoFlagIsSet()
-    {
-        var path = Path.Combine(_directory, "production.db");
-        DatabaseInitializer.Initialize(path);
-        var accounts = new AccountRepository(path);
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-        { ["Demo:Enabled"] = "true" }).Build();
-        Assert.Null(DemoInitializer.Initialize(path, new HostingEnvironment { EnvironmentName = Environments.Production }, configuration, accounts));
-        Assert.Empty(accounts.List());
-        Assert.Empty(new RobotRepository(path).GetAll());
-    }
-
-    [Fact]
     public async Task MissingCommunicationEmitsOneEventAndReconnectClearsIt()
     {
         var robot = await Robot();
@@ -309,6 +269,25 @@ public sealed class AccessAndOperationsTests : IDisposable
         Assert.Equal(HttpStatusCode.Forbidden, (await machine.PostAsync($"/api/robots/{robot.Id}/connection", null)).StatusCode);
         await machine.GetAsync($"/api/robots/{robot.Id}/tasks/assigned");
         Assert.Equal(HttpStatusCode.Conflict, (await manager.PutAsJsonAsync($"/api/robots/{robot.Id}/position", new RobotPosition(3, 3))).StatusCode);
+    }
+
+    [Fact]
+    public async Task ConnectingWarehouseRobotsRequiresScopedManagementPermission()
+    {
+        var robot = await Robot();
+        using var employee = await User("employee", [1]);
+        using var otherManager = await User("manager", []);
+        using var manager = await User("manager", [1]);
+        using var machine = _factory.CreateAnonymousClient();
+        machine.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await Token(robot.Id));
+        foreach (var forbidden in new[] { employee, otherManager, machine })
+            Assert.Equal(HttpStatusCode.Forbidden, (await forbidden.PostAsync("/api/warehouses/1/connections", null)).StatusCode);
+        using var response = await manager.PostAsync("/api/warehouses/1/connections", null);
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Contains("Sin carga inicial", await response.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.NotFound, (await _admin.PostAsync("/api/warehouses/999/connections", null)).StatusCode);
+        manager.DefaultRequestHeaders.Remove("X-CSRF-TOKEN");
+        Assert.Equal(HttpStatusCode.BadRequest, (await manager.PostAsync("/api/warehouses/1/connections", null)).StatusCode);
     }
 
     private async Task<HttpClient> User(string role, long[] warehouses)

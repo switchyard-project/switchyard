@@ -19,6 +19,15 @@ public sealed class WarehousesController(WarehouseRepository warehouses, Warehou
     public ActionResult<WarehouseActivityResponse> GetActivity(long id, bool parallel = true) =>
         warehouses.GetById(id) is { } warehouse ? Ok(activity.Get(warehouse, parallel)) : NotFound();
 
+    [HttpPost("{id:long}/connections")]
+    public IActionResult ConnectRobots(long id, [FromServices] LocalRobotFleet fleet)
+    {
+        if (warehouses.GetById(id) is null) return NotFound();
+        var errors = fleet.StartWarehouse(id);
+        return errors.Count == 0 ? Ok(new { message = "Conexiones solicitadas. Consulta el estado de cada robot." })
+            : Problem(statusCode: 409, title: $"Algunos robots no se pudieron conectar. {string.Join(" ", errors)}");
+    }
+
     [HttpPost]
     public ActionResult<WarehouseResponse> Create(CreateWarehouseRequest request)
     {

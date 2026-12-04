@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
 using Switchyard.Api.Data;
-using Switchyard.Api.Demo;
 using Switchyard.Api.Security;
 using Switchyard.Contracts;
 
@@ -46,11 +45,12 @@ public sealed class RobotsController : ControllerBase
     }
 
     [HttpPost("{id}/connection")]
-    public IActionResult Connect(string id, [FromServices] DemoFleet fleet)
+    public IActionResult Connect(string id, [FromServices] LocalRobotFleet fleet)
     {
         if (_robots.GetById(id) is null) return NotFound();
-        return fleet.StartRobot(id) ? Ok(new { message = "Cliente iniciado. Esperando comunicación del robot." })
-            : Problem(statusCode: 409, title: fleet.Error);
+        var error = fleet.StartRobot(id);
+        return error is null ? Ok(new { message = "Cliente iniciado. Esperando comunicación del robot." })
+            : Problem(statusCode: 409, title: error);
     }
 
     [HttpPost("{id}/credential")]
@@ -75,7 +75,7 @@ public sealed class RobotsController : ControllerBase
     }
 
     [HttpPut("{id}/position")]
-    public ActionResult<RobotPosition> SetPosition(string id, RobotPosition position, [FromServices] DemoFleet fleet)
+    public ActionResult<RobotPosition> SetPosition(string id, RobotPosition position, [FromServices] LocalRobotFleet fleet)
     {
         var robot = _robots.GetById(id);
         if (robot is null)

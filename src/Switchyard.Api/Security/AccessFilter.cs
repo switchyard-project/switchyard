@@ -57,7 +57,7 @@ public sealed class AccessFilter(AccountRepository accounts, RobotRepository rob
             if (argument.Value is CreateTransportTaskRequest task) ids.Add(task.WarehouseId);
             if (argument.Value is RegisterRobotRequest robot) ids.Add(robot.WarehouseId);
             if (argument.Key == "warehouseId" && argument.Value is long warehouseId) ids.Add(warehouseId);
-            if (argument.Key == "id" && controller is "Warehouses" or "Events" or "Demo" && argument.Value is long id) ids.Add(id);
+            if (argument.Key == "id" && controller is "Warehouses" or "Events" && argument.Value is long id) ids.Add(id);
             if (argument.Key is "id" or "taskId" && controller is "TransportTasks" or "TaskMovement" && argument.Value is long taskId)
                 ids.Add(tasks.GetById(taskId)?.WarehouseId ?? -1);
             if ((argument.Key == "robotId" || argument.Key == "id" && controller == "Robots") && argument.Value is string robotId)

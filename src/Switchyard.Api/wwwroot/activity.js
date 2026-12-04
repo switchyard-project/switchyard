@@ -9,7 +9,7 @@ async function refresh() {
     try {
         const { zones, robots, tasks, routes, parallel } = await requestJson(`/api/warehouses/${warehouse.id}/activity`);
         drawPlan(document.querySelector("#live-map"), warehouse, zones, robots, routes);
-        document.querySelector("#activity-summary").textContent = `${robots.length} robots · ${tasks.filter(t => t.status === "assigned").length} tareas en curso · ${tasks.filter(t => t.status === "pending").length} pendientes`;
+        document.querySelector("#activity-summary").textContent = `${robots.length} robots · ${robots.filter(robot => robot.isConnected).length} conectados · ${tasks.filter(t => t.status === "assigned").length} tareas en curso · ${tasks.filter(t => t.status === "pending").length} pendientes`;
         document.querySelector("#activity-robots").replaceChildren(...robots.map(robot => {
             const card = document.createElement("p"); card.className = "zone-entry";
             const task = tasks.find(task => task.robotId === robot.id && task.status === "assigned");
@@ -29,29 +29,3 @@ async function refresh() {
 document.querySelector("#refresh-button").addEventListener("click", refresh);
 setInterval(() => { if (!document.hidden) refresh(); }, 1000);
 await refresh();
-
-if (warehouse) {
-    const panel = document.createElement("section"); panel.className = "saved-zones";
-    const message = document.createElement("p"); message.setAttribute("role", "status");
-    const button = document.createElement("button"); button.className = "secondary-button"; button.type = "button";
-    button.textContent = "Reiniciar robots detenidos"; button.dataset.permission = "manage";
-    panel.append(message, button);
-    async function demoStatus() {
-        try {
-            const status = await requestJson(`/api/warehouses/${warehouse.id}/demo`);
-            panel.hidden = !status.enabled;
-            message.textContent = status.error ?? `Demostración: ${status.running} clientes .NET en ejecución. Los robots automáticos reciben trabajo del servidor; los manuales esperan tu asignación desde Tareas.`;
-            button.disabled = status.running === 3;
-        } catch { message.textContent = "No se pudo consultar la flota de demostración."; }
-    }
-    button.addEventListener("click", async () => {
-        button.disabled = true;
-        try { await requestJson(`/api/warehouses/${warehouse.id}/demo`, { method: "POST" }); }
-        catch (error) { message.textContent = error.message; }
-        await demoStatus();
-    });
-    panel.hidden = true;
-    document.querySelector("#main").append(panel);
-    await demoStatus();
-    setInterval(() => { if (!document.hidden) demoStatus(); }, 5000);
-}
