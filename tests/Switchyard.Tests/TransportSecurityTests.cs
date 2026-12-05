@@ -59,7 +59,9 @@ public sealed class TransportSecurityTests : IDisposable
         var request = new CertificateRequest("CN=Switchyard test", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         var names = new SubjectAlternativeNameBuilder(); names.AddIpAddress(address); names.AddDnsName("localhost");
         request.CertificateExtensions.Add(names.Build());
-        using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddHours(1));
+        using var generated = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddHours(1));
+        // Schannel needs a key container accessible to Windows TLS, not just an in-memory RSA key.
+        using var certificate = X509CertificateLoader.LoadPkcs12(generated.Export(X509ContentType.Pkcs12), null);
         using var factory = new TestApiFactory(Path.Combine(_directory, "https.db"));
         factory.UseKestrel(options => options.ListenAnyIP(0, listener => listener.UseHttps(certificate)));
         factory.StartServer();
