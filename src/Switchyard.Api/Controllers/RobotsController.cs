@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
 using Switchyard.Api.Data;
-using Switchyard.Api.Security;
 using Switchyard.Contracts;
 
 namespace Switchyard.Api.Controllers;
@@ -21,7 +20,7 @@ public sealed class RobotsController : ControllerBase
     }
 
     [HttpPost]
-    public ActionResult<RobotResponse> Register(RegisterRobotRequest request)
+    public ActionResult<RobotResponse> Register(RegisterRobotRequest request, [FromServices] LocalRobotFleet fleet)
     {
         if (_warehouses.GetById(request.WarehouseId) is null) return NotFound();
         var id = request.Name is null ? request.Id : Guid.NewGuid().ToString("N").ToUpperInvariant();
@@ -34,14 +33,14 @@ public sealed class RobotsController : ControllerBase
                 detail: $"Ya existe un robot con el identificador '{request.Id}'.");
         }
 
-        return CreatedAtAction(nameof(GetById), new { id = robot.Id }, robot);
+        return CreatedAtAction(nameof(GetById), new { id = robot.Id }, fleet.Describe(robot));
     }
 
     [HttpPut("{id}/control-mode")]
-    public ActionResult<RobotResponse> SetControlMode(string id, SetRobotControlModeRequest request)
+    public ActionResult<RobotResponse> SetControlMode(string id, SetRobotControlModeRequest request, [FromServices] LocalRobotFleet fleet)
     {
         if (!_robots.SetControlMode(id, request.ControlMode)) return NotFound();
-        return Ok(_robots.GetById(id));
+        return Ok(fleet.Describe(_robots.GetById(id)!));
     }
 
     [HttpPost("{id}/connection")]
@@ -53,15 +52,39 @@ public sealed class RobotsController : ControllerBase
             : Problem(statusCode: 409, title: error);
     }
 
-    [HttpPost("{id}/credential")]
-    public IActionResult CreateCredential(string id, [FromServices] AccountRepository accounts)
+    [HttpDelete("{id}/connection")]
+    public IActionResult Disconnect(string id, [FromServices] LocalRobotFleet fleet)
+    {
+        if (_robots.GetById(id) is not { } robot) return NotFound();
+        var error = fleet.StopRobot(id);
+        return error is null ? Ok(new
+        {
+            message = robot.ClientKind == "local"
+            ? "Cliente local detenido. La tarea y la posición se conservan."
+            : "Acceso del cliente externo revocado. Su proceso se gestiona en el otro equipo."
+        })
+            : Problem(statusCode: 409, title: error);
+    }
+
+    [HttpPost("{id}/restart")]
+    public IActionResult Restart(string id, [FromServices] LocalRobotFleet fleet)
     {
         if (_robots.GetById(id) is null) return NotFound();
-        return Ok(new { token = accounts.IssueRobotToken(id) });
+        var error = fleet.RestartRobot(id);
+        return error is null ? Ok(new { message = "Cliente reiniciado. Esperando comunicación; su tarea se conserva." })
+            : Problem(statusCode: 409, title: error);
+    }
+
+    [HttpPost("{id}/credential")]
+    public IActionResult CreateCredential(string id, [FromServices] LocalRobotFleet fleet)
+    {
+        if (_robots.GetById(id) is null) return NotFound();
+        var (token, error) = fleet.CreateExternalCredential(id);
+        return error is null ? Ok(new { token }) : Problem(statusCode: 409, title: error);
     }
 
     [HttpGet("{id}")]
-    public ActionResult<RobotResponse> GetById(string id)
+    public ActionResult<RobotResponse> GetById(string id, [FromServices] LocalRobotFleet fleet)
     {
         var robot = _robots.GetById(id);
         if (robot is null)
@@ -71,7 +94,7 @@ public sealed class RobotsController : ControllerBase
                 title: "No se ha encontrado el robot.");
         }
 
-        return Ok(robot);
+        return Ok(fleet.Describe(robot));
     }
 
     [HttpPut("{id}/position")]
@@ -111,9 +134,9 @@ public sealed class RobotsController : ControllerBase
     }
 
     [HttpGet]
-    public ActionResult<IReadOnlyList<RobotResponse>> GetAll(long warehouseId = 1)
+    public ActionResult<IReadOnlyList<RobotResponse>> GetAll([FromServices] LocalRobotFleet fleet, long warehouseId = 1)
     {
         if (_warehouses.GetById(warehouseId) is null) return NotFound();
-        return Ok(_robots.GetAll(warehouseId));
+        return Ok(_robots.GetAll(warehouseId).Select(fleet.Describe).ToList());
     }
 }

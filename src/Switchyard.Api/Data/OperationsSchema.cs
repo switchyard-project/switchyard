@@ -18,6 +18,16 @@ internal static class OperationsSchema
             command.CommandText = "ALTER TABLE robots ADD COLUMN control_mode TEXT NOT NULL DEFAULT 'automatic' CHECK(control_mode IN ('manual','automatic'));";
             command.ExecuteNonQuery();
         }
+        command.CommandText = "SELECT COUNT(*) FROM pragma_table_info('robots') WHERE name = 'client_kind';";
+        if ((long)command.ExecuteScalar()! == 0)
+        {
+            // Old registrations may belong to another machine: never adopt them automatically.
+            command.CommandText = """
+                ALTER TABLE robots ADD COLUMN client_kind TEXT NOT NULL DEFAULT 'external' CHECK(client_kind IN ('local','external'));
+                ALTER TABLE robots ADD COLUMN connection_enabled INTEGER NOT NULL DEFAULT 1 CHECK(connection_enabled IN (0,1));
+                """;
+            command.ExecuteNonQuery();
+        }
         command.CommandText = """
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE COLLATE NOCASE,

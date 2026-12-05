@@ -57,7 +57,7 @@ public static class DemoInitializer
                 {
                     command.Parameters.Clear();
                     command.CommandText = """
-                        INSERT INTO robots(id,name,registered_at,warehouse_id) VALUES($id,$name,$date,$warehouse);
+                        INSERT INTO robots(id,name,registered_at,warehouse_id,client_kind) VALUES($id,$name,$date,$warehouse,'local');
                         INSERT INTO robot_positions(robot_id,warehouse_id,row_index,column_index) VALUES($id,$warehouse,$row,$column);
                         """;
                     command.Parameters.AddWithValue("$id", Guid.NewGuid().ToString("N").ToUpperInvariant());

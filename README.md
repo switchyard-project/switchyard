@@ -126,6 +126,7 @@ El mayor riesgo del proyecto es intentar resolver toda la robótica de un almac�
 | **1.1 · Un espacio propio — disponible** | Creamos almacenes, dibujamos y editamos zonas, y mantenemos separados robots y tareas. |
 | **1.2 · Operación y acceso — disponible** | Mapa de actividad, tareas por celdas, historial, avisos y tres roles con permisos por almacén. |
 | **1.3 · Ejemplos opcionales — disponible** | Un perfil separado prepara un almacén y tres robots. Usa las mismas funciones que cualquier otro almacén. |
+| **1.4 · Red y conexiones — disponible** | Acceso por LAN con HTTPS, desconexión y reinicio local, revocación de clientes externos y reanudación de tareas. |
 | **2 · Un almacén compartido** | Varios robots se desplazan con reservas de espacio y esperas visibles. |
 | **3 · Rutas en paralelo — disponible** | El servidor calcula las rutas previstas de Actividad y permite comparar tiempos con el cálculo secuencial. |
 | **4 · Cuando algo falla** | Introducimos obstáculos y desconexiones, detectamos bloqueos y probamos una recuperación acotada. |
@@ -135,7 +136,7 @@ El registro, el panel, el movimiento por celdas, el acceso por roles y una demo 
 
 ### El almacén en el bolsillo
 
-El panel se adapta a pantallas pequeñas y ya diferencia los permisos de cada persona. Un empleado puede consultar y crear tareas en sus almacenes desde el navegador. Una app móvil propia sigue siendo opcional. Para entrar desde un teléfono real hay que configurar acceso de red y HTTPS; la demo local no publica el servidor en Internet.
+El panel se adapta a pantallas pequeñas y ya diferencia los permisos de cada persona. Un empleado puede consultar y crear tareas en sus almacenes desde el navegador. Una app móvil propia sigue siendo opcional. Los perfiles de desarrollo ya escuchan por HTTPS en la red local y mantienen el acceso desde el servidor. Para entrar desde otro dispositivo, prepara una vez su [nombre y certificado de confianza](docs/red-local.md). No se publica el servidor en Internet.
 
 ## Estado del repositorio y puesta en marcha
 
@@ -146,7 +147,7 @@ dotnet build Switchyard.sln --configuration Release
 dotnet run --project src/Switchyard.Api --configuration Release --no-build --launch-profile Switchyard.Api
 ```
 
-Abre [el panel de Switchyard](http://localhost:5080), entra con tu cuenta y crea el primer almacén. El arranque normal no añade ejemplos.
+Abre [el panel de Switchyard](http://localhost:5080), entra con tu cuenta y crea el primer almacén. El arranque normal no añade ejemplos. También ofrece HTTPS por red en el puerto 7080; la [guía de red local](docs/red-local.md) explica la preparación inicial de los dispositivos.
 
 Si prefieres explorar primero un almacén preparado, detén la API y elige este perfil:
 

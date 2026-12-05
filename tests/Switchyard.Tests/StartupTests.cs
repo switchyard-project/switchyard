@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting.Internal;
@@ -31,6 +32,22 @@ public sealed class StartupTests : IDisposable
         using var afterRestart = restarted.CreateClient();
         Assert.Equal("Empresa", Assert.Single((await afterRestart.GetFromJsonAsync<WarehouseResponse[]>("/api/warehouses"))!).Name);
         Assert.Single((await afterRestart.GetFromJsonAsync<UserView[]>("/api/users"))!);
+    }
+
+    [Theory]
+    [InlineData("not-an-email", "Valid.Password-2026!")]
+    [InlineData("initial@example.test", "short")]
+    public void InvalidBootstrapConfigurationFailsBeforeCreatingAnUnusableAccount(string email, string password)
+    {
+        using var original = new TestApiFactory(DatabasePath, prepareWarehouse: false);
+        using var factory = original.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Bootstrap:AdminEmail", email);
+            builder.UseSetting("Bootstrap:AdminPassword", password);
+        });
+        var error = Assert.Throws<InvalidOperationException>(() => factory.StartServer());
+        Assert.Contains("Bootstrap", error.Message);
+        Assert.Empty(new AccountRepository(DatabasePath).List());
     }
 
     [Theory]
@@ -121,7 +138,10 @@ public sealed class StartupTests : IDisposable
         DatabaseInitializer.Initialize(DatabasePath);
         DatabaseInitializer.Initialize(DatabasePath);
         Assert.Equal("Almacén inicial", Assert.Single(new WarehouseRepository(DatabasePath).GetAll()).Name);
-        Assert.Equal(1, new RobotRepository(DatabasePath).GetById("OLD")!.WarehouseId);
+        var migrated = new RobotRepository(DatabasePath).GetById("OLD")!;
+        Assert.Equal(1, migrated.WarehouseId);
+        Assert.Equal("external", migrated.ClientKind);
+        Assert.True(migrated.ConnectionEnabled);
         Assert.Empty(new AccountRepository(DatabasePath).List());
         Assert.Empty(Tables("demo_%"));
     }

@@ -147,6 +147,9 @@ public sealed class TransportTaskRepository
             if (command.ExecuteScalar() as string != RobotControlMode.Automatic) return null;
         }
 
+        command.CommandText = "SELECT connection_enabled FROM robots WHERE id=$robotId;";
+        if (command.ExecuteScalar() is not long enabled || enabled == 0) return null;
+
         AssignmentMap? map = null;
         foreach (var task in ReadPendingTasks(command, useShortestPath))
         {
@@ -206,6 +209,7 @@ public sealed class TransportTaskRepository
             UPDATE transport_tasks
             SET completed = 1
             WHERE id = $id AND robot_id = $robotId AND (pickup_row IS NULL OR completed = 1)
+                AND (completed = 1 OR EXISTS (SELECT 1 FROM robots WHERE id=$robotId AND connection_enabled=1))
             RETURNING id, pickup, destination, robot_id, completed, warehouse_id,
                 pickup_row, pickup_column, destination_row, destination_column, route_step, picked_up;
             """;
@@ -304,7 +308,7 @@ public sealed class TransportTaskRepository
                     SELECT 1 FROM robot_signals s WHERE s.robot_id = p.robot_id AND s.status <> 'offline'
                         AND s.last_seen >= strftime('%Y-%m-%dT%H:%M:%fZ','now',$communicationWindow)
                 ) AND EXISTS (
-                    SELECT 1 FROM robots r WHERE r.id = p.robot_id AND r.control_mode = 'automatic'
+                    SELECT 1 FROM robots r WHERE r.id = p.robot_id AND r.control_mode = 'automatic' AND r.connection_enabled = 1
                 ) AND NOT EXISTS (
                     SELECT 1 FROM transport_tasks t WHERE t.robot_id = p.robot_id AND t.completed = 0
                 )

@@ -14,6 +14,8 @@ export function createRobotCard(initial, warehouse, refresh) {
     mode.append(new Option("Automático", "automatic"), new Option("Manual", "manual")); label.append(mode);
     const place = document.createElement("button"); place.type = "button"; place.className = "secondary-button"; place.textContent = "Colocar en el plano";
     const connect = document.createElement("button"); connect.type = "button"; connect.className = "secondary-button"; connect.textContent = "Conectar robot";
+    const disconnect = document.createElement("button"); disconnect.type = "button"; disconnect.className = "secondary-button";
+    const restart = document.createElement("button"); restart.type = "button"; restart.className = "secondary-button"; restart.textContent = "Reiniciar cliente";
     const message = document.createElement("p"); message.className = "form-message"; message.setAttribute("role", "status");
     const identity = document.createElement("details"); identity.dataset.permission = "manage";
     const summary = document.createElement("summary"); summary.textContent = "Conectar cliente .NET";
@@ -21,7 +23,7 @@ export function createRobotCard(initial, warehouse, refresh) {
     const credential = document.createElement("button"); credential.type = "button"; credential.className = "secondary-button"; credential.textContent = "Generar credencial";
     const output = document.createElement("pre"); output.style.whiteSpace = "pre-wrap";
     identity.append(summary, id, credential, output);
-    actions.append(label, place, connect); card.append(actions, message, identity);
+    actions.append(label, place, connect, disconnect, restart); card.append(actions, message, identity);
 
     function update(value) {
         robot = value;
@@ -30,11 +32,20 @@ export function createRobotCard(initial, warehouse, refresh) {
         time.textContent = new Date(robot.registeredAt).toLocaleDateString("es");
         card.querySelector(".robot-position").textContent = robot.position ? `Fila ${robot.position.row}, columna ${robot.position.column}` : "Sin colocar";
         card.querySelector(".robot-mode").textContent = robot.controlMode === "manual" ? "Asignación manual" : "Asignación automática";
-        card.querySelector(".record-label").textContent = robot.isConnected ? "En comunicación" : "Desconectado";
+        const states = { starting: "Iniciando cliente", online: "En comunicación", offline: "Sin comunicación",
+            stopped: "Cliente detenido", failed: "Error del cliente", unresponsive: "Cliente sin respuesta",
+            suspended: robot.clientKind === "local" ? "Detenido por un gestor" : "Acceso externo revocado" };
+        card.querySelector(".record-label").textContent = states[robot.connectionState] ?? "Sin comunicación";
+        disconnect.textContent = robot.clientKind === "local" ? "Desconectar robot" : "Revocar acceso externo";
+        connect.hidden = !robot.localControlAvailable;
+        restart.hidden = !robot.localControlAvailable || !robot.localProcessRunning;
+        disconnect.disabled = busy || !robot.connectionEnabled && !robot.localProcessRunning;
+        restart.disabled = busy;
         if (!busy) mode.value = robot.controlMode;
-        mode.disabled = credential.disabled = busy;
-        place.disabled = busy || robot.isConnected;
-        connect.disabled = busy || robot.isConnected;
+        mode.disabled = busy;
+        credential.disabled = busy || robot.localProcessRunning;
+        place.disabled = busy || robot.isConnected || robot.localProcessRunning;
+        connect.disabled = busy || robot.isConnected || robot.localProcessRunning;
     }
     async function perform(action) {
         if (busy) return;
@@ -50,6 +61,14 @@ export function createRobotCard(initial, warehouse, refresh) {
     connect.addEventListener("click", () => perform(async () => {
         const result = await requestJson(`/api/robots/${robot.id}/connection`, { method: "POST" }); return result.message;
     }));
+    disconnect.addEventListener("click", () => {
+        if (!confirm("Se interrumpirá su conexión. La tarea y la posición se conservan. ¿Continuar?")) return;
+        perform(async () => (await requestJson(`/api/robots/${robot.id}/connection`, { method: "DELETE" })).message);
+    });
+    restart.addEventListener("click", () => {
+        if (!confirm("Se reiniciará el proceso local y retomará su tarea. ¿Continuar?")) return;
+        perform(async () => (await requestJson(`/api/robots/${robot.id}/restart`, { method: "POST" })).message);
+    });
     credential.addEventListener("click", () => {
         if (!confirm("La nueva credencial sustituye a la anterior. ¿Continuar?")) return;
         perform(async () => { const result = await requestJson(`/api/robots/${robot.id}/credential`, { method: "POST" });
@@ -57,7 +76,7 @@ export function createRobotCard(initial, warehouse, refresh) {
     });
     place.addEventListener("click", async () => {
         const dialog = document.createElement("dialog");
-        dialog.innerHTML = '<h2>Colocar robot</h2><p>Elige una celda libre. Para conectarlo necesita una estación de carga.</p><div class="live-map"></div><p role="status"></p><form method="dialog"><button class="secondary-button">Cancelar</button></form>';
+        dialog.innerHTML = '<h2>Colocar robot</h2><p>Elige una celda libre. La primera conexión local necesita una estación de carga; las reconexiones conservan su posición.</p><div class="live-map"></div><p role="status"></p><form method="dialog"><button class="secondary-button">Cancelar</button></form>';
         dialog.setAttribute("aria-label", `Colocar ${robot.name ?? robot.id}`);
         document.body.append(dialog);
         dialog.addEventListener("close", () => dialog.remove(), { once: true });
@@ -73,7 +92,8 @@ export function createRobotCard(initial, warehouse, refresh) {
                 saving = true;
                 try {
                     await setRobotPosition(robot.id, cell.row, cell.column);
-                    message.textContent = zones.some(zone => zone.kind === "charging" && zoneContainsCell(zone, cell))
+                    message.textContent = robot.clientKind === "local" ? "Posición guardada. Puedes reanudar su cliente local."
+                        : zones.some(zone => zone.kind === "charging" && zoneContainsCell(zone, cell))
                         ? "Robot colocado en carga. Ya puedes conectarlo." : "Robot colocado sin carga inicial. Llévalo a un cargador para conectarlo.";
                     dialog.close(); await refresh(); await refresh();
                 } catch (error) { status.textContent = error.message; }

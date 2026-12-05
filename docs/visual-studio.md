@@ -11,6 +11,8 @@
 5. Abre <http://localhost:5080> si el IDE no abre el navegador.
 6. Entra con una [cuenta de demostración](acceso-y-roles.md), abre el almacén y crea una tarea escogiendo recogida y destino en el mapa.
 
+Ambos perfiles mantienen HTTP local en 5080 y escuchan HTTPS por red en 7080. Prepara una vez el certificado de desarrollo y, para otro dispositivo, su confianza y nombre siguiendo [red local](red-local.md). Visual Studio puede solicitar confianza para el certificado local.
+
 No tienes que iniciar Contracts ni Tests. Los tres robots preparados ya son procesos .NET independientes, aunque el servidor los haya lanzado para facilitar la exposición.
 
 ## Depurar un robot propio

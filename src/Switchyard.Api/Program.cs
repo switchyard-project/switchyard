@@ -27,6 +27,7 @@ var accounts = app.Services.GetRequiredService<AccountRepository>();
 BootstrapAdministrator(accounts, app.Configuration);
 DemoInitializer.Initialize(GetDatabasePath(app.Services), app.Environment, app.Configuration, accounts);
 app.UseExceptionHandler();
+app.UseTransportSecurity();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseAccessControl();
@@ -37,8 +38,14 @@ static void BootstrapAdministrator(AccountRepository accounts, IConfiguration co
 {
     var email = configuration["Bootstrap:AdminEmail"];
     var password = configuration["Bootstrap:AdminPassword"];
-    if (accounts.List().Count == 0 && !string.IsNullOrWhiteSpace(email) && password is { Length: >= 12 })
-        accounts.Save(null, new SaveUserRequest { Email = email, Password = password, Name = "Administrador", Role = "admin" });
+    if (accounts.List().Count != 0 || email is null && password is null) return;
+    var administrator = new SaveUserRequest { Email = email ?? "", Password = password, Name = "Administrador", Role = "admin" };
+    var errors = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
+    if (password is null || !System.ComponentModel.DataAnnotations.Validator.TryValidateObject(administrator,
+        new System.ComponentModel.DataAnnotations.ValidationContext(administrator), errors, validateAllProperties: true))
+        throw new InvalidOperationException("Revisa Bootstrap:AdminEmail y Bootstrap:AdminPassword: correo válido y contraseña de 12 a 128 caracteres.");
+    if (accounts.Save(null, administrator) is null)
+        throw new InvalidOperationException("No se pudo crear el administrador inicial. Revisa la configuración Bootstrap.");
 }
 
 static string GetDatabasePath(IServiceProvider services)
