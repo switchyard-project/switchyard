@@ -29,7 +29,13 @@ internal static class Program
             return 1;
         }
 
-        using var httpClient = new HttpClient
+        if (serverUri.Scheme == Uri.UriSchemeHttp && !serverUri.IsLoopback)
+        {
+            Console.Error.WriteLine("Usa HTTPS para conectar por red. HTTP solo está permitido en el propio equipo.");
+            return 1;
+        }
+        using var handler = new HttpClientHandler { AllowAutoRedirect = false };
+        using var httpClient = new HttpClient(handler)
         {
             BaseAddress = serverUri,
             Timeout = TimeSpan.FromSeconds(10)
@@ -55,6 +61,10 @@ internal static class Program
         catch (HttpRequestException exception) when (mode == "--auto" && exception.StatusCode == HttpStatusCode.NotFound)
         {
             Console.Error.WriteLine($"No se encontró el robot {args[0]}. Regístralo antes de esperar asignaciones.");
+        }
+        catch (HttpRequestException exception) when (exception.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            Console.Error.WriteLine("La credencial ha sido retirada o ya no es válida. El cliente se detiene; solicita una nueva desde su ficha.");
         }
         catch (HttpRequestException exception)
         {

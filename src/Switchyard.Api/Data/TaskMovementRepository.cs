@@ -104,7 +104,8 @@ public sealed class TaskMovementRepository
         command.CommandText = """
             SELECT w.id, w.rows, w.columns
             FROM robot_positions p JOIN warehouses w ON w.id = p.warehouse_id
-            WHERE p.robot_id = $robotId AND p.row_index = $expectedRow AND p.column_index = $expectedColumn
+            WHERE EXISTS (SELECT 1 FROM robots WHERE id=$robotId AND connection_enabled=1)
+                AND p.robot_id = $robotId AND p.row_index = $expectedRow AND p.column_index = $expectedColumn
                 AND EXISTS (SELECT 1 FROM transport_tasks WHERE robot_id = $robotId AND completed = 1)
                 AND NOT EXISTS (SELECT 1 FROM transport_tasks WHERE robot_id = $robotId AND completed = 0);
             """;
@@ -144,7 +145,8 @@ public sealed class TaskMovementRepository
                 p.row_index, p.column_index
             FROM transport_tasks t JOIN warehouses w ON w.id = t.warehouse_id
             LEFT JOIN robot_positions p ON p.robot_id = t.robot_id
-            WHERE t.id = $taskId AND t.robot_id = $robotId AND t.pickup_row IS NOT NULL;
+            WHERE t.id = $taskId AND t.robot_id = $robotId AND t.pickup_row IS NOT NULL
+                AND EXISTS (SELECT 1 FROM robots WHERE id=$robotId AND connection_enabled=1);
             """;
         using var reader = command.ExecuteReader();
         if (!reader.Read()) return null;

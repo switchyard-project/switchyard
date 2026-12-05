@@ -10,7 +10,7 @@ La [entrega 24](24-demostracion-complementaria.md) separa la preparación de dat
 
 `LocalRobotFleet` conecta clientes de cualquier almacén desde Robots, o al arrancar si se configura `LocalRobots:AutoStart=true`. Cada uno ejecuta `dotnet Switchyard.Robot.dll --auto ID URL` con una credencial propia transmitida por el entorno. El perfil opcional Switchyard.Demo activa tanto los datos como el arranque local, pero ninguna de las dos funciones necesita la otra.
 
-El servicio conserva únicamente los procesos que él ha creado y los detiene al cerrar la API. Actividad informa de los robots con comunicación reciente, incluidos los externos. La conexión local requiere Development y una dirección HTTP de bucle local; no sustituye un supervisor de producción.
+La [entrega 25](25-red-y-ciclo-de-vida.md) limita el arranque conjunto a clientes locales habilitados y añade desconexión, reinicio y revocación externa. El servicio conserva únicamente los procesos que él ha creado y los detiene al cerrar la API. Actividad informa de los robots con comunicación reciente, incluidos los externos. La conexión local requiere Development y una dirección interna HTTP de bucle local o HTTPS válida; no sustituye un supervisor de producción.
 
 ## Identidad y compatibilidad
 

@@ -30,7 +30,7 @@ internal sealed class TestApiFactory : WebApplicationFactory<Program>
         return client;
     }
 
-    public HttpClient CreateAnonymousClient() => base.CreateClient();
+    public HttpClient CreateAnonymousClient() => base.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
 
     public static async Task SignInAsync(HttpClient client, string email, string password)
     {

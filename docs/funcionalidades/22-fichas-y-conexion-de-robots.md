@@ -1,5 +1,7 @@
 # 22 · Fichas, colocación visual y conexión de robots
 
+> Evolución posterior: la [entrega 25](25-red-y-ciclo-de-vida.md) añade HTTPS por red, desconexión, reinicio y arranque limitado a clientes locales habilitados. Las reglas vigentes se reflejan a continuación.
+
 Issue: [#58](https://github.com/switchyard-project/switchyard/issues/58).
 
 Cada ficha reúne su modo de asignación, **Colocar en el plano** y **Conectar robot**. El empleado consulta; el administrador y el gestor del almacén utilizan los controles. El nombre sigue separado del ID. Las fichas conservan su identidad DOM al actualizarse: no se pierde el foco ni se cierra una ficha por cada consulta.
@@ -14,15 +16,15 @@ Cada ficha reúne su modo de asignación, **Colocar en el plano** y **Conectar r
 4. Puedes colocarlo en un pasillo, pero Conectar robot responderá que falta carga inicial. Colócalo en el cargador y conecta.
 5. La API inicia un cliente .NET independiente. La ficha pasa a En comunicación cuando recibe sus peticiones. Elige Manual o Automático en esa misma ficha; cambiar modo conserva la tarea activa.
 
-El botón evita abrir una terminal para cada robot simulado. No conecta maquinaria física ni inicia aplicaciones en otros ordenadores. La conexión local requiere Development, el ejecutable compilado y una dirección HTTP de bucle local de la API. Las credenciales y el cliente externo siguen disponibles en el desplegable avanzado.
+El botón evita abrir una terminal para cada robot simulado. No conecta maquinaria física ni inicia aplicaciones en otros ordenadores. La conexión local requiere Development, el ejecutable compilado y una dirección interna HTTP de bucle local o HTTPS válida de la API. Las credenciales y el cliente externo siguen disponibles en el desplegable avanzado.
 
 ## Carga inicial y límites
 
-La batería es una **regla de arranque de la simulación local**: un proceso nuevo solo se inicia desde una zona charging. No se simulan porcentajes, consumo, tiempos de recarga ni descarga durante el recorrido. Una vez conectado puede salir a realizar tareas y regresar a carga. Si se detiene fuera de carga, se puede recolocar estando desconectado y arrancar desde el cargador.
+La batería es una **regla de arranque de la simulación local**: preparar por primera vez un registro como cliente local requiere una zona charging. No se simulan porcentajes, consumo, tiempos de recarga ni descarga durante el recorrido. Una vez conectado puede salir a realizar tareas y regresar a carga. Si se detiene fuera de carga, puede reanudarse donde estaba conservando su tarea.
 
 La regla se comprueba en el servidor al solicitar el arranque local; no es una política de autenticación de los clientes externos ya existentes. Un cliente externo usa su credencial de máquina y conserva el protocolo anterior. Ampliar la batería a cualquier dispositivo requeriría modelar y persistir su energía, no deducirla de su posición en cada paso.
 
-No se permite recolocar desde la web un robot con comunicación reciente o con un proceso local vivo. Los procesos locales son propiedad de la instancia API que los inició y terminan al cerrarla. Los robots se conectan con el botón. El arranque automático opcional (`LocalRobots:AutoStart=true`) intenta conectar los robots de todos los almacenes; es independiente de los datos de ejemplo. No se implementa todavía desconexión individual desde la web.
+No se permite recolocar desde la web un robot con comunicación reciente o con un proceso local vivo. Los procesos locales son propiedad de la instancia API que los inició y terminan al cerrarla. Los robots se conectan con el botón. El arranque automático opcional (`LocalRobots:AutoStart=true`) intenta conectar solo los locales habilitados de todos los almacenes; es independiente de los datos de ejemplo. La ficha permite desconectar y reiniciar clientes locales, y revocar el acceso de externos.
 
 ## API y métodos
 

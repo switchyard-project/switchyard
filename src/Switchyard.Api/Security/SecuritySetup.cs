@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Antiforgery;
@@ -52,6 +53,23 @@ public static class SecuritySetup
                 { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
         });
         builder.Services.AddScoped<AccessFilter>();
+    }
+
+    public static void UseTransportSecurity(this WebApplication app)
+    {
+        app.Use(async (context, next) =>
+        {
+            var remote = context.Connection.RemoteIpAddress;
+            var loopbackPeer = remote is not null && IPAddress.IsLoopback(remote.IsIPv4MappedToIPv6 ? remote.MapToIPv4() : remote);
+            var loopbackHost = Uri.TryCreate($"http://{context.Request.Host}/", UriKind.Absolute, out var host) && host.IsLoopback;
+            if (!context.Request.IsHttps && !(app.Environment.IsDevelopment() && loopbackPeer && loopbackHost))
+            {
+                context.Response.StatusCode = StatusCodes.Status400BadRequest;
+                await context.Response.WriteAsJsonAsync(new { title = "El acceso por red requiere HTTPS. Usa la dirección segura del servidor." });
+                return;
+            }
+            await next();
+        });
     }
 
     public static void UseAccessControl(this WebApplication app)

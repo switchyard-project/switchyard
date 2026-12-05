@@ -26,6 +26,7 @@ Entra con una cuenta, prueba sus opciones y pulsa **Salir** antes de cambiar de 
 | Asignar tareas a robots | Sí | Sus almacenes | No |
 | Cambiar modo manual/automático | Sí | Sus almacenes | No |
 | Registrar/colocar robots y emitir sus credenciales | Sí | Sus almacenes | No |
+| Conectar, desconectar, reiniciar locales o revocar acceso externo | Sí | Sus almacenes | No |
 | Dibujar, editar o borrar zonas | Sí | Sus almacenes | No |
 | Crear almacenes | Sí | No | No |
 | Crear cuentas, cambiar permisos y desactivar usuarios | Sí | No | No |
@@ -51,7 +52,7 @@ El aviso de Tareas indica si no hay robots automáticos en comunicación. Puedes
 
 ## Conectar robots simulados desde la web
 
-En Desarrollo, pulsa **Colocar en el plano** en la ficha, selecciona una estación de carga y pulsa **Conectar robot**. La API arranca su proceso .NET. **Conectar robots del almacén** intenta conectar todos sus robots con las mismas reglas; las fichas muestran cuáles comunican. Si alguno falla, los demás pueden haberse iniciado. Ambas opciones requieren ser administrador o gestor del almacén. Un robot colocado fuera del cargador no tiene carga inicial para este arranque. Una vez conectado puede salir a trabajar; no hay consumo porcentual simulado. [Recorrido y límites](funcionalidades/22-fichas-y-conexion-de-robots.md).
+En Desarrollo, pulsa **Colocar en el plano** en la ficha, selecciona una estación de carga y pulsa **Conectar robot**. La API arranca su proceso .NET. **Conectar clientes locales** intenta iniciar los ya preparados como locales y habilitados; las fichas muestran cuáles comunican. Si alguno falla, los demás pueden haberse iniciado. Ambas opciones requieren ser administrador o gestor del almacén. Un robot colocado fuera del cargador no tiene carga inicial para este arranque. Una vez conectado puede salir a trabajar; no hay consumo porcentual simulado. Desde la misma ficha puedes **Desconectar robot** o **Reiniciar cliente**: se conservan posición y tarea, también fuera de carga. El arranque conjunto respeta las desconexiones voluntarias. Los registros antiguos se conservan como externos hasta que prepares individualmente su ejecución local. [Recorrido y límites](funcionalidades/25-red-y-ciclo-de-vida.md).
 
 ## Conectar un cliente externo
 
@@ -59,7 +60,7 @@ Puedes ejecutar el cliente en otra terminal o máquina, tanto para robots propio
 
 1. Regístralo con un nombre, por ejemplo «Reparto norte», en **Robots**. El servidor genera su ID.
 2. Colócalo en una celda libre.
-3. Abre **Conectar cliente .NET → Generar credencial** en su ficha. Copia el ID y la credencial. Emitir otra invalida la anterior.
+3. Abre **Conectar cliente .NET → Generar credencial** en su ficha. Copia el ID y la credencial. Emitir otra invalida la anterior. Si hay un proceso local vivo, desconéctalo antes.
 4. Configura la variable de entorno y arranca el cliente, sustituyendo los ejemplos por los valores de la ficha.
 
 macOS/Linux:
@@ -76,13 +77,17 @@ $env:SWITCHYARD_ROBOT_TOKEN = 'CREDENCIAL_DE_LA_FICHA'
 dotnet run --project src/Switchyard.Robot --configuration Release --no-build -- --auto ID_DEL_ROBOT http://localhost:5080
 ```
 
+Los comandos anteriores son para el equipo servidor. Desde otro equipo utiliza una URL HTTPS válida, por ejemplo `https://switchyard.dev.internal:7080`, con la [preparación de red y certificados](red-local.md). El cliente rechaza HTTP remoto.
+
+**Revocar acceso externo** invalida su credencial. No apaga el ordenador remoto: el cliente .NET termina al recibir 401. Para reconectarlo, emite una nueva credencial e inicia el proceso en su equipo. El servidor no lo adoptará en el arranque automático.
+
 El argumento histórico `--auto` mantiene el cliente ejecutándose: tanto la asignación manual como la automática se eligen desde la web. No hace falta modificar ese comando para cambiar el modo.
 
 La credencial permite a ese cliente trabajar solo como su robot. No permite crear usuarios, editar el plano ni controlar otro robot. No la guardes en Git ni en un perfil de ejecución compartido.
 
 ## Ejecutar sin datos de demostración
 
-El perfil **Switchyard.Api** empieza sin ejemplos y usa `data/switchyard.db`. Funciona también en Desarrollo con tus propios datos; no necesitas activar la demo para conectar robots locales. Antes del primer arranque, configura `Bootstrap:AdminEmail` y `Bootstrap:AdminPassword` mediante variables de entorno o el almacén de secretos del entorno. Se crea el primer administrador solo cuando aún no hay usuarios; una contraseña inicial debe tener al menos 12 caracteres. Los nombres de variables son `Bootstrap__AdminEmail`, `Bootstrap__AdminPassword` y `Database__Path`. No incluyas sus valores reales en el repositorio.
+El perfil **Switchyard.Api** empieza sin ejemplos y usa `data/switchyard.db`. Funciona también en Desarrollo con tus propios datos; no necesitas activar la demo para conectar robots locales. Antes del primer arranque, configura `Bootstrap:AdminEmail` y `Bootstrap:AdminPassword` mediante variables de entorno o el almacén de secretos del entorno. Se crea el primer administrador solo cuando aún no hay usuarios; se valida el correo y la contraseña inicial debe tener entre 12 y 128 caracteres. Si la configuración está incompleta o es inválida, el arranque falla con un mensaje explicativo. Los nombres de variables son `Bootstrap__AdminEmail`, `Bootstrap__AdminPassword` y `Database__Path`. No incluyas sus valores reales en el repositorio.
 
 Por ejemplo, define el correo en `Bootstrap__AdminEmail` y una contraseña propia en `Bootstrap__AdminPassword` en la terminal o en la configuración local del IDE; después inicia el perfil normal. Crea el primer almacén desde la web. El administrador inicial no depende de la demo y no se modifica al reiniciar. Puedes retirar esas variables después de crear la cuenta.
 

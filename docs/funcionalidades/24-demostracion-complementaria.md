@@ -1,5 +1,7 @@
 # 24 · La demostración como complemento
 
+> Evolución posterior: la [entrega 25](25-red-y-ciclo-de-vida.md) añade HTTPS por red, desconexión, reinicio y arranque limitado a clientes locales habilitados. Las reglas vigentes se reflejan a continuación.
+
 Issue: [#62](https://github.com/switchyard-project/switchyard/issues/62).
 
 La demostración aporta un almacén preparado para probar Switchyard. Crear almacenes, gestionar permisos, conectar robots y ejecutar tareas funciona igual con datos propios. Esta entrega separa responsabilidades que habían acabado bajo el nombre de «demo».
@@ -31,9 +33,9 @@ Una base anterior puede conservar `demo_robots`, pero el código ya no la lee ni
 
 `LocalRobotFleet` sigue siendo un `BackgroundService`. Su diccionario solo contiene procesos creados por esta instancia; el estado del almacén sigue en SQLite y cada cliente usa HTTP con su credencial individual.
 
-- **`StartRobot`** comprueba existencia, proceso vivo, comunicación reciente, Development y posición en carga. Lanza el cliente fijo compilado con `ProcessStartInfo`, sin shell y con el token en el entorno. Devuelve el error de esa operación o `null` si no hay error; ya no hay un mensaje mutable compartido entre almacenes.
+- **`StartRobot`** comprueba existencia, proceso vivo, comunicación reciente, Development y posición; la primera preparación local exige carga, las reanudaciones conservan la posición. Lanza el cliente fijo compilado con `ProcessStartInfo`, sin shell y con el token en el entorno. Devuelve el error de esa operación o `null` si no hay error; ya no hay un mensaje mutable compartido entre almacenes.
 - **`TryPlaceRobot`** comparte el bloqueo con el arranque. Impide mover desde la web un proceso local vivo o un robot que aún comunica. `RobotRepository.TrySetPosition` conserva la validación de ocupación y límites.
-- **`StartWarehouse`** recorre los robots del almacén y aplica `StartRobot` a cada uno. Recoge los errores identificando el robot. No deshace conexiones correctas porque otro haya fallado.
+- **`StartWarehouse`** recorre los clientes locales habilitados del almacén y aplica `StartRobot` a cada uno. Recoge los errores identificando el robot. No deshace conexiones correctas porque otro haya fallado.
 - **`ExecuteAsync`** espera a que la API escuche y solo inicia clientes automáticamente si `LocalRobots:AutoStart=true` en Development. Recorre todos los almacenes, no una lista de ejemplos. Los rechazos se registran y pueden reintentarse desde la web.
 - Al cerrar normalmente, detiene solo sus hijos y marca su señal como `offline` tras confirmar la salida. Así un reinicio inmediato no confunde la comunicación anterior con un cliente todavía vivo. Una caída brusca depende del umbral habitual de quince segundos.
 
@@ -67,7 +69,7 @@ El perfil normal conserva `data/switchyard.db`; el de ejemplos usa `data/demo.db
 
 `StartupTests` comprueba instalación vacía, administrador independiente, creación de almacén propio, persistencia, preparación explícita solo en Development, conservación de ediciones y compatibilidad con el marcador antiguo. Las pruebas de permisos intentan la conexión conjunta como empleado, gestor de otro almacén y robot, y sin antifalsificación.
 
-Chromium prepara ejemplos sin procesos, conecta tres clientes desde el botón general, crea una tarea y verifica entrega, aviso e historial. Después crea un almacén propio y reinicia con la demo desactivada: arranca cuatro clientes reales y conserva los datos. El resto de pruebas mantiene el recorrido de conexión individual y asignación manual sin demo.
+Chromium prepara ejemplos sin procesos, conecta tres clientes desde el botón general, crea una tarea y verifica entrega, aviso e historial. Después crea un almacén propio y reinicia con la demo desactivada: comprueba el arranque de los locales habilitados y conserva los datos. La entrega 25 amplía el recorrido para excluir un cliente suspendido y un externo. El resto de pruebas mantiene el recorrido de conexión individual y asignación manual sin demo.
 
 - **¿Por qué no eliminar por completo la demo?** El escenario preparado ahorra configuración y ayuda a repetir una exposición. Solo necesita aportar datos.
 - **¿Por qué dos opciones en vez de una?** Cargar ejemplos y ejecutar clientes son decisiones distintas. Se puede inspeccionar un plano parado o arrancar robots propios sin ejemplos.

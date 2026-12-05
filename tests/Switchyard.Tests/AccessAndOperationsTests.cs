@@ -283,8 +283,8 @@ public sealed class AccessAndOperationsTests : IDisposable
         foreach (var forbidden in new[] { employee, otherManager, machine })
             Assert.Equal(HttpStatusCode.Forbidden, (await forbidden.PostAsync("/api/warehouses/1/connections", null)).StatusCode);
         using var response = await manager.PostAsync("/api/warehouses/1/connections", null);
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        Assert.Contains("Sin carga inicial", await response.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("external", (await _admin.GetFromJsonAsync<RobotResponse>($"/api/robots/{robot.Id}"))!.ClientKind);
         Assert.Equal(HttpStatusCode.NotFound, (await _admin.PostAsync("/api/warehouses/999/connections", null)).StatusCode);
         manager.DefaultRequestHeaders.Remove("X-CSRF-TOKEN");
         Assert.Equal(HttpStatusCode.BadRequest, (await manager.PostAsync("/api/warehouses/1/connections", null)).StatusCode);

@@ -32,7 +32,7 @@ before(async () => {
     baseUrl = `http://127.0.0.1:${port}`;
     server = spawn('dotnet', [path.join(root, 'src/Switchyard.Api/bin/Release/net10.0/Switchyard.Api.dll')], {
         cwd: path.join(root, 'src/Switchyard.Api'),
-        env: { ...process.env, ASPNETCORE_URLS: baseUrl, ASPNETCORE_ENVIRONMENT: 'Development', Demo__Enabled: 'false', LocalRobots__AutoStart: 'false', Bootstrap__AdminEmail: 'browser@switchyard.local', Bootstrap__AdminPassword: 'Browser.Tests-2026!', Database__Path: path.join(directory, 'test.db') },
+        env: { ...process.env, ASPNETCORE_URLS: baseUrl.replace("127.0.0.1", "0.0.0.0"), ASPNETCORE_ENVIRONMENT: 'Development', Demo__Enabled: 'false', LocalRobots__AutoStart: 'false', Bootstrap__AdminEmail: 'browser@switchyard.local', Bootstrap__AdminPassword: 'Browser.Tests-2026!', Database__Path: path.join(directory, 'test.db') },
         stdio: ['ignore', 'pipe', 'pipe']
     });
     let output = '';
@@ -542,7 +542,8 @@ test('shows an automatic robot return to a charger after finishing its delivery'
     await cell(2).waitFor();
     const robotDll = path.join(root, 'src/Switchyard.Robot/bin/Release/net10.0/Switchyard.Robot.dll');
     const credential = await fetch(`${baseUrl}/api/robots/${robotId}/credential`, { method: 'POST' }).then(response => response.json());
-    const worker = spawn('dotnet', [robotDll, '--auto', robotId, baseUrl], { env: { ...process.env, SWITCHYARD_ROBOT_TOKEN: credential.token }, windowsHide: true, stdio: ['ignore', 'pipe', 'inherit'] });
+    const worker = spawn('dotnet', [robotDll, '--auto', robotId, baseUrl], { env: { ...process.env, SWITCHYARD_ROBOT_TOKEN: credential.token }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    let clientError = ''; worker.stderr.on('data', data => { clientError += data; });
     const workerExit = once(worker, 'exit');
     t.after(async () => {
         if (worker.exitCode === null && worker.signalCode === null) worker.kill();
@@ -556,6 +557,14 @@ test('shows an automatic robot return to a charger after finishing its delivery'
     await cell(1).waitFor({ timeout: 14000 });
     const afterReturn = await page.request.get(`${baseUrl}/api/tasks/${task.id}`).then(response => response.json());
     assert.deepEqual(afterReturn, delivered);
+    await page.goto(`${baseUrl}/robots.html?warehouse=${warehouse.id}`);
+    page.once('dialog', dialog => dialog.accept());
+    await page.getByRole('button', { name: 'Revocar acceso externo', exact: true }).click();
+    await page.getByText('Acceso externo revocado', { exact: true }).waitFor();
+    const [exitCode] = await workerExit;
+    assert.equal(exitCode, 1);
+    assert.match(clientError, /credencial ha sido retirada/);
+    assert.equal((await fetch(`${baseUrl}/api/robots/${robotId}`, { headers: { Authorization: `Bearer ${credential.token}` } })).status, 401);
 });
 
 test('the operational map is fixed, read-only and uses the warehouse heading in both themes', async t => {
@@ -674,7 +683,7 @@ test('sample data, warehouse connections and automatic startup work independentl
     await page.locator('#activity-summary').filter({ hasText: '3 robots · 0 conectados' }).waitFor();
     assert.doesNotMatch(output, /en espera de tareas/);
     await page.getByRole('link', { name: 'Robots', exact: true }).click();
-    await page.getByRole('button', { name: 'Conectar robots del almacén', exact: true }).click();
+    await page.getByRole('button', { name: 'Conectar clientes locales', exact: true }).click();
     await page.locator('#connections-message').filter({ hasText: 'Conexiones solicitadas' }).waitFor();
     await page.getByRole('link', { name: 'Actividad', exact: true }).click();
     await page.locator('#activity-summary').filter({ hasText: '3 robots · 3 conectados' }).waitFor({ timeout: 15000 });
@@ -709,15 +718,26 @@ test('sample data, warehouse connections and automatic startup work independentl
         await write(`/api/warehouses/${own.id}/zones`, { name: 'Carga', kind: 'charging', startRow: 1, startColumn: 1, rows: 1, columns: 1 });
         const robot = await write('/api/robots', { name: 'Robot propio', warehouseId: own.id });
         await write(`/api/robots/${robot.id}/position`, { row: 1, column: 1 }, 'PUT');
+        await write(`/api/robots/${robot.id}/connection`, null);
         return own.id;
     });
+    await page.evaluate(async ({ demoId, ownId }) => {
+        const { token } = await fetch('/api/auth/csrf').then(response => response.json());
+        const robots = await fetch(`/api/robots?warehouseId=${demoId}`).then(response => response.json());
+        const suspended = robots.find(robot => robot.name === 'Cometa');
+        const stop = await fetch(`/api/robots/${suspended.id}/connection`, { method: 'DELETE', headers: { 'X-CSRF-TOKEN': token } });
+        if (!stop.ok) throw new Error(await stop.text());
+        const external = await fetch('/api/robots', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token },
+            body: JSON.stringify({ name: 'Cliente de otro equipo', warehouseId: ownId }) });
+        if (!external.ok) throw new Error(await external.text());
+    }, { demoId: warehouseId, ownId: ownWarehouseId });
     demo.kill(); await exited;
     await startApi(false, true);
     await page.goto(`${demoUrl}/warehouse.html?warehouse=${warehouseId}`);
-    await page.locator('#activity-summary').filter({ hasText: '3 robots · 3 conectados' }).waitFor({ timeout: 15000 });
+    await page.locator('#activity-summary').filter({ hasText: '3 robots · 2 conectados' }).waitFor({ timeout: 15000 });
     await page.goto(`${demoUrl}/warehouse.html?warehouse=${ownWarehouseId}`);
-    await page.locator('#activity-summary').filter({ hasText: '1 robots · 1 conectados' }).waitFor({ timeout: 15000 });
-    assert.equal((output.match(/en espera de tareas/g) ?? []).length, 4);
+    await page.locator('#activity-summary').filter({ hasText: '2 robots · 1 conectados' }).waitFor({ timeout: 15000 });
+    assert.equal((output.match(/en espera de tareas/g) ?? []).length, 3);
     assert.deepEqual(errors, []);
 });
 
@@ -817,4 +837,58 @@ test('changes robot mode from the web and a real manual client executes the task
     const current = await fetch(`${baseUrl}/api/robots/${robot.id}`).then(response => response.json());
     assert.equal(current.controlMode, 'automatic');
     assert.equal(current.isConnected, true);
+});
+
+
+test('local clients disconnect and restart in place without losing the assigned route', { timeout: 60000 }, async t => {
+    const { page, warehouse } = await fixture(t, { rows: 5, columns: 6 });
+    await post(`/api/warehouses/${warehouse.id}/zones`, { name: 'Carga inicial', kind: 'charging', startRow: 1, startColumn: 1, rows: 1, columns: 1 });
+    const robot = await post('/api/robots', { name: 'Ciclo local', warehouseId: warehouse.id });
+    assert.equal((await fetch(`${baseUrl}/api/robots/${robot.id}/position`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ row: 1, column: 1 }) })).status, 200);
+    assert.equal((await fetch(`${baseUrl}/api/robots/${robot.id}/control-mode`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ controlMode: 'manual' }) })).status, 200);
+    await page.goto(`${baseUrl}/robots.html?warehouse=${warehouse.id}`);
+    const starts = await Promise.all(Array.from({ length: 5 }, () => fetch(`${baseUrl}/api/robots/${robot.id}/connection`, { method: 'POST' })));
+    assert.ok(starts.every(response => response.status === 200));
+    await page.getByText('En comunicación', { exact: true }).waitFor();
+    assert.equal((await fetch(`${baseUrl}/api/robots/${robot.id}/credential`, { method: 'POST' })).status, 409);
+    const task = await post('/api/tasks', { warehouseId: warehouse.id, pickup: 'Recogida', destination: 'Entrega',
+        pickupCell: { row: 1, column: 2 }, destinationCell: { row: 4, column: 4 } });
+    assert.equal((await fetch(`${baseUrl}/api/tasks/${task.id}/assignment`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ robotId: robot.id }) })).status, 200);
+    async function readTask() { return fetch(`${baseUrl}/api/tasks/${task.id}`).then(response => response.json()); }
+    async function waitForStep(step) {
+        for (let attempt = 0; ; attempt++) {
+            if ((await readTask()).step >= step) return;
+            assert.ok(attempt < 40, 'The independent client should advance');
+            await new Promise(resolve => setTimeout(resolve, 250));
+        }
+    }
+    await waitForStep(1);
+    page.once('dialog', dialog => dialog.accept());
+    await page.getByRole('button', { name: 'Reiniciar cliente', exact: true }).click();
+    await page.locator('.robot-row .form-message').filter({ hasText: 'Cliente reiniciado' }).waitFor();
+    await waitForStep(2);
+    page.once('dialog', dialog => dialog.accept());
+    await page.getByRole('button', { name: 'Desconectar robot', exact: true }).click();
+    await page.getByText('Detenido por un gestor', { exact: true }).waitFor();
+    const stopped = await readTask();
+    assert.equal(stopped.status, 'assigned');
+    const position = await fetch(`${baseUrl}/api/robots/${robot.id}`).then(response => response.json());
+    assert.notDeepEqual(position.position, { row: 1, column: 1 });
+    assert.equal(position.localProcessRunning, false);
+    await new Promise(resolve => setTimeout(resolve, 2200));
+    assert.deepEqual(await readTask(), stopped);
+    await page.getByRole('button', { name: 'Conectar robot', exact: true }).click();
+    await page.getByText('En comunicación', { exact: true }).waitFor();
+    await waitForStep(stopped.step + 1);
+    assert.equal((await readTask()).robotId, robot.id);
+});
+
+test('HTTP network requests and forged forwarded headers are rejected before login', async t => {
+    const addresses = Object.values(require('node:os').networkInterfaces()).flat().filter(item => item && item.family === 'IPv4' && !item.internal);
+    if (!addresses.length) { t.skip('No LAN interface is available on this runner'); return; }
+    const lan = new URL(baseUrl); lan.hostname = addresses[0].address;
+    const response = await nativeFetch(lan.origin + '/api/auth/csrf', { headers: { 'X-Forwarded-Proto': 'https', 'X-Forwarded-For': '127.0.0.1' } });
+    assert.equal(response.status, 400);
+    assert.match((await response.json()).title, /HTTPS/);
+    assert.equal(response.headers.getSetCookie().length, 0);
 });

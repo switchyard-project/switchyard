@@ -13,6 +13,9 @@
 *.db-wal
 .env
 .env.*
+*.pfx
+*.p12
+*.key
 TestResults/
 **/TestResults/
 *.trx

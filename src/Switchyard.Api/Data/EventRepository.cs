@@ -44,9 +44,9 @@ public sealed class EventRepository(string databasePath)
         command.Transaction = transaction;
         command.CommandText = """
             INSERT INTO warehouse_events(warehouse_id,robot_id,task_id,kind,message)
-            SELECT warehouse_id,id,$task,$status,$message FROM robots WHERE id=$robot
+            SELECT warehouse_id,id,$task,$status,$message FROM robots WHERE id=$robot AND (connection_enabled=1 OR $status='offline')
             AND NOT EXISTS(SELECT 1 FROM robot_signals WHERE robot_id=$robot AND status=$status);
-            INSERT INTO robot_signals(robot_id,status) VALUES($robot,$status)
+            INSERT INTO robot_signals(robot_id,status) SELECT id,$status FROM robots WHERE id=$robot AND (connection_enabled=1 OR $status='offline')
             ON CONFLICT(robot_id) DO UPDATE SET status=excluded.status,last_seen=strftime('%Y-%m-%dT%H:%M:%fZ','now');
             """;
         command.Parameters.AddWithValue("$robot", robotId);

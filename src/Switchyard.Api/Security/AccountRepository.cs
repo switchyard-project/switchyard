@@ -111,16 +111,42 @@ public sealed class AccountRepository(string databasePath)
         command.ExecuteNonQuery();
     }
 
-    public string IssueRobotToken(string robotId)
+    public string IssueRobotToken(string robotId, string clientKind = "external")
     {
         var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
         using var connection = Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "INSERT INTO robot_credentials(robot_id,token_hash) VALUES($id,$hash) ON CONFLICT(robot_id) DO UPDATE SET token_hash=excluded.token_hash;";
+        using var transaction = connection.BeginTransaction(deferred: false);
+        command.Transaction = transaction;
+        command.CommandText = """
+            INSERT INTO robot_credentials(robot_id,token_hash) VALUES($id,$hash) ON CONFLICT(robot_id) DO UPDATE SET token_hash=excluded.token_hash;
+            UPDATE robots SET client_kind=$kind, connection_enabled=1 WHERE id=$id;
+            UPDATE robot_signals SET status='offline' WHERE robot_id=$id;
+            """;
+        command.Parameters.AddWithValue("$kind", clientKind);
         command.Parameters.AddWithValue("$id", robotId);
         command.Parameters.AddWithValue("$hash", Hash(token));
         command.ExecuteNonQuery();
+        transaction.Commit();
         return token;
+    }
+
+    public void SuspendRobot(string robotId)
+    {
+        using var connection = Open();
+        using var transaction = connection.BeginTransaction(deferred: false);
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+            INSERT INTO warehouse_events(warehouse_id,robot_id,kind,message)
+                SELECT warehouse_id,id,'disconnected','Conexión suspendida por un gestor.' FROM robots WHERE id=$id AND connection_enabled=1;
+            UPDATE robots SET connection_enabled=0 WHERE id=$id;
+            DELETE FROM robot_credentials WHERE robot_id=$id;
+            UPDATE robot_signals SET status='offline' WHERE robot_id=$id;
+            """;
+        command.Parameters.AddWithValue("$id", robotId);
+        command.ExecuteNonQuery();
+        transaction.Commit();
     }
 
     public string? FindRobot(string token)
@@ -128,7 +154,7 @@ public sealed class AccountRepository(string databasePath)
         if (token.Length != 64) return null;
         using var connection = Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT robot_id FROM robot_credentials WHERE token_hash=$hash;";
+        command.CommandText = "SELECT c.robot_id FROM robot_credentials c JOIN robots r ON r.id=c.robot_id WHERE c.token_hash=$hash AND r.connection_enabled=1;";
         command.Parameters.AddWithValue("$hash", Hash(token));
         return command.ExecuteScalar() as string;
     }
