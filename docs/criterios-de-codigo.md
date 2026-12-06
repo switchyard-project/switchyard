@@ -14,7 +14,7 @@ Antes de programar, definimos en la issue qué podrá hacer el usuario al termin
 - Cada método hace una operación reconocible. Preferimos condiciones de salida claras y poca anidación.
 - Los comentarios explican motivos o límites que el código no revela; no narran cada instrucción.
 
-El controlador traduce peticiones y respuestas HTTP, el repositorio concentra SQL y el cliente HTTP concentra la comunicación. Cuando exista lógica de coordinación suficiente, se extraerá a sus propias clases. En el registro actual no añadimos una capa de servicios que solo reenviaría llamadas.
+El controlador traduce peticiones y respuestas HTTP, el repositorio concentra SQL y el cliente HTTP concentra la comunicación. La coordinación actual reside en repositorios y en el lanzador; se separará más solo si aparece una responsabilidad que lo justifique. No añadimos una capa de servicios que solo reenvíe llamadas.
 
 En el panel web usamos funciones y variables en `camelCase`, módulos JavaScript y textos de interfaz en español. Separamos comunicación HTTP y manipulación de la página. La validación del formulario mejora la experiencia; la API conserva la validación definitiva.
 
@@ -43,9 +43,9 @@ Las pruebas de concurrencia deben comprobar resultados observables: por ejemplo,
 
 Cada cambio de comportamiento incluye comprobaciones proporcionadas al riesgo. Para HTTP y persistencia preferimos probar el recorrido completo con una base temporal real; para respuestas erróneas del servidor podemos sustituir el transporte del cliente. No escribimos pruebas que solo comprueben que un constructor asigna sus propiedades.
 
-Antes del PR ejecutamos los comandos de [la guía de ejecución](ejecucion.md), revisamos el diff y documentamos resultados y límites. Las advertencias de compilación se tratan como errores y `.editorconfig` mantiene el formato común.
+Antes del PR ejecutamos las comprobaciones de [comandos](comandos.md#comprobaciones), revisamos el diff y documentamos resultados y límites. Las advertencias de compilación se tratan como errores y `.editorconfig` mantiene el formato común.
 
-Cada funcionalidad tendrá un documento en `funcionalidades/` con:
+Cada cambio actualiza la guía temática correspondiente en [el índice](README.md), incluyendo:
 
 1. Qué hace, qué queda fuera y cómo demostrarla.
 2. Contrato HTTP y estado almacenado, si aplica.

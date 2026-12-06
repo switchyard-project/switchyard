@@ -1,96 +1,74 @@
-# Entrar en Switchyard y trabajar con cada rol
+# Quién puede hacer qué
 
-Al abrir Switchyard aparece el inicio de sesión. Cada persona ve los almacenes que le corresponden. Cambiar la dirección del navegador no concede permisos: la API vuelve a comprobarlos en cada operación.
+Cada persona entra con su cuenta y ve los almacenes que le corresponden. Cambiar una URL o quitar un botón oculto no concede permisos: la API vuelve a comprobar cada operación.
 
-## Probar los tres roles
+## Cuentas de demostración
 
-Compila la solución e inicia el proyecto **Switchyard.Api** con el perfil opcional **Switchyard.Demo**. Usa `data/demo.db`, separada de la base habitual. La primera ejecución prepara un almacén con estanterías, bahías, cargadores y tres robots. Los clientes .NET arrancan como procesos independientes cuando la API está escuchando.
+El perfil opcional Switchyard.Demo prepara estas cuentas en su base separada:
 
-| Rol | Correo de demostración | Contraseña de demostración |
+| Rol | Correo | Contraseña pública de ejemplo |
 | --- | --- | --- |
 | Administrador informático | `admin@switchyard.local` | `Demo.Admin-2026!` |
 | Gestor de almacén | `gestor@switchyard.local` | `Demo.Gestor-2026!` |
 | Empleado | `empleado@switchyard.local` | `Demo.Empleado-2026!` |
 
-Estas cuentas son **datos públicos de la demo local**, no credenciales para un despliegue. Solo se crean con entorno `Development` y `Demo:Enabled=true`. Sus contraseñas no se sobrescriben al reiniciar. El gestor y el empleado quedan asignados al almacén de demostración; el administrador ve todos.
+Se crean solo en Development con ejemplos activados y no se sobrescriben al reiniciar. El gestor y el empleado tienen acceso al almacén preparado. No reutilices estas cuentas públicas en una instalación de empresa. Desactivar la preparación de ejemplos no elimina cuentas que ya existían.
 
-Entra con una cuenta, prueba sus opciones y pulsa **Salir** antes de cambiar de persona. Salir invalida todas las sesiones abiertas de esa cuenta, no solo la pestaña actual.
-
-## Qué puede hacer cada persona
+## Permisos
 
 | Acción | Administrador | Gestor | Empleado |
 | --- | --- | --- | --- |
-| Consultar mapa, robots, tareas, historial y avisos | Todos los almacenes | Sus almacenes | Sus almacenes |
-| Crear tareas | Sí | Sus almacenes | Sus almacenes |
-| Editar o borrar una tarea todavía pendiente | Sí | Sus almacenes | No |
-| Asignar tareas a robots | Sí | Sus almacenes | No |
-| Cambiar modo manual/automático | Sí | Sus almacenes | No |
-| Registrar/colocar robots y emitir sus credenciales | Sí | Sus almacenes | No |
-| Conectar, desconectar, reiniciar locales o revocar acceso externo | Sí | Sus almacenes | No |
-| Dibujar, editar o borrar zonas | Sí | Sus almacenes | No |
+| Consultar actividad, robots, tareas, historial y eventos | Todos | Sus almacenes | Sus almacenes |
+| Crear tareas | Todos | Sus almacenes | Sus almacenes |
+| Editar/borrar pendientes y asignar robot | Sí | Sus almacenes | No |
+| Diseñar zonas | Sí | Sus almacenes | No |
+| Registrar/colocar robots, cambiar modo y gestionar clientes | Sí | Sus almacenes | No |
 | Crear almacenes | Sí | No | No |
-| Crear cuentas, cambiar permisos y desactivar usuarios | Sí | No | No |
+| Crear y modificar cuentas | Sí | No | No |
 
-Una tarea deja de ser editable al asignarse. Aunque el robot aún no haya dado su primer paso, ya puede haber recibido la orden. Las tareas completadas se consultan en **Historial**.
+Un usuario no administrador sin almacenes asignados no puede consultar ninguno. Un robot no es un cuarto rol humano: su credencial de máquina permite solo las acciones de trabajo de su identidad.
 
-No añadimos un rol de «revisor»: la consulta ya está incluida en los roles existentes. Un robot tiene una credencial de máquina; no es un cuarto rol humano.
+## Crear una cuenta y cambiar permisos
 
-## Dar acceso a un compañero
+Entra como administrador, abre Usuarios, indica nombre, correo, contraseña inicial de 12 a 128 caracteres, rol y almacenes. Guarda y prueba esa cuenta en otro navegador o sesión privada. Para editar, dejar la contraseña vacía conserva la anterior. No hay registro público ni recuperación por correo.
 
-1. Entra como administrador y abre **Usuarios**, en la cabecera.
-2. Escribe nombre, correo y contraseña inicial de al menos 12 caracteres.
-3. Elige el rol y marca uno o varios almacenes. Un gestor o empleado sin almacenes asignados no puede consultar ninguno. Un administrador tiene acceso global.
-4. Guarda la cuenta. Usa **Editar permisos** para cambiar los almacenes o desactivarla; deja la contraseña vacía si quieres conservarla.
+Cambiar nombre, rol o almacenes conserva la sesión, pero las siguientes peticiones usan los nuevos permisos. La web actualiza controles en sus consultas de sesión. Cambiar contraseña o estado activo revoca las sesiones anteriores. Salir revoca todas las sesiones de la cuenta, no solo la pestaña actual.
 
-Cambiar el nombre, el rol o los almacenes conserva la sesión abierta. La API aplica los permisos en la siguiente petición y la web actualiza las opciones cada cinco segundos mientras está visible. Si se retira el acceso al almacén abierto, vuelve a la lista de almacenes. Cambiar la contraseña o desactivar la cuenta sí invalida las sesiones anteriores. No hay registro público, recuperación de contraseñas por correo ni invitaciones automáticas en esta entrega; el administrador puede establecer una contraseña nueva.
+Para una instalación vacía se configura un administrador inicial mediante Bootstrap. Solo actúa si aún no hay usuarios; no modifica cuentas existentes. Las instrucciones de terminal están en [comandos](comandos.md#primer-administrador), y la operación normal en [puesta en marcha](ejecucion.md).
 
-## Elegir cómo recibe trabajo un robot
+## Cómo funciona por dentro
 
-En la ficha de cada robot, el administrador o gestor elige **manual** o **automático**; el cambio se guarda al seleccionarlo. En manual asigna una tarea desde **Tareas → Asignar una tarea**; en automático decide el servidor. El recorrido lo ejecuta el cliente .NET en ambos casos. Cambiar de modo conserva la tarea en curso y no requiere reiniciar el cliente.
-
-El aviso de Tareas indica si no hay robots automáticos en comunicación. Puedes reservar una tarea a un manual desconectado, pero no se moverá hasta que su cliente vuelva a conectarse. El empleado consulta los modos y crea tareas; no puede cambiarlos ni asignar entregas. [Explicación técnica y demostración](funcionalidades/19-modos-de-robot.md).
-
-## Conectar robots simulados desde la web
-
-En Desarrollo, pulsa **Colocar en el plano** en la ficha, selecciona una estación de carga y pulsa **Conectar robot**. La API arranca su proceso .NET. **Conectar clientes locales** intenta iniciar los ya preparados como locales y habilitados; las fichas muestran cuáles comunican. Si alguno falla, los demás pueden haberse iniciado. Ambas opciones requieren ser administrador o gestor del almacén. Un robot colocado fuera del cargador no tiene carga inicial para este arranque. Una vez conectado puede salir a trabajar; no hay consumo porcentual simulado. Desde la misma ficha puedes **Desconectar robot** o **Reiniciar cliente**: se conservan posición y tarea, también fuera de carga. El arranque conjunto respeta las desconexiones voluntarias. Los registros antiguos se conservan como externos hasta que prepares individualmente su ejecución local. [Recorrido y límites](funcionalidades/25-red-y-ciclo-de-vida.md).
-
-## Conectar un cliente externo
-
-Puedes ejecutar el cliente en otra terminal o máquina, tanto para robots propios como para los de ejemplo:
-
-1. Regístralo con un nombre, por ejemplo «Reparto norte», en **Robots**. El servidor genera su ID.
-2. Colócalo en una celda libre.
-3. Abre **Conectar cliente .NET → Generar credencial** en su ficha. Copia el ID y la credencial. Emitir otra invalida la anterior. Si hay un proceso local vivo, desconéctalo antes.
-4. Configura la variable de entorno y arranca el cliente, sustituyendo los ejemplos por los valores de la ficha.
-
-macOS/Linux:
-
-```bash
-export SWITCHYARD_ROBOT_TOKEN='CREDENCIAL_DE_LA_FICHA'
-dotnet run --project src/Switchyard.Robot --configuration Release --no-build -- --auto ID_DEL_ROBOT http://localhost:5080
+```mermaid
+sequenceDiagram
+    participant N as Navegador
+    participant A as AuthController
+    participant C as AccountRepository
+    participant F as Seguridad y filtro
+    N->>A: Obtener CSRF y su cookie
+    N->>A: Login con credenciales y CSRF
+    A->>C: Verify
+    C-->>A: Cuenta válida
+    A-->>N: Cookie de autenticación y usuario
+    N->>F: Nueva petición con cookie
+    F->>C: Consultar cuenta, versión y almacenes
+    F->>F: Comprobar permiso sobre la operación
+    F-->>N: Resultado o rechazo
 ```
 
-PowerShell:
+[SecuritySetup](../src/Switchyard.Api/Security/SecuritySetup.cs) elige autenticación de robot cuando hay cabecera Bearer y cookie en otro caso. La cookie es HttpOnly y SameSite Strict; usa Secure con HTTPS y siempre en Production. Dura ocho horas sin renovación deslizante. El login tiene un límite de diez peticiones por minuto por dirección observada.
 
-```powershell
-$env:SWITCHYARD_ROBOT_TOKEN = 'CREDENCIAL_DE_LA_FICHA'
-dotnet run --project src/Switchyard.Robot --configuration Release --no-build -- --auto ID_DEL_ROBOT http://localhost:5080
-```
+[AccountRepository.Verify](../src/Switchyard.Api/Security/AccountRepository.cs) verifica el hash mediante `PasswordHasher`. `Save` actualiza cuenta y relaciones de almacenes en una transacción; incrementa la versión para contraseña o cambio de estado activo. `OnValidatePrincipal` consulta esa versión, rechaza cuentas inactivas y reconstruye los roles actuales. No hay una sesión humana guardada en una variable global de la API.
 
-Los comandos anteriores son para el equipo servidor. Desde otro equipo utiliza una URL HTTPS válida, por ejemplo `https://switchyard.dev.internal:7080`, con la [preparación de red y certificados](red-local.md). El cliente rechaza HTTP remoto.
+[AccessFilter.OnActionExecutionAsync](../src/Switchyard.Api/Security/AccessFilter.cs) distingue máquina/persona, controlador, acción y recursos. Las rutas anónimas están declaradas explícitamente. Para el resto comprueba ID del robot o almacenes de los argumentos; la lista de almacenes también se filtra. Leer la URL no es suficiente: una asignación contiene además otro ID en el cuerpo.
 
-**Revocar acceso externo** invalida su credencial. No apaga el ordenador remoto: el cliente .NET termina al recibir 401. Para reconectarlo, emite una nueva credencial e inicia el proceso en su equipo. El servidor no lo adoptará en el arranque automático.
+## Credenciales de robot
 
-El argumento histórico `--auto` mantiene el cliente ejecutándose: tanto la asignación manual como la automática se eligen desde la web. No hace falta modificar ese comando para cambiar el modo.
+En la ficha, Conectar cliente .NET permite emitir una credencial externa. Se muestra una sola vez; emitir otra invalida la anterior. Si hay un hijo local vivo, hay que desconectarlo antes. El cliente recibe el secreto por una variable de entorno, no por una URL ni desde un fichero compartido en Git.
 
-La credencial permite a ese cliente trabajar solo como su robot. No permite crear usuarios, editar el plano ni controlar otro robot. No la guardes en Git ni en un perfil de ejecución compartido.
+`IssueRobotToken` genera 32 bytes aleatorios, devuelve su representación hexadecimal y conserva un hash SHA-256. `RobotAuthenticationHandler` busca ese hash y construye la identidad de máquina. No se usa un JWT ni una contraseña humana para el robot.
 
-## Ejecutar sin datos de demostración
+Revocar retira acceso y el cliente de este repositorio termina al recibir 401. Un tercero podría mantener su proceso vivo, pero no seguir autenticándose con esa credencial. La API no controla el sistema operativo remoto. [Ciclo de vida](clientes-y-flota.md) y [arranque del cliente](comandos.md#clientes-robot).
 
-El perfil **Switchyard.Api** empieza sin ejemplos y usa `data/switchyard.db`. Funciona también en Desarrollo con tus propios datos; no necesitas activar la demo para conectar robots locales. Antes del primer arranque, configura `Bootstrap:AdminEmail` y `Bootstrap:AdminPassword` mediante variables de entorno o el almacén de secretos del entorno. Se crea el primer administrador solo cuando aún no hay usuarios; se valida el correo y la contraseña inicial debe tener entre 12 y 128 caracteres. Si la configuración está incompleta o es inválida, el arranque falla con un mensaje explicativo. Los nombres de variables son `Bootstrap__AdminEmail`, `Bootstrap__AdminPassword` y `Database__Path`. No incluyas sus valores reales en el repositorio.
+## Límites que debemos explicar
 
-Por ejemplo, define el correo en `Bootstrap__AdminEmail` y una contraseña propia en `Bootstrap__AdminPassword` en la terminal o en la configuración local del IDE; después inicia el perfil normal. Crea el primer almacén desde la web. El administrador inicial no depende de la demo y no se modifica al reiniciar. Puedes retirar esas variables después de crear la cuenta.
-
-Una instalación sin administrador inicial no ofrece registro anónimo. Para un despliegue usa HTTPS y `Production`. No reutilices una base de demostración en producción: contiene cuentas de contraseña pública. La preparación de la demo no se ejecuta en Production, pero tampoco borra cuentas existentes.
-
-Para un entorno de empresa siguen pendientes el despliegue y operación con HTTPS, copias de seguridad, gestión de claves de protección de datos, recuperación de cuentas y revisión de seguridad. Esta entrega es una simulación funcional, no un sistema para conducir maquinaria real.
+La revocación afecta a nuevas comprobaciones de identidad; no cancela toda operación ya autorizada. HTTPS protege el transporte, no sustituye permisos ni antifalsificación. No hay MFA, invitaciones, recuperación por correo ni administración de claves de producción. La conservación de claves de protección de datos, certificados y copias necesita una decisión de despliegue; no debe confundirse una demo con operación empresarial validada.

@@ -1,112 +1,93 @@
-# Arquitectura del proyecto
+# Dónde vive cada parte
 
-> Actualización de la issue #41: ya existen la vista de actividad, la demo con tres procesos, los eventos y la autenticación con tres roles y almacenes asignados. Consulta [operación](funcionalidades/14-operacion-del-almacen.md), [flota](funcionalidades/15-flota-avisos-y-demostracion.md) y [permisos](funcionalidades/16-autenticacion-y-permisos.md). Las secciones de propuesta inicial que los describen como futuros quedan sustituidas por esos documentos. El [cálculo en paralelo](funcionalidades/23-rutas-en-paralelo.md) ya se usa para la vista de Actividad. Las reservas temporales y la resolución de interbloqueos siguen pendientes.
+Switchyard tiene **un servidor coordinador y varios clientes independientes**. Distribuido significa que se comunican mediante mensajes y no comparten la memoria de sus procesos. Podemos ejecutarlos en un solo ordenador para ensayar o repartirlos entre equipos de la red.
 
-La [entrega 24](funcionalidades/24-demostracion-complementaria.md) deja la demo como carga opcional de datos. El arranque normal, el administrador inicial y la conexión de clientes locales funcionan sin ella. Los clientes .NET externos conservan su protocolo; la simulación local es una comodidad de Desarrollo.
+## Despliegue
 
+```mermaid
+flowchart TB
+    subgraph Otro["Dispositivos clientes"]
+        Navegador["Navegador · HTML, CSS y JavaScript"]
+        Externo["Cliente .NET externo · proceso propio"]
+    end
+    subgraph Servidor["Equipo donde se inicia Switchyard.Api"]
+        subgraph Proceso["Proceso de la API"]
+            K["Kestrel · escucha HTTP/HTTPS"]
+            Seguridad["Autenticación y permisos"]
+            C["Controladores"]
+            R["Repositorios y cálculo de rutas"]
+            L["LocalRobotFleet · lanzador de Desarrollo"]
+            M["RobotMonitor · supervisa señales"]
+        end
+        Local["Cliente .NET local · otro proceso"]
+        Datos[("Archivo SQLite")]
+    end
+    Navegador <-->|"HTTPS"| K
+    Externo <-->|"HTTPS + Bearer"| K
+    Local <-->|"HTTP de bucle local o HTTPS"| K
+    K --> Seguridad --> C --> R --> Datos
+    L -. "inicia y detiene sus hijos" .-> Local
+    M --> Datos
+```
 
-**Estado actual.** La API REST guarda altas de robots y tareas de transporte en SQLite. Un robot registrado puede solicitar una tarea y confirmar su entrega simulada. Las tareas con coordenadas se pueden [recorrer celda a celda](funcionalidades/11-movimiento-en-el-plano.md).
+El navegador puede estar en el servidor o en otro equipo. El botón de conectar inicia el robot **en el servidor**, no en el teléfono. SQLite está junto a la API; los clientes no abren su archivo. El monitor y el lanzador son servicios dentro del proceso API, no servidores independientes.
 
-## Lo que existe hoy
+## Proyectos y responsabilidades
 
-- `Switchyard.Api` usa ASP.NET Core sobre .NET 10 y expone el registro y la gestión de tareas.
-- `Switchyard.Api/wwwroot`: paneles de robots y tareas en HTML, CSS y módulos JavaScript. Usan la misma API REST; la página visible consulta su lista cada cinco segundos y permite actualizar manualmente. Comparten transporte HTTP y gestión de carga, errores y envíos.
-- `Switchyard.Robot` es el cliente de consola .NET. Registra robots, hace una entrega manual con `--work` o espera asignaciones y confirma entregas simuladas con [`--auto`](funcionalidades/09-robot-automatico.md).
-- `Switchyard.Contracts`: tipos de los mensajes JSON; no contiene lógica de movimiento ni acceso a datos.
-- `Switchyard.Tests`: pruebas xUnit del contrato, el cliente y la persistencia en SQLite real.
+| Proyecto o carpeta | Qué contiene | Qué no hace |
+| --- | --- | --- |
+| [Switchyard.Api](../src/Switchyard.Api) | Arranque, controladores REST, seguridad, persistencia y coordinación. También sirve archivos web. | No ejecuta el bucle de trabajo del robot dentro del servidor. |
+| [Switchyard.Robot](../src/Switchyard.Robot) | Programa de consola, bucle de trabajo y cliente HTTP. | No elige celdas leyendo SQLite. |
+| [Switchyard.Contracts](../src/Switchyard.Contracts) | Mensajes C# de peticiones y respuestas, validaciones y constantes compartidas. | No es un proceso ni una base de datos. |
+| [wwwroot](../src/Switchyard.Api/wwwroot) | Páginas, estilos y módulos que se ejecutan en el navegador. | No autoriza operaciones por sí misma. |
+| [Pruebas .NET](../tests/Switchyard.Tests) y [de navegador](../tests/browser) | Escenarios con bases temporales, HTTP y clientes reales. | No sustituyen la comprensión del programa ni prueban maquinaria física. |
 
-El servidor mantiene una tabla `robots` con el identificador y la fecha de alta UTC. La clave primaria impide duplicar registros, incluso ante solicitudes concurrentes. La tabla `robot_positions` conserva la [posición opcional de cada robot](funcionalidades/10-posiciones-de-robots.md). El panel muestra esa posición guardada. La detección de presencia sigue pendiente. El [documento de la funcionalidad](funcionalidades/01-registro-de-robots.md) recoge el contrato, los métodos y los límites de esta entrega.
+Compartir un record de Contracts no convierte una llamada HTTP en una llamada local. El cliente serializa JSON, el servidor recibe otro objeto y la respuesta vuelve a cruzar la red.
 
-La tabla `transport_tasks` guarda la recogida, el destino, el identificador asignado y si se completó la entrega. Cada robot puede tener una tarea activa a la vez y su asignación se conserva al reiniciar. La [guía de tareas](funcionalidades/03-tareas-de-transporte.md) explica el contrato y la asignación concurrente.
+## Qué bloque arranca la API
 
-## Punto de partida
+Abre [Program.cs de la API](../src/Switchyard.Api/Program.cs). El orden tiene consecuencias:
 
-Los requisitos de la asignatura son una aplicación distribuida con comunicación cliente-servidor mediante REST o SOAP, conservación del estado y un cliente .NET. La tecnología del frontend es libre.
+1. `WebApplication.CreateBuilder` reúne configuración, entorno y servicios.
+2. `AddAccessControl` prepara autenticación; `AddControllers` registra controladores con `AccessFilter`.
+3. `AddSingleton` registra una instancia de cada repositorio y del lanzador. Un repositorio conserva la cadena de conexión; abre conexiones por operación, no una conexión mutable compartida.
+4. `AddHostedService` activa el monitor y **la misma instancia** del lanzador registrada antes.
+5. Después de `Build`, `DatabaseInitializer.Initialize` prepara el esquema; `BootstrapAdministrator` crea la primera cuenta si procede; `DemoInitializer.Initialize` prepara ejemplos solo si se pidió.
+6. Se configuran el tratamiento de errores, seguridad del transporte, archivos estáticos y seguridad de la API.
+7. `MapControllers` publica las rutas; `Run` mantiene el servidor escuchando. Un controlador suelto no abre un puerto.
 
-Usamos REST con JSON. Cada robot es un ejecutable .NET lanzado como un proceso independiente. El servidor central registra robots y les asigna trabajo. SQLite conserva las altas y el estado de las tareas. El panel actual permite registrar robots, crear tareas y consultar sus estados. El robot sigue solicitando y confirmando trabajo desde su proceso .NET. El plano muestra las zonas y consulta las posiciones guardadas cada segundo mientras está visible. Los eventos de simulación siguen pendientes.
+`GetDatabasePath` resuelve la ruta respecto al directorio de contenido del servidor. Los valores habituales y los perfiles están en [puesta en marcha](ejecucion.md).
 
-Se podrá demostrar la comunicación entre procesos en un mismo ordenador. La API deberá poder configurarse por dirección para que también sea posible separar clientes y servidor en distintas máquinas.
+## Qué atraviesa una petición
 
-## Simulación acotada
+```mermaid
+flowchart TD
+    HTTP["Petición"] --> T["Transporte seguro"]
+    T --> Estatico{"¿Archivo estático?"}
+    Estatico -->|"sí"| Archivo["HTML, JS, CSS o imagen"]
+    Estatico -->|"ruta API"| Auth["Routing y autenticación"]
+    Auth --> Limite["Límite de intentos de login"]
+    Limite --> CSRF["Antifalsificación en escrituras humanas"]
+    CSRF --> Binding["JSON, binding y validación del modelo"]
+    Binding --> Permiso["AccessFilter: identidad y almacén"]
+    Permiso --> Controlador["Acción del controlador"]
+    Controlador --> Repo["Repositorio y SQL"]
+```
 
-- Mapa bidimensional en cuadrícula, con estanterías, celdas transitables y puntos de recogida y entrega.
-- Movimientos a celdas vecinas en los cuatro sentidos, sin diagonales.
-- Avance de una celda por petición del cliente, calculada y guardada por el servidor. Los turnos compartidos y las reservas futuras siguen pendientes.
-- Un único servidor coordinador en la primera versión. Esto simplifica la exclusión mutua, pero introduce un punto único de fallo.
-- Diez clientes independientes como objetivo de la demo. No es una capacidad medida todavía.
+Es una vista del recorrido habitual, no una lista completa de todos los filtros internos de ASP.NET Core. Una petición puede terminar antes del controlador: transporte inseguro, sesión ausente, antifalsificación, JSON inválido o permisos. Por eso un breakpoint en `Register` no se alcanza necesariamente al recibir un 400 o 403.
 
-## Responsabilidades
+Los archivos de la interfaz son públicos. Lo protegido son los datos y las operaciones: `AccessFilter` vuelve a comprobarlos, aunque alguien quite un botón oculto o cambie una URL. No basta con esconder Diseño.
 
-| Componente | Responsabilidad propuesta |
-| :--- | :--- |
-| Cliente robot (.NET) | Identificarse, pedir trabajo, informar de su estado y ejecutar únicamente movimientos autorizados. |
-| API y coordinador | Validar peticiones, asignar tareas, calcular rutas, gestionar reservas y registrar cambios. |
-| Base de datos | Conservar mapas, tareas, asignaciones, último estado confirmado y eventos relevantes. |
-| Panel | Consultar el estado e introducir acciones de demostración a través del servidor. |
+## Decisiones que podemos defender
 
-El panel no sustituye a los procesos de los robots. Animar diez iconos dentro del navegador no demostraría diez clientes independientes.
+| Elección | Motivo y coste |
+| --- | --- |
+| REST y JSON | Contrato legible, utilizable por .NET y navegador. No se implementa SOAP además porque el requisito permite elegir. Hay operaciones de acción, como reclamar trabajo; no presentamos el diseño como un ejercicio de REST estricto sin excepciones. |
+| ASP.NET Core y Kestrel | Resuelven HTTP, routing y serialización. Seguimos teniendo sockets por debajo, aunque no los gestionamos a mano. |
+| SQLite y SQL directo | Persistencia reproducible sin servidor adicional y reglas visibles. Una sola escritura a la vez limita la escala. |
+| Un coordinador | Simplifica la autoridad sobre posiciones y tareas. Es un punto único de fallo; no hay consenso entre réplicas. |
+| HTML y módulos JavaScript | Interfaz pequeña y depurable sin framework ni compilación del frontend. Se acepta cierta repetición de estructura HTML. |
+| Repositorios concretos | Separan HTTP de SQL sin una capa genérica que solo reenvíe llamadas. La coordinación reside hoy en los repositorios y el lanzador, no en una supuesta capa de dominio inexistente. |
+| Ejemplos y lanzador separados | Tener datos preparados no cambia el protocolo ni los permisos. El lanzador ayuda en Desarrollo; no pretende ser un supervisor de producción. |
 
-## Rutas, reservas y bloqueos
-
-El primer recorrido usa búsqueda en anchura (BFS) porque todos los pasos cuestan lo mismo. Cada petición calcula el camino con las estanterías y los robots que ocupan el plano en ese momento.
-
-La reserva y la autorización de movimientos deberán impedir que dos robots ocupen la misma celda en el mismo turno y que intercambien posiciones atravesándose en un pasillo. La comprobación y la concesión de una reserva deberán ser atómicas frente a solicitudes concurrentes.
-
-Para el primer escenario usaremos un mapa con apartaderos y reglas de prioridad explícitas. Eso reduce la complejidad, pero **no demuestra la ausencia de interbloqueos**. Tendremos que definir cómo detectar que no hay progreso y qué recuperación admite el simulador: esperar, recalcular o retroceder hacia un espacio disponible. Si no existe una salida segura, el sistema deberá mostrar el bloqueo.
-
-## Paralelismo
-
-La API calcula las rutas previstas de varias tareas en paralelo sobre una instantánea del mapa. El coordinador valida los movimientos con los obstáculos vigentes y los guarda en transacciones individuales de SQLite.
-
-El [recorrido de comparación](funcionalidades/23-rutas-en-paralelo.md) permite usar el mismo mapa con un bucle secuencial y con `Parallel.ForEach`. El tiempo informado corresponde al cálculo. En mapas pequeños, repartir el trabajo puede costar más que calcular las rutas una detrás de otra.
-
-## Estado y fallos
-
-La base conserva la asignación, la posición confirmada, el número de paso y si consta la recogida. El cliente puede continuar la entrega al volver a arrancar. Queda por decidir cómo almacenar las reservas y cómo reconciliarlas al reiniciar.
-
-Los clientes enviarán señales periódicas de actividad. Un tiempo de espera permitirá marcar un robot como no disponible, pero la falta de respuesta no prueba que haya abandonado su celda. Su última posición y cualquier movimiento sin confirmar deberán mantenerse como ocupación posible hasta resolver la incertidumbre.
-
-La primera recuperación se limitará a reasignar una tarea de recogida que el robot desconectado todavía no hubiera iniciado. Si ya transportaba una carga, la tarea quedará pendiente de una recuperación específica; no supondremos que la carga aparece en otro robot.
-
-Los movimientos se identifican por robot, tarea y número de paso. Un reintento de un paso ya guardado devuelve el estado actual sin aplicar el movimiento otra vez.
-
-## Decisiones pendientes
-
-| Decisión | Qué tendremos en cuenta |
-| :--- | :--- |
-| Evolución de la persistencia | Empezamos con SQLite. Revisaremos migraciones y límites de concurrencia cuando incorporemos tareas y movimientos. |
-| Evolución del panel | Partimos de HTML, CSS y JavaScript sin framework, con consultas periódicas. Revisaremos esa elección cuando la simulación necesite más estado visual o menor latencia. |
-| Protocolo de turnos y reservas | Confirmaciones, tiempos de espera, prevención de conflictos y recuperación. |
-| Política de prioridades | Evitar que un robot quede esperando indefinidamente. |
-| Despliegue y arranque | Una ejecución local reproducible y configuración de la dirección del servidor. |
-
-## Ampliación opcional: acceso desde el móvil
-
-Esta propuesta se abordará **después de la demo principal**, si queda tiempo. No sustituye ninguno de los requisitos de sistemas distribuidos o programación en paralelo.
-
-| Uso propuesto | Qué haría falta |
-| :--- | :--- |
-| Un empleado consulta robots, tareas y rutas desde el almacén. | Implementar primero esos datos y su visualización; adaptar el mapa al gesto táctil y mostrar cuándo se recibió la información. |
-| Un revisor registra una incidencia o modifica un elemento permitido. | Definir acciones concretas, cuentas, permisos comprobados por la API y trazabilidad. Resolver también ediciones simultáneas y datos desactualizados. |
-
-Abrir una web adaptable en un teléfono de la misma red es la parte sencilla. Un acceso remoto seguro y los permisos añaden trabajo de servidor: autenticación, autorización, HTTPS y gestión de conflictos. No bastaría con ocultar un botón al empleado ni con elegir un rol en la pantalla.
-
-El frontend actual ayuda a conservar esa opción: utiliza rutas relativas a la API, botones aptos para tocar y un diseño que se reorganiza en pantallas estrechas. No requiere una app nativa, PWA ni un framework concreto. Hoy no hay cuentas ni distinción entre empleados y revisores: cualquiera que alcance la API puede registrar robots. El acceso público no forma parte de esta entrega.
-
-El diseño estrecho se comprueba en navegador; una prueba con teléfono físico y dos dispositivos de la misma red sigue siendo necesaria antes de dar por validado ese escenario. El [documento del panel](funcionalidades/02-panel-web.md) explica la implementación y la guía de ejecución indica cómo preparar esa comprobación.
-
-## Comprobaciones previstas
-
-1. Una entrega completa desde un proceso .NET, pasando por la API y conservando su estado en la base de datos.
-2. Peticiones simultáneas sobre la misma celda y movimientos enfrentados sin autorizaciones incompatibles.
-3. Un obstáculo nuevo en una celda libre, con invalidación de rutas afectadas antes de avanzar.
-4. Desconexión antes de recoger una carga, detección de ausencia y reasignación sin duplicados.
-5. Reinicio del servidor con lectura del estado persistido y reconciliación antes de reanudar la simulación.
-6. Un escenario de bloqueo que active la política de recuperación o muestre que no hay una salida segura.
-7. Comparación reproducible del cálculo secuencial y paralelo.
-
-Estas comprobaciones de coordinación son objetivos de desarrollo. Ya se han probado el registro y la consulta por HTTP, el rechazo de duplicados simultáneos y la conservación de las altas tras reiniciar. También se han probado la asignación y la finalización de tareas, conservadas tras reiniciar. También se ha comprobado que un recorrido continúa después de reiniciar la API. Las reservas de turnos futuros siguen pendientes.
-
-## Almacenes configurables implementados
-
-La instalación admite varios almacenes con dimensiones y zonas rectangulares persistidas. Cada robot y tarea pertenece a uno; la reclamación de tareas respeta esa pertenencia. Las tareas pueden guardar coordenadas de recogida y destino dentro del almacén, además de sus nombres. Esta separación organiza el trabajo; no proporciona aislamiento de seguridad entre empresas. Consulta [almacenes y zonas](funcionalidades/05-almacenes-y-zonas.md).
+Para ampliar capacidad, no basta con duplicar la API: su bloqueo de procesos es local y SQLite es un archivo de esta instalación. Haría falta diseñar propiedad del trabajo, almacenamiento y coordinación compartidos, además de volver a probar sus garantías.
