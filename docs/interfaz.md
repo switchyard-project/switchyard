@@ -1,0 +1,73 @@
+# Qué hace el navegador
+
+La API sirve archivos estáticos desde [wwwroot](../src/Switchyard.Api/wwwroot). Una vez descargados, HTML, CSS y JavaScript se interpretan en el navegador de cada persona. No hay un framework de frontend ni un servidor Node en la aplicación; Node se usa en las pruebas del navegador.
+
+## Mapa de páginas
+
+| Página | Módulos principales | Responsabilidad |
+| --- | --- | --- |
+| [index.html](../src/Switchyard.Api/wwwroot/index.html) | `warehouses-dashboard.js` | Crear almacén y entrar en sus secciones. |
+| [warehouse.html](../src/Switchyard.Api/wwwroot/warehouse.html) | `activity.js`, `plan-view.js` | Mapa operativo de consulta y rutas previstas. |
+| [design.html](../src/Switchyard.Api/wwwroot/design.html) | `warehouse-dashboard.js`, `warehouse-map.js` | Editor por formulario o arrastre; consulta de características, edición y borrado. |
+| [robots.html](../src/Switchyard.Api/wwwroot/robots.html) | `dashboard.js`, `robot-card.js` | Registro, modo, colocación, credenciales y ciclo de vida por ficha. |
+| [tasks.html](../src/Switchyard.Api/wwwroot/tasks.html) | `tasks-dashboard.js`, `task-locations.js`, `task-assignment.js` | Crear/editar pendientes, elegir celdas y asignar robot. |
+| [history.html](../src/Switchyard.Api/wwwroot/history.html) | `history.js` | Consultar tareas completadas. |
+| [login.html](../src/Switchyard.Api/wwwroot/login.html) | `login.js` | Iniciar sesión. |
+| [users.html](../src/Switchyard.Api/wwwroot/users.html) | `users.js` | Administración de cuentas y permisos. |
+
+[warehouse-context.js](../src/Switchyard.Api/wwwroot/warehouse-context.js), `loadWarehouseContext`, valida el parámetro `warehouse` y consulta el almacén. Mantiene sus enlaces y sitúa su nombre por encima de las pestañas. El parámetro mantiene contexto, no concede autorización.
+
+## Transporte y actualización
+
+[http-client.js](../src/Switchyard.Api/wwwroot/http-client.js), `requestJson`, centraliza petición, antifalsificación, diez segundos de espera, cancelación y mensajes HTTP. El módulo de sesión realiza sus propias peticiones porque debe obtener la identidad antes de que ese transporte la exija.
+
+[collection-panel.js](../src/Switchyard.Api/wwwroot/collection-panel.js), `mountCollectionPanel`, comparte registro y consulta de listas. `submit` conserva el formulario si falla, impide envíos duplicados mientras espera y, tras éxito, espera una lectura anterior antes de consultar el nuevo estado. `refresh` reutiliza una petición pendiente: no lanza otra consulta idéntica por cada pulsación.
+
+| Consulta | Frecuencia prevista con la pestaña visible | Dónde |
+| --- | --- | --- |
+| Colecciones de formularios | 5 segundos | `collection-panel.js` |
+| Actividad del almacén | 1 segundo | `activity.js` |
+| Sesión y permisos | 5 segundos y al recuperar foco/visibilidad | `session.js` |
+| Avisos | 2 segundos | `notifications.js` |
+
+Son intervalos de consulta, no garantías de latencia. El servidor puede tardar y los navegadores limitan temporizadores. Si falla Actividad, el plano conserva lo último recibido y advierte que puede estar desactualizado. No hay una animación que decida el movimiento por su cuenta ni un canal WebSocket.
+
+## Editor: de un gesto a una zona
+
+```mermaid
+flowchart TD
+    G["Puntero o formulario"] --> R["Rectángulo en celdas"]
+    R --> B["Borrador y validación visual"]
+    B --> Confirmar["Guardar"]
+    Confirmar --> API["API valida y escribe"]
+    API -->|"correcto"| Plano["Refrescar zonas guardadas"]
+    API -->|"conflicto"| Conservar["Conservar borrador y explicar error"]
+```
+
+[warehouse-geometry.js](../src/Switchyard.Api/wwwroot/warehouse-geometry.js) contiene funciones pequeñas: `cellAtPoint` traduce píxeles a celda según el tamaño visible; `rectangleBetween` normaliza arrastres en cualquier dirección; `placementError` comprueba límites y solapamientos; `zoneContainsCell` y `shelfAccessCells` ayudan a seleccionar zonas y accesos.
+
+[warehouse-map.js](../src/Switchyard.Api/wwwroot/warehouse-map.js), `mountWarehouseMap`, mantiene borrador, gesto, selección y nodos de zonas. La captura de puntero permite acabar un arrastre fuera de la celda inicial. Cancelar el gesto restaura el borrador anterior. Actualizar las zonas conserva los botones que no cambiaron para no perder foco o selección. En pantallas táctiles se distingue explorar de dibujar.
+
+[warehouse-dashboard.js](../src/Switchyard.Api/wwwroot/warehouse-dashboard.js) sincroniza formulario, dibujo y ficha. Seleccionar una zona muestra nombre, tipo y medidas; editarla cambia la zona existente, no crea una segunda encima. El servidor repite todas las comprobaciones necesarias frente a cambios de otras personas.
+
+## Plano operativo y minimapas
+
+[plan-view.js](../src/Switchyard.Api/wwwroot/plan-view.js), `drawPlan`, dibuja una vista SVG adaptable con zonas, robots y rutas. Actividad no entrega un callback de selección, por eso es de consulta. Los minimapas sí lo entregan y añaden selección por puntero/teclado.
+
+En tareas, pulsar una estantería permite seleccionar una celda de acceso; la coordenada enviada es transitable. En colocación de robots no se utiliza ese atajo para aceptar el interior de una estantería. Los minimapas no sustituyen las validaciones de ocupación del servidor.
+
+## Fichas, permisos y avisos
+
+`createRobotCard` en [robot-card.js](../src/Switchyard.Api/wwwroot/robot-card.js) conserva su elemento DOM entre consultas. `update` aplica estado, modo y disponibilidad; `perform` evita acciones simultáneas desde esa ficha y muestra su resultado. Una acción fallida no se presenta como conexión confirmada.
+
+[session.js](../src/Switchyard.Api/wwwroot/session.js) consulta la identidad y aplica los controles visibles. Si se retira acceso, redirige fuera del almacén. Ocultar Diseño, credenciales o Usuarios evita ofrecer acciones inútiles; **AccessFilter es quien impide usarlas**.
+
+[notifications.js](../src/Switchyard.Api/wwwroot/notifications.js) consulta eventos con cursor. La primera carga no dispara una ráfaga de avisos antiguos; después muestra como máximo tres simultáneos y conserva hasta veinte entradas visibles en la lista. El cursor se asocia a usuario y almacén en `sessionStorage`. Ese almacenamiento es una ayuda del navegador, no la fuente persistente de los eventos.
+
+Los textos variables se insertan con `textContent`. Los fragmentos `innerHTML` de diálogos son estructura fija, no nombres recibidos. Esa distinción importa al explicar por qué un nombre que contiene HTML debe mostrarse como texto.
+
+## Temas y accesibilidad
+
+[theme.js](../src/Switchyard.Api/wwwroot/theme.js) se carga pronto para aplicar preferencia guardada o la del sistema; escucha cambios entre pestañas y tolera que el almacenamiento no esté disponible. [theme.css](../src/Switchyard.Api/wwwroot/theme.css) define colores semánticos compartidos. Otros estilos distribuyen páginas, operaciones y editor; no son capas de servidor.
+
+Hay textos alternativos, foco, controles de teclado, etiquetas y avisos accesibles. Los estados no dependen solo del color. Las pruebas [de Chromium](../tests/browser/warehouse-editor.test.cjs) revisan dibujo, teclado, móvil, foco, red, roles y contraste con axe. Una suite automática no sustituye una auditoría completa de accesibilidad ni probar todos los teléfonos.

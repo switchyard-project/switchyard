@@ -1,0 +1,105 @@
+# El cliente robot y su ciclo de vida
+
+Un robot registrado es una fila. Un cliente robot es un proceso que habla por HTTP. Un robot en comunicación es uno del que hemos recibido actividad reciente. Estas tres afirmaciones no son equivalentes.
+
+## Asignación, proceso y acceso
+
+| Decisión | Opciones | Consecuencia |
+| --- | --- | --- |
+| Cómo recibe tareas: `controlMode` | `manual` / `automatic` | Una persona elige su tarea o participa en el reparto automático. En ambos casos el cliente recorre el plano. |
+| Quién gestiona su proceso: `clientKind` | `local` / `external` | La API puede gestionar su hijo local, o el proceso se inicia en otro equipo/terminal. |
+| Si se autoriza el acceso: `connectionEnabled` | Habilitado / suspendido | Una parada deliberada persiste y no se anula con el arranque conjunto. |
+
+Manual no significa conducir el robot celda a celda desde el teclado. Local no significa que el cliente tenga acceso directo a la memoria o a SQLite.
+
+## Qué hace el ejecutable
+
+[Program.cs del robot](../src/Switchyard.Robot/Program.cs) valida el modo, ID, URL y credencial del entorno; crea un `HttpClient` reutilizable con diez segundos de espera y sin redirecciones automáticas. Rechaza HTTP fuera del bucle local. Los argumentos concretos están únicamente en [comandos](comandos.md#clientes-robot).
+
+[RobotApiClient.cs](../src/Switchyard.Robot/RobotApiClient.cs) concentra la serialización JSON, rutas, HTTP y validación de respuestas. `EnsureSuccessStatusCode` comprueba el estado HTTP; después se comprueba que el contenido corresponde al robot, tarea o paso esperado. Las respuestas HTTP se liberan con `using`.
+
+[AutomaticWorker.RunAsync](../src/Switchyard.Robot/AutomaticWorker.cs) mantiene el trabajo continuo:
+
+```mermaid
+flowchart TD
+    Inicio["Pedir trabajo propio"] --> T{"¿Hay tarea?"}
+    T -->|"con coordenadas"| Paso["Solicitar el siguiente paso"]
+    T -->|"solo texto"| Texto["Simular transporte y confirmar"]
+    T -->|"no"| Carga["Intentar regreso a carga"]
+    Paso --> Espera["Esperar 2 segundos con cancelación"]
+    Texto --> Espera
+    Carga --> Espera
+    Espera --> Inicio
+```
+
+Si se asignó manualmente, `Claim` devuelve primero esa tarea aunque el modo sea manual. Si no tiene trabajo y es automático, puede participar en el reparto. La solicitud puede asignar una tarea a **otro** robot mejor situado y responder sin tarea al solicitante.
+
+Los fallos de red, tiempos de espera y respuestas 5xx se reintentan; no todos los errores lo hacen. Una credencial revocada provoca 401 y termina el programa con un mensaje. Un conflicto de protocolo no se oculta como si fuera una espera normal. La cancelación del usuario se propaga mediante `CancellationToken` y el manejador se retira en `finally`.
+
+Existe además un modo antiguo de confirmación por Intro para tareas de texto. No mueve por coordenadas ni sustituye la asignación manual del panel. `RobotApiClient.RegisterAsync` se conserva y se prueba como contrato histórico, pero el programa actual exige el alta desde una cuenta humana: una credencial robot no puede registrarse a sí misma.
+
+## Regreso a carga
+
+Después de entregar y quedar sin tarea, el cliente consulta su posición y pide un paso de retorno. [AdvanceTowardsCharging](../src/Switchyard.Api/Data/TaskMovementRepository.cs) comprueba dentro de su transacción que la posición esperada sigue vigente, que existe una entrega previa y que no apareció una nueva tarea asignada.
+
+Busca un cargador alcanzable, excluye celdas usadas como recogida o entrega de tareas sin terminar y trata otros robots como obstáculos. Si ya está en carga, no hay cargador o no encuentra camino, no mueve. Una nueva tarea tiene prioridad. No se persiste un porcentaje de batería.
+
+## Procesos locales
+
+[LocalRobotFleet](../src/Switchyard.Api/LocalRobotFleet.cs) es un servicio de la API. Su diccionario conserva solamente procesos creados por esa instancia.
+
+| Método | Responsabilidad |
+| --- | --- |
+| `GetClientAddress` | Derivar un destino utilizable de las escuchas de Kestrel; preferir HTTP local o usar HTTPS. No toma el destino del Host del navegador. |
+| `StartRobot` | Validar estado y entorno, preparar credencial e iniciar el ejecutable fijo como proceso independiente. |
+| `TryPlaceRobot` | Serializar colocación con el arranque; rechazar proceso vivo o comunicación reciente. |
+| `StopRobot` / `StopProcess` | Suspender acceso y detener el hijo propio; esperar hasta tres segundos para confirmar salida y liberar su handle. |
+| `RestartRobot` | Comprobar disponibilidad, confirmar parada e iniciar otro proceso con el mismo trabajo. |
+| `CreateExternalCredential` | Emitir credencial externa; rechazarlo mientras exista un hijo local vivo. |
+| `RecordExit` | Marcar la salida conocida solo si el proceso sigue siendo el registrado para ese robot. |
+| `Describe` | Combinar intención, comunicación y proceso observable para la ficha. |
+| `StartWarehouse` / `ExecuteAsync` | Iniciar locales habilitados y gestionar arranque/cierre del servicio. |
+
+La primera preparación local exige estar colocado en carga. Después se puede reanudar donde se detuvo, incluso fuera del cargador. El token se pasa mediante el entorno del hijo; no se ejecutan comandos de usuario ni un shell. Los procesos locales siguen haciendo peticiones REST.
+
+Se conserva la restricción a **Development**: es un lanzador para desarrollar y presentar la simulación. Production utiliza clientes externos; no hemos implementado un supervisor de procesos de producción ni reinicios continuos.
+
+## Estados que muestra la ficha
+
+| Estado | Qué sabemos |
+| --- | --- |
+| `offline` | No hay comunicación reciente ni otra observación local más concreta. |
+| `starting` | Proceso propio vivo, todavía sin señal y dentro del margen inicial. |
+| `online` | Acceso habilitado y comunicación reciente. |
+| `unresponsive` | Proceso propio vivo, pero ha pasado el margen sin señal válida. |
+| `stopped` / `failed` | Proceso propio terminado con código cero / distinto de cero. |
+| `suspended` | Un gestor ha retirado el acceso. No demuestra por sí solo que un proceso externo haya terminado. |
+
+```mermaid
+stateDiagram-v2
+    [*] --> SinComunicacion
+    SinComunicacion --> Iniciando : conectar local
+    Iniciando --> EnComunicacion : recibir señal
+    Iniciando --> SinRespuesta : agotar margen con proceso vivo
+    EnComunicacion --> SinRespuesta : perder señales del hijo vivo
+    SinRespuesta --> EnComunicacion : recibir señal
+    Iniciando --> Terminado : observar salida
+    EnComunicacion --> Terminado : observar salida
+    SinRespuesta --> Terminado : observar salida
+    Terminado --> Iniciando : reintentar conexión
+    EnComunicacion --> Suspendido : desconectar
+    SinRespuesta --> Suspendido : desconectar
+    Suspendido --> Iniciando : reanudar local
+```
+
+Es el recorrido habitual de un **cliente local**, no una máquina de estados persistida ni todas las combinaciones posibles. `Describe` calcula la presentación. Los externos no tienen estados de proceso observables desde esta API: su ausencia se deduce de señales.
+
+[RobotMonitor](../src/Switchyard.Api/Data/RobotMonitor.cs) revisa cada cinco segundos y [EventRepository](../src/Switchyard.Api/Data/EventRepository.cs) utiliza una ventana de quince. El aviso no aparece exactamente al milisegundo quince: intervienen la revisión y el refresco del navegador. Suspender impide que una señal tardía reactive la conexión.
+
+## Arranque, migración y demostración
+
+`LocalRobots:AutoStart` hace un intento por cada **local habilitado** cuando la API ya escucha. No adopta externos ni anula desconexiones voluntarias. Un cierre normal detiene los hijos sin suspender su intención; así pueden volver a iniciarse si la opción sigue activa. Un cierre brusco no da esas garantías.
+
+Los robots anteriores a esta distinción migran como externos, conservando IDs, tareas y credenciales. Para gestionarlos localmente, prepáralos individualmente desde su ficha. Los ejemplos nuevos describen sus robots como locales, pero no hay una lista especial de procesos de demo. `DemoInitializer` solo prepara datos y respeta su marcador; no restablece cambios.
+
+Revocar un externo impide sus siguientes peticiones autenticadas; no envía una orden al sistema operativo remoto. Tampoco cancela mágicamente operaciones ya autorizadas. Para reanudarlo se emite otra credencial y se inicia su cliente en su equipo. El [recorrido de depuración](recorrido-del-codigo.md#conectar-o-desconectar-desde-una-ficha) permite demostrarlo.

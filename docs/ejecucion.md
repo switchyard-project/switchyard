@@ -1,108 +1,71 @@
-# Ejecutar Switchyard
+# Abrir la aplicación y preparar la exposición
 
-Necesitas el **SDK de .NET 10** y un navegador. Funciona por terminal en macOS, Windows y Linux; el panel se sirve desde la API y SQLite guarda el estado sin instalar otro servidor. Node solo se utiliza en las pruebas de desarrollo del navegador.
+Necesitas el SDK .NET 10 y un navegador. La web y SQLite forman parte del proyecto; no hay que iniciar otro servidor de frontend o de base de datos. Para trabajar desde terminal, todas las instrucciones están en [comandos](comandos.md).
 
-## Empezar con tus datos
+## En Visual Studio
 
-Configura el [primer administrador](acceso-y-roles.md#ejecutar-sin-datos-de-demostración) mediante `Bootstrap__AdminEmail` y `Bootstrap__AdminPassword` en tu entorno local. Después, desde la raíz:
+1. Abre `Switchyard.sln` en Visual Studio para Windows compatible con .NET 10 y la carga de trabajo de ASP.NET/web.
+2. Establece **Switchyard.Api** como proyecto de inicio. Compila la solución desde el menú Compilar.
+3. Elige el perfil **Switchyard.Demo** para ensayar con ejemplos, o **Switchyard.Api** para tus propios datos.
+4. Inicia con F5 para depurar o Ctrl+F5 sin depuración. El panel local está en <http://localhost:5080>.
+5. Entra con una [cuenta de ejemplo](acceso-y-roles.md#cuentas-de-demostración), o con el administrador que preparaste para la instalación normal.
 
-```bash
-dotnet build Switchyard.sln --configuration Release
-dotnet run --project src/Switchyard.Api --configuration Release --no-build --launch-profile Switchyard.Api
-```
+Contracts y Tests no son proyectos de inicio. El perfil Demo puede lanzar tres procesos robot por separado. Para depurarlos, adjunta el depurador al proceso correspondiente; para depurar uno iniciado por ti, configura Robot como segundo ejecutable con el ID, dirección y credencial de su ficha. Los valores y argumentos se preparan en la configuración **local**, siguiendo [clientes robot](comandos.md#clientes-robot), nunca con tokens en un perfil compartido.
 
-Abre <http://localhost:5080> e inicia sesión. Una instalación nueva empieza sin almacenes, robots ni cuentas de ejemplo. Crea un almacén, dibuja sus zonas y registra los robots. En cada ficha puedes colocarlos en una estación de carga y pulsar **Conectar robot**. **Conectar clientes locales** inicia los preparados como locales cuyo acceso siga habilitado; si alguno falla, los demás pueden haberse iniciado. Ambas opciones requieren permisos de gestión.
+La compilación y las pruebas funcionan en Windows, Linux y macOS según la CI del proyecto y las verificaciones de cada PR. Eso no equivale a haber comprobado cada clic de tu versión de Visual Studio; verificad juntos el recorrido del IDE antes de la exposición.
 
-Los perfiles también escuchan en HTTPS por la LAN, en el puerto 7080. Prepara una vez el certificado y la confianza de los dispositivos siguiendo la [guía de red local](red-local.md). No hace falta activar la demo para usar estas funciones. Puedes conectar también un [cliente externo](acceso-y-roles.md#conectar-un-cliente-externo) con su credencial de robot.
+## Dos perfiles, las mismas funciones
 
-## Primera demostración
+| Perfil | Datos y comportamiento inicial |
+| --- | --- |
+| Switchyard.Api | Base habitual `data/switchyard.db`, sin ejemplos ni robots lanzados por defecto. Necesita configurar el primer administrador si no hay usuarios. |
+| Switchyard.Demo | Base `data/demo.db`, preparación opcional de almacén y cuentas de ejemplo, y arranque local activado expresamente. |
 
-Para explorar un almacén preparado, detén la otra instancia si ocupa el mismo puerto y ejecuta:
+Ambos ofrecen HTTP local en 5080 y HTTPS en todas las interfaces IPv4 en 7080. Para otro dispositivo hay que preparar la [red y confianza del certificado](red-local.md). Los perfiles comparten puertos: no los abras simultáneamente sin una configuración de ensayo con otros puertos.
 
-```bash
-dotnet run --project src/Switchyard.Api --configuration Release --no-build --launch-profile Switchyard.Demo
-```
+La base relativa se resuelve desde el directorio de contenido del servidor; al iniciar el proyecto API de la forma habitual queda bajo `src/Switchyard.Api/data`. Si publicas o ejecutas desde otro contexto, comprueba esa raíz. No confundas una base distinta con pérdida de datos.
 
-Este perfil prepara ejemplos en `data/demo.db` y activa aparte el arranque de clientes locales. Abre <http://localhost:5080> con una [cuenta de demostración](acceso-y-roles.md). Por ejemplo: `admin@switchyard.local`, contraseña `Demo.Admin-2026!`.
+## Configuración que conviene conocer
 
-1. Abre el almacén preparado: dos estanterías, recepción, expedición, tres cargadores y tres robots.
-2. En **Actividad**, espera a que el resumen muestre tres robots conectados.
-3. En **Tareas**, escoge recogida y destino en el plano. Para una prueba corta, usa fila 2, columna 1 y fila 2, columna 2.
-4. Crea la tarea. Un robot automático libre la recogerá; también puedes elegir modo manual y asignarle la tarea desde el panel.
-5. Vuelve a **Actividad** para seguirlo. Al entregar aparecerá un aviso y la tarea pasará a **Historial**. Después buscará un cargador disponible.
-6. Detén la API con Ctrl+C. Se detienen sus clientes locales. Al volver a arrancar con la misma base se conservan zonas, robots, tareas, cuentas y eventos.
+| Clave | Qué decide |
+| --- | --- |
+| `Database:Path` | Archivo persistente. Cambiarlo elige otra base, no mueve la anterior. |
+| `Bootstrap:AdminEmail` / `Bootstrap:AdminPassword` | Primera cuenta, solo si aún no hay usuarios. Una configuración parcial o inválida falla con explicación. |
+| `Demo:Enabled` | Preparar ejemplos una vez, solo en Development. |
+| `LocalRobots:AutoStart` | Intentar iniciar los locales habilitados al arrancar en Development. Independiente de los ejemplos. |
+| `Kestrel:Certificates:Default:Path` / `Password` | Certificado propio, si el entorno necesita uno distinto al de desarrollo. |
 
-Preparar ejemplos no restablece datos editados. Los robots del ejemplo tienen las mismas reglas que los demás: puedes desconectar y reiniciar sus clientes desde las fichas. Un cliente ya preparado como local se reanuda en su posición, incluso fuera del cargador, conservando su tarea asignada. La parada voluntaria persiste y el arranque conjunto no la anula. No hay reasignación automática tras una desconexión.
+Las variables de entorno equivalentes, los secretos de desarrollo y las variantes de arranque están en [comandos](comandos.md). No hay credenciales de empresa en los perfiles compartidos.
 
-## Configuración independiente
+## Escenario corto para presentar
 
-| Opción | Valor habitual | Qué hace |
-| --- | --- | --- |
-| `Database:Path` | `data/switchyard.db` | Base de la aplicación. El perfil Demo elige `data/demo.db`. |
-| `Demo:Enabled` | `false` si no se configura | Prepara datos de ejemplo una vez, solo en Development. |
-| `LocalRobots:AutoStart` | `false` si no se configura | En Development intenta conectar los clientes locales habilitados de todos los almacenes. No adopta externos ni reactiva los suspendidos. |
-| `Bootstrap:AdminEmail` / `Bootstrap:AdminPassword` | Sin valores compartidos | Crea el primer administrador si aún no existen usuarios. No cambia cuentas existentes. |
+1. Abre el almacén preparado: dos estanterías, recepción, expedición, tres cargadores y tres robots. Explica que son datos iniciales opcionales.
+2. En Actividad comprueba la comunicación. En Robots identifica nombre, ID, modo de asignación y controles del cliente.
+3. Crea una tarea desde Tareas. En el escenario nuevo, fila 2 columna 1 y fila 2 columna 2 permiten un recorrido corto; comprueba el plano si lo habéis editado.
+4. Sigue el movimiento y el aviso; después muestra la entrega en Historial. Enseña la petición del navegador y el método de la API correspondiente.
+5. Para demostrar pausa/reanudación, prepara una ruta más larga con un robot manual, asígnasela, desconecta a mitad y vuelve a conectarlo. Se conservan posición y tarea.
+6. Cambia a una sesión de empleado y enseña lo que puede hacer y lo que no. Para demostrar autorización, inspecciona una petición rechazada, no solo botones ocultos.
+7. Si se presenta paralelismo, prepara al menos dos tareas asignadas con coordenadas y robots colocados. Una sola ruta no activa el bucle paralelo.
 
-Los nombres equivalentes de entorno son `Database__Path`, `Demo__Enabled`, `LocalRobots__AutoStart`, `Bootstrap__AdminEmail` y `Bootstrap__AdminPassword`. El perfil **Switchyard.Demo** configura explícitamente tanto los ejemplos como el arranque local; no hay una dependencia entre ambos.
+Los [ejercicios de defensa](defensa.md#ensayo-por-parejas) desarrollan estos recorridos. Ninguno exige borrar la base o restablecer el almacén entre pruebas.
 
-Para preparar ejemplos sin arrancar clientes:
+## Qué se conserva al actualizar
 
-```bash
-dotnet run --project src/Switchyard.Api --configuration Release --no-build --launch-profile Switchyard.Demo -- --LocalRobots:AutoStart false
-```
+Almacenes, zonas, robots, tareas, cuentas y eventos permanecen en SQLite. El inicializador migra sin vaciar los datos y la preparación de ejemplos respeta el marcador anterior. Una base antigua puede contener ejemplos aunque el perfil normal ya no los prepare; desactivar la demo no los elimina.
 
-Para arrancar los clientes de tu base habitual sin añadir ejemplos:
+Los registros anteriores a los almacenes se vinculan al almacén de respaldo 1; una base nueva no lo crea implícitamente. Los robots anteriores al tipo de cliente se consideran externos para no apropiarse de procesos de otros equipos. Si queréis gestionarlos localmente, preparadlos desde sus fichas. El arranque conjunto solo toma locales habilitados y no deshace paradas voluntarias.
 
-```bash
-dotnet run --project src/Switchyard.Api --configuration Release --no-build --launch-profile Switchyard.Api -- --LocalRobots:AutoStart true
-```
+## Si algo no sale como esperabas
 
-El arranque automático hace un intento por robot; los problemas quedan en el registro del servidor y se pueden reintentar desde Robots. No duplica procesos propios vivos ni sustituye un cliente que ya comunica. Requiere `dotnet`, el cliente compilado y una dirección interna utilizable (HTTP de bucle local o HTTPS válido). La carga se exige al preparar por primera vez un registro como cliente local, no al reanudarlo. En Production se usan clientes externos con HTTPS.
-
-## Persistencia y actualización desde una versión anterior
-
-Las rutas relativas se resuelven desde el directorio de contenido del servidor: con `dotnet run`, la base habitual está en `src/Switchyard.Api/data/switchyard.db`. SQLite puede crear archivos `-wal` y `-shm`; están excluidos de Git. `--no-build` reutiliza la compilación anterior: recompila cuando cambies C#.
-
-La base existente **no se mueve, vacía ni restablece** al actualizar. Si antes contenía la demostración, sus almacenes y cuentas seguirán ahí al abrir el perfil normal; desactivar la preparación no borra ejemplos anteriores. Los robots anteriores se conservan como externos para evitar arrancar duplicados en el servidor. Si quieres prepararlos como locales, colócalos en carga y conéctalos individualmente una vez desde sus fichas. Los clientes externos existentes mantienen sus credenciales. Para empezar limpio utiliza otra ruta y configura su administrador; no borres la base anterior.
-
-El nuevo perfil Demo utiliza otra base por defecto. Si quieres seguir presentando los datos que ya tenías, usa el perfil normal con arranque local o indica explícitamente la ruta anterior. El marcador de preparación antiguo se respeta: no se duplican zonas ni robots. Los registros de versiones anteriores a los almacenes siguen migrando al almacén 1; una base nueva ya no recibe un almacén vacío implícito.
-
-Para otra prueba aislada, sin borrar datos:
-
-```bash
-dotnet run --project src/Switchyard.Api --configuration Release --no-build --launch-profile Switchyard.Demo -- --Database:Path data/otra-demo.db --urls http://localhost:5081
-```
-
-Abre ahora <http://localhost:5081>. No reutilices cuentas públicas de demostración en una instalación de empresa.
-
-## Contratos y clientes
-
-La API requiere autenticación. Las personas usan una cookie y un token antifalsificación para escrituras. Los robots usan su credencial Bearer y únicamente pueden ejecutar su propio trabajo. Las peticiones anónimas de ejemplos anteriores ya no son válidas.
-
-`GET /api/tasks?warehouseId=ID` conserva todos los estados. La web muestra pendientes/asignadas en Tareas y completadas en Historial. Los IDs antiguos siguen siendo válidos; el alta web genera el ID y pide un nombre. Los clientes que omiten `warehouseId` siguen usando 1: ese almacén debe existir.
-
-La antigua ruta `/api/warehouses/{id}/demo` se retira. La conexión conjunta usa `POST /api/warehouses/{id}/connections`; los estados se consultan en las rutas habituales de robots y actividad. El protocolo de trabajo de los clientes .NET se conserva. Las fichas añaden desconexión y reinicio local, revocación externa y estados de ejecución; consulta la [entrega 25](funcionalidades/25-red-y-ciclo-de-vida.md).
-
-## Comprobar el proyecto
-
-```bash
-dotnet build Switchyard.sln --configuration Release
-dotnet test Switchyard.sln --configuration Release --no-build
-dotnet format Switchyard.sln --verify-no-changes --no-restore
-```
-
-La suite usa bases temporales y sesiones reales. Las instrucciones para Chromium, procesos reales y accesibilidad están en [tests/browser/README.md](../tests/browser/README.md).
-
-## Si algo no arranca
-
-- **No aparece la web:** revisa la dirección que imprime la API y si el puerto está ocupado.
-- **No se inicia un cliente local:** compila la solución, comprueba `dotnet`, Development y las direcciones que imprime la API. La primera preparación local necesita carga; las reanudaciones conservan la posición. Un error o falta de respuesta se indica en la ficha; consulta también el registro del servidor.
-- **El robot parece conectado después de una caída brusca:** la señal puede seguir vigente hasta quince segundos. Espera a que caduque antes de recolocar o reconectar. La API detecta las salidas de sus propios procesos sin esperar ese plazo. Un cierre normal conserva la intención de reanudarlos; una desconexión desde la ficha la suspende.
-- **No puedes entrar con una cuenta de ejemplo:** comprueba el perfil, Development, `Demo:Enabled`, la base configurada y si cambiaste o desactivaste esa cuenta. Reiniciar no restablece contraseñas.
-- **El robot recibe 401:** falta su credencial, se ha rotado, se ha revocado o es de otra instalación. El cliente termina; genera otra desde su ficha si quieres autorizarlo de nuevo.
-- **Desde otro equipo no carga o falla el certificado:** usa HTTPS, el nombre incluido en el certificado y la confianza preparada en ese dispositivo; sigue [red local](red-local.md). No desactives la validación TLS.
-- **403:** la identidad no tiene permiso sobre esa operación o almacén.
-- **La tarea espera:** comprueba que existe un cliente automático libre y colocado en ese almacén, y que la ruta no está bloqueada. Las tareas asignadas esperan a su propio robot.
-- **No sabes si se guardó una tarea:** actualiza antes de repetir. La creación aún no tiene una clave de idempotencia; repetirla puede crear otra tarea.
-
-No se ha probado la interfaz de Visual Studio en este Mac. Carlos puede verificar el recorrido del IDE durante la revisión; las instrucciones están en [Visual Studio](visual-studio.md).
+| Síntoma | Qué comprobar |
+| --- | --- |
+| No abre la página | API iniciada, puerto y dirección correctos, certificado disponible y ausencia de otra instancia ocupando el puerto. |
+| No hay almacenes | Puede ser una instalación normal nueva. Entrar como administrador y crear el primero, o elegir conscientemente la base de ejemplos. |
+| No entra una cuenta de demo | Perfil, base, entorno y si la cuenta fue editada o desactivada. Reiniciar no restablece contraseñas. |
+| Conectar no está disponible | Permiso, Development, cliente compilado y dirección interna utilizable. Un externo conectado se gestiona primero en su equipo o revocando su acceso. |
+| Falta carga inicial | La primera preparación local necesita una zona charging; las reanudaciones locales conservan su posición. |
+| Hay tarea pero no movimiento | Cliente vivo, asignación, modo, posición y camino libre. Una tarea asignada espera a su robot. |
+| Sale 401 / 403 | Identidad inválida / falta de permiso. Una credencial revocada no se arregla refrescando el mapa. |
+| La depuración parece bloquear todo | Una pausa dentro de una transacción retiene el escritor; otros clientes pueden agotar su espera. |
+| Una lista muestra datos viejos | Mensaje de conexión, pestaña visible y respuesta HTTP. La web conserva el último resultado cuando falla una consulta. |
+| Falla desde otro dispositivo | Nombre del certificado, confianza del dispositivo, HTTPS, DNS y cortafuegos de la LAN. [Guía de red](red-local.md). |

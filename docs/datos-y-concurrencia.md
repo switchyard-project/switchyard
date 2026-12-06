@@ -1,0 +1,132 @@
+# Qué se guarda y cómo se comparte
+
+El recurso compartido principal es el **estado del almacén en SQLite**. Varias peticiones pueden intentar asignar la misma tarea, colocar robots en la misma celda o cambiar el plano mientras otro cliente pide avanzar. El navegador no puede resolver esos conflictos por su cuenta.
+
+## Esquema de persistencia
+
+```mermaid
+erDiagram
+    direction LR
+    warehouses ||--o{ robots : agrupa
+    warehouses ||--o{ warehouse_zones : contiene
+    warehouses ||--o{ transport_tasks : recibe
+    warehouses ||--o{ robot_positions : situa
+    robots ||--o| robot_positions : ocupa
+    robots o|--o{ transport_tasks : ejecuta
+    robots ||--o| robot_credentials : autentica
+    robots ||--o| robot_signals : comunica
+    users ||--o{ user_warehouses : tiene
+    warehouses ||--o{ user_warehouses : autoriza
+    warehouses ||--o{ warehouse_events : registra
+    robots o|--o{ warehouse_events : protagoniza
+```
+
+Este sí es un esquema de las tablas actuales, diferente del [modelo conceptual](dominio-y-casos-de-uso.md). `warehouse_events.task_id` guarda una referencia informativa sin clave foránea a tareas; el diagrama no inventa esa restricción. `demo_configuration` es un marcador opcional de preparación de ejemplos, no una entidad del negocio.
+
+| Tabla | Información relevante y regla |
+| --- | --- |
+| `warehouses` | Nombre único y dimensiones enteras de 1 a 50 por lado. |
+| `warehouse_zones` | Tipo, nombre y rectángulo; nombre único dentro del almacén. |
+| `robots` | ID, nombre, fecha, almacén, modo de asignación, tipo local/externo e intención de conexión. El nombre no es único. |
+| `robot_positions` | Cero o una posición por robot y una sola ocupación por celda y almacén. |
+| `transport_tasks` | Etiquetas, coordenadas opcionales, robot asignado, recogida, contador de pasos y finalización. Índice único parcial para una tarea sin terminar por robot. |
+| `robot_signals` | Última señal y estado comunicado. No es una conexión TCP mantenida permanentemente. |
+| `warehouse_events` | Secuencia de hechos; la consulta usa cursor y lotes de hasta 100. |
+| `users` / `user_warehouses` | Credenciales humanas, rol, versión y almacenes autorizados. |
+| `robot_credentials` | Hash de la credencial actual de cada robot. El token emitido no se almacena en claro. |
+
+Fuentes: [DatabaseInitializer](../src/Switchyard.Api/Data/DatabaseInitializer.cs) y [OperationsSchema](../src/Switchyard.Api/Data/OperationsSchema.cs). Los repositorios habilitan claves foráneas. El inicializador las desactiva en su conexión de migración por compatibilidad con columnas antiguas y ejecuta `foreign_key_check` antes de confirmar. No equivale a desactivarlas durante la operación normal.
+
+## Estado de una tarea
+
+```mermaid
+stateDiagram-v2
+    [*] --> Pendiente : crear
+    Pendiente --> Pendiente : editar
+    Pendiente --> [*] : borrar
+    Pendiente --> Asignada : asignar o reclamar
+    Asignada --> Asignada : avanzar o esperar
+    Asignada --> Completada : entregar tras recoger
+    Completada --> [*] : consultar en historial
+```
+
+La última flecha representa el final del recorrido, **no borrar la fila**. `pending`, `assigned` y `completed` se calculan en `ReadTask` a partir de `robot_id` y `completed`; no hay una columna `status`. `picked_up` indica la fase de una tarea asignada. `blocked` describe la respuesta de un paso o la señal del robot, no un cuarto estado persistido de la tarea.
+
+La tarea descriptiva antigua, sin coordenadas, se completa mediante confirmación. La tarea con ruta se completa al confirmar el paso de entrega; la ruta de finalización no permite saltarse ese recorrido.
+
+## Recursos compartidos y su protección
+
+| Recurso | Quién compite | Protección real | Lo que no garantiza |
+| --- | --- | --- | --- |
+| Asignación y estado de tareas | Gestores y clientes robot | UPDATE condicionado, índice único parcial y transacción de `Claim` | Que exista camino futuro o reparto justo entre todas las tareas. |
+| Posiciones y plano | Colocación, edición y pasos de robots | Restricciones de ocupación y validación/escritura juntas; transacción de movimiento | Reservas temporales o ausencia de interbloqueos. |
+| Cuentas y autorizaciones | Administrador y peticiones autenticadas | Transacciones de guardado y consulta de permisos en cada petición | Cancelar instantáneamente una operación que ya fue autorizada. |
+| Diccionario `_processes` | Inicio, parada, salida y colocación | `lock (_gate)` en `LocalRobotFleet` | Exclusión entre dos servidores API distintos. |
+| Resultados de rutas de una consulta | Iteraciones de `Parallel.ForEach` | Entrada de solo lectura, matriz copiada por cálculo, índice de salida propio | Que el paralelismo sea más rápido para cualquier mapa. |
+| Borrador y solicitudes de una página | Eventos JS y respuestas que llegan después | Indicadores de petición pendiente, conservación de nodos y orden de refrescos | Sustituir las comprobaciones del servidor. |
+
+Una instancia singleton no hace automáticamente seguros sus métodos. Los repositorios comparten configuración inmutable, pero crean conexión, comando y lector por operación. `using` libera esos recursos, también al retornar antes de completar una operación.
+
+## Por qué validar y escribir juntos
+
+Imagina dos peticiones: ambas consultan que la tarea está libre y luego ambas intentan reservarla. Si separáramos esa comprobación del cambio sin protección, las dos podrían haber decidido con información antigua.
+
+[TransportTaskRepository.Assign](../src/Switchyard.Api/Data/TransportTaskRepository.cs) expresa las condiciones en el propio UPDATE: pendiente o idénticamente asignada, mismo almacén y ningún otro trabajo activo del robot. `RETURNING` permite devolver el estado resultante; cero filas significa que las condiciones no se cumplen. El índice único parcial refuerza la regla en almacenamiento.
+
+`Claim` y [TaskMovementRepository.Advance](../src/Switchyard.Api/Data/TaskMovementRepository.cs) comienzan una transacción de escritura no diferida antes de leer lo necesario para decidir. En SQLite las escrituras se serializan. Otro escritor espera o puede agotar el tiempo de espera; no afirmamos que haya escrituras simultáneas sin límites.
+
+El modo WAL permite convivencia entre lectores y un escritor. `ReadSnapshot` utiliza una transacción de lectura para que zonas, robots y tareas correspondan a una instantánea coherente. No lleva una conexión SQLite a los trabajadores paralelos. La BFS del **movimiento** sí ocurre dentro de la transacción de escritura para decidir y aplicar sobre el mismo estado; esa elección también alarga el tiempo que ocupa el escritor.
+
+## Repetir una petición tras perder la respuesta
+
+| Operación | Qué pasa al repetir |
+| --- | --- |
+| Alta con nombre y ID generado | Puede crear otro robot; no hay clave de idempotencia. |
+| Crear tarea | Puede duplicar el pedido. Consultar antes de repetir. |
+| Reclamar trabajo | Devuelve la tarea propia ya asignada, si existe. |
+| Asignar el mismo robot a la misma tarea activa | Devuelve esa asignación. |
+| Enviar el mismo número de paso | No vuelve a mover; devuelve el estado actual, que puede haber avanzado desde la primera respuesta. |
+| Paso que se salta el siguiente | Respuesta de conflicto por fuera de orden. |
+| Completar de nuevo una tarea ya completada por su robot | Se admite la repetición. |
+| Suspender de nuevo | Mantiene la suspensión sin repetir el evento de cambio. |
+
+Idempotencia significa conservar el efecto al repetir, no necesariamente obtener una respuesta byte por byte idéntica. Una respuesta perdida tampoco prueba que el servidor no haya escrito.
+
+## BFS: cómo encuentra el camino
+
+[GridPath.Search](../src/Switchyard.Api/Data/GridPath.cs) usa una **cola FIFO** para explorar por distancia y un `HashSet` para no visitar dos veces una celda. Examina norte, este, sur y oeste; no hay diagonales y todos los pasos cuestan lo mismo. Por eso el primer objetivo alcanzado tiene el menor número de pasos sobre ese mapa.
+
+`FindNext` devuelve el siguiente paso; `FindNearest` busca el objetivo más próximo que satisface una condición; `FindPath` reconstruye el camino mediante un diccionario de predecesores. La complejidad de una búsqueda es O(V + E); en esta cuadrícula de cuatro vecinos equivale a O(filas × columnas), con memoria del mismo orden en el peor caso.
+
+El reparto automático parte de la **recogida** y busca el robot disponible más cercano. Es posible porque los movimientos de esta cuadrícula son simétricos. Bloquea estanterías y robots no candidatos; los candidatos libres se usan como objetivos. No minimiza el coste de todas las entregas del almacén, no considera batería y no decide por distancia en línea recta. Los empates siguen el orden de exploración, no una promesa de equidad.
+
+El movimiento vuelve a calcular su paso con las posiciones actuales de los otros robots como obstáculos, incluso si están desconectados. Su celda no se libera por dejar de responder.
+
+## Asincronía, concurrencia y paralelismo
+
+- **Asincronía:** el cliente espera HTTP con `await` y entre iteraciones con `Task.Delay`. Una espera no ocupa un hilo dedicado durante todo el intervalo.
+- **Concurrencia:** varios clientes y personas tienen operaciones en curso que se intercalan. Sus escrituras pueden terminar serializadas en SQLite.
+- **Paralelismo:** [WarehouseActivityRepository.Get](../src/Switchyard.Api/Data/WarehouseActivityRepository.cs) puede calcular distintas rutas a la vez con `Parallel.ForEach`.
+
+```mermaid
+flowchart TD
+    DB[("SQLite")] --> S["Instantánea de lectura"]
+    S --> Fin["Cerrar lectura antes de BFS"]
+    Fin --> R1["Ruta 1 · obstáculos propios"]
+    Fin --> R2["Ruta 2 · obstáculos propios"]
+    Fin --> RN["Ruta N · obstáculos propios"]
+    R1 --> A["Array: un índice por ruta"]
+    R2 --> A
+    RN --> A
+    A --> JSON["Respuesta para dibujar"]
+```
+
+No se utiliza paralelismo con cero o una ruta candidata, ni cuando se pide cálculo secuencial. `calculationMilliseconds` mide el bloque de cálculo, no el HTTP completo ni la lectura de la base. Comparar una llamada fría con otra caliente no demuestra una mejora general: repetid escenarios equivalentes y comprobad primero que las rutas coinciden. El coste de crear trabajo paralelo puede superar el ahorro en mapas pequeños.
+
+## Fallos y límites
+
+Al desconectar un robot se conserva su tarea y posición. La aplicación puede reanudar **ese mismo trabajo con su cliente**, pero no lo reasigna automáticamente. Dos robots que se impiden el paso pueden seguir esperando: no hay algoritmo de resolución de interbloqueos.
+
+Un cierre ordenado permite guardar señales de salida; una caída brusca depende de nuevas peticiones y del umbral de comunicación. Tampoco hay transacción distribuida entre cliente y servidor: la recuperación se apoya en estado persistente, operaciones repetibles cuando están diseñadas para ello y nuevas consultas.
+
+Pruebas que permiten discutir estas garantías: [TaskAssignmentTests](../tests/Switchyard.Tests/TaskAssignmentTests.cs), [TaskMovementTests](../tests/Switchyard.Tests/TaskMovementTests.cs), [ShortestAssignmentTests](../tests/Switchyard.Tests/ShortestAssignmentTests.cs), [ParallelRouteTests](../tests/Switchyard.Tests/ParallelRouteTests.cs) y [RobotLifecycleTests](../tests/Switchyard.Tests/RobotLifecycleTests.cs). Hay que leer qué afirma cada prueba; su éxito no certifica todos los escenarios posibles.
