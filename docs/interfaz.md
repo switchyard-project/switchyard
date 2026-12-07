@@ -56,6 +56,18 @@ flowchart TD
 
 En tareas, pulsar una estantería permite seleccionar una celda de acceso; la coordenada enviada es transitable. En colocación de robots no se utiliza ese atajo para aceptar el interior de una estantería. Los minimapas no sustituyen las validaciones de ocupación del servidor.
 
+El foco, el paso del puntero y la selección utilizan el mismo rectángulo redondeado que las celdas, con borde verde y relleno suave. La superficie que recibe el clic sigue cubriendo la celda completa, incluidas sus esquinas: el aspecto redondeado no debe dejar huecos que impidan elegirla. Las flechas del teclado y la selección confirmada siguen disponibles.
+
+En Actividad, `activity.js` asocia cada recorrido con la recogida o entrega actual de su tarea. `drawPlan` marca esa celda y solo dibuja una línea si la previsión empieza en el robot y termina en ese objetivo. La línea discontinua, su flecha, el marco del robot y su ficha comparten color. Los robots sin posición no desplazan la correspondencia de colores entre mapa y fichas.
+
+El marco señala la **celda exacta**, incluso dentro de una bahía grande o en un pasillo elegido para una tarea anterior. No se mueve el destino a otra zona para que el dibujo parezca correcto. Si no hay camino, se mantiene el objetivo marcado sin inventar una línea; tras recoger, el marco pasa a la entrega. Las rutas se dibujan antes que los robots para no taparlos y siguen siendo previsiones, no reservas.
+
+Las fichas de Actividad tienen su propio estilo y muestran el nombre completo, posición, tarea y objetivo. Los nombres largos pueden ocupar varias líneas; no heredan el borde de una zona del editor.
+
+![Actividad: recorridos con flecha, objetivos marcados y fichas de robot.](assets/warehouse-activity.png)
+
+![Minimapa: selección y foco redondeados sobre las celdas.](assets/minimap-selection.png)
+
 ## Fichas, permisos y avisos
 
 `createRobotCard` en [robot-card.js](../src/Switchyard.Api/wwwroot/robot-card.js) conserva su elemento DOM entre consultas. `update` aplica estado, modo y disponibilidad; `perform` evita acciones simultáneas desde esa ficha y muestra su resultado. Una acción fallida no se presenta como conexión confirmada.
