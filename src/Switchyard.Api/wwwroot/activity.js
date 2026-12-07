@@ -1,6 +1,6 @@
 import { requestJson } from "./http-client.js";
 import { loadWarehouseContext } from "./warehouse-context.js";
-import { drawPlan } from "./plan-view.js";
+import { drawPlan, robotColor } from "./plan-view.js";
 const warehouse = await loadWarehouseContext();
 let loading = false;
 async function refresh() {
@@ -8,15 +8,28 @@ async function refresh() {
     loading = true;
     try {
         const { zones, robots, tasks, routes, parallel } = await requestJson(`/api/warehouses/${warehouse.id}/activity`);
-        drawPlan(document.querySelector("#live-map"), warehouse, zones, robots, routes);
+        const taskRoutes = routes.map(route => {
+            const task = tasks.find(task => task.robotId === route.robotId && task.status === "assigned");
+            return { ...route, target: task?.pickedUp ? task.destinationCell : task?.pickupCell,
+                targetLabel: task?.pickedUp ? `Entrega: ${task.destination}` : `Recogida: ${task?.pickup ?? ""}` };
+        });
+        const drawnRoutes = drawPlan(document.querySelector("#live-map"), warehouse, zones, robots, taskRoutes);
         document.querySelector("#activity-summary").textContent = `${robots.length} robots · ${robots.filter(robot => robot.isConnected).length} conectados · ${tasks.filter(t => t.status === "assigned").length} tareas en curso · ${tasks.filter(t => t.status === "pending").length} pendientes`;
-        document.querySelector("#activity-robots").replaceChildren(...robots.map(robot => {
-            const card = document.createElement("p"); card.className = "zone-entry";
+        document.querySelector("#activity-robots").replaceChildren(...robots.map((robot, index) => {
+            const card = document.createElement("p"); card.className = "activity-robot";
+            card.style.setProperty("--robot-color", robotColor(index));
             const task = tasks.find(task => task.robotId === robot.id && task.status === "assigned");
-            card.textContent = `${robot.name ?? robot.id} · ${robot.position ? `(${robot.position.row}, ${robot.position.column})` : "Sin posición"} · ${task ? `Tarea #${task.id}` : "Sin tarea asignada"}`;
+            const name = document.createElement("strong"); name.textContent = robot.name ?? robot.id;
+            const details = document.createElement("span");
+            details.textContent = `${robot.position ? `(${robot.position.row}, ${robot.position.column})` : "Sin posición"} · ${task ? `Tarea #${task.id}` : "Sin tarea asignada"}`;
+            card.append(name, details);
+            if (task?.pickupCell) {
+                const target = document.createElement("span");
+                target.textContent = task.pickedUp ? `Entrega: ${task.destination}` : `Recogida: ${task.pickup}`;
+                card.append(target);
+            }
             return card;
         }));
-        const drawnRoutes = routes.filter(route => route.cells.length > 1).length;
         document.querySelector("#connection-message").textContent = drawnRoutes > 0
             ? `${drawnRoutes} ${drawnRoutes === 1 ? "ruta prevista" : "rutas previstas"} · cálculo ${parallel ? "paralelo" : "secuencial"}.`
             : "Vista actualizada.";
