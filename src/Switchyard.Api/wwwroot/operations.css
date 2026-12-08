@@ -11,12 +11,16 @@
 .live-map .robot-body { fill: var(--charging-fill); stroke: var(--charging-line); stroke-width: 2; }
 .live-map .robot-eye { fill: var(--charging-line); }
 .live-map text { fill: var(--text); font: 600 9px system-ui; text-anchor: middle; pointer-events: none; }
-.live-map .route { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 5; opacity: .8; }
-.live-map .selection { fill: var(--preview-fill); stroke: var(--focus); stroke-width: 3; }
-.live-map .cell-control { fill: transparent; pointer-events: all; }
-.live-map [role="button"] { cursor: pointer; }
-.live-map .cell-control:hover { stroke: var(--focus); stroke-width: 2; }
-.live-map [role="button"]:focus { outline: none; stroke: var(--focus); stroke-width: 3; }
+.live-map :is(.route, .route-arrow) { fill: none; stroke: var(--robot-color); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.live-map .route { stroke-dasharray: 7 5; }
+.live-map .route-target { fill: var(--robot-color); fill-opacity: .15; stroke: var(--robot-color); stroke-width: 2.5; }
+.live-map .zone-labels text { paint-order: stroke; stroke: var(--label-background); stroke-width: 2; stroke-linejoin: round; }
+.live-map .robot-outline { fill: var(--surface); stroke: var(--robot-color); stroke-width: 2; }
+.live-map .selection { fill: var(--preview-fill); stroke: var(--accent); stroke-width: 3; }
+.live-map .cell-control { cursor: pointer; outline: none; }
+.live-map .cell-hit { fill: transparent; pointer-events: all; }
+.live-map .cell-highlight { fill: transparent; pointer-events: none; }
+.live-map .cell-control:is(:hover, :focus) .cell-highlight { fill: var(--preview-fill); stroke: var(--accent); stroke-width: 3; }
 dialog { color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 24px; width: min(760px, 92vw); max-height: 90vh; }
 dialog::backdrop { background: #0008; }
 dialog h2 { margin-top: 0; }
@@ -111,7 +115,9 @@ input[type="checkbox"] { width: 20px; height: 20px; min-height: 20px; padding: 0
 #event-list li { padding: 0 0 12px 8px; overflow-wrap: anywhere; }
 .saved-zones > :is(p, button) { margin-top: 16px; }
 #activity-summary { margin-bottom: 16px; color: var(--muted); }
-#activity-robots { margin-top: 20px; }
+#activity-robots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; margin-top: 20px; }
+.activity-robot { display: grid; align-content: start; gap: 6px; min-width: 0; margin: 0; padding: 16px 18px; border: 1px solid var(--control-border); border-left: 4px solid var(--robot-color); border-radius: 12px; background: var(--control); overflow-wrap: anywhere; }
+.activity-robot span { color: var(--muted); font-size: .875rem; }
 @media (max-width: 700px) {
     .session-controls { width: 100%; padding-top: 16px; border-top: 1px solid var(--border); gap: 10px; }
     .session-controls > span { flex: 1 1 120px; max-width: none; }

@@ -585,8 +585,13 @@ test('the operational map is fixed, read-only and uses the warehouse heading in 
     }
 });
 
-test('draws the parallel routes received from the activity endpoint', async t => {
+test('marks actual route targets, changes from pickup to delivery and keeps robot colours aligned', async t => {
     const { page, warehouse } = await fixture(t);
+    const longName = 'Robot-' + 'N'.repeat(54);
+    await post('/api/robots', { name: longName, warehouseId: warehouse.id });
+    await post(`/api/warehouses/${warehouse.id}/zones`, {
+        name: 'Bahía de recepción', kind: 'dock', startRow: 1, startColumn: 3, rows: 1, columns: 2
+    });
     const addRoute = async (id, row) => {
         await post('/api/robots', { id, warehouseId: warehouse.id });
         const position = await page.request.put(`${baseUrl}/api/robots/${id}/position`, { data: { row, column: 1 } });
@@ -595,8 +600,9 @@ test('draws the parallel routes received from the activity endpoint', async t =>
             pickupCell: { row, column: 3 }, destinationCell: { row, column: 4 } });
         const assigned = await page.request.put(`${baseUrl}/api/tasks/${task.id}/assignment`, { data: { robotId: id } });
         assert.equal(assigned.status(), 200);
+        return task;
     };
-    await addRoute('ROUTE-A', 1);
+    const firstTask = await addRoute('ROUTE-A', 1);
     await addRoute('ROUTE-B', 3);
 
     const activity = `${baseUrl}/api/warehouses/${warehouse.id}/activity`;
@@ -608,6 +614,42 @@ test('draws the parallel routes received from the activity endpoint', async t =>
     await page.getByText('2 rutas previstas · cálculo paralelo.', { exact: true }).waitFor();
     assert.deepEqual(await page.locator('#live-map .route').evaluateAll(lines => lines.map(line => line.getAttribute('points'))),
         ['18,18 54,18 90,18', '18,90 54,90 90,90']);
+
+    assert.equal(await page.locator('#live-map .route-target').count(), 2);
+    assert.deepEqual(await page.locator('#live-map .route-arrow').evaluateAll(arrows => arrows.map(arrow => arrow.getAttribute('transform'))),
+        ['translate(90 18) rotate(0)', 'translate(90 90) rotate(0)']);
+    // One robot has no position: its absence from the map must not shift other robots' colours.
+    for (const theme of ['light', 'dark']) for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.evaluate(value => { localStorage.setItem('switchyard.theme', value); document.documentElement.dataset.theme = value; }, theme);
+        const colours = await page.evaluate(() => {
+            const styles = selector => [...document.querySelectorAll(selector)].map(node => getComputedStyle(node));
+            return { lines: styles('.route').map(style => style.stroke), targets: styles('.route-target').map(style => style.stroke),
+                robots: styles('.robot-outline').map(style => style.stroke), cards: styles('.activity-robot').slice(1).map(style => style.borderLeftColor) };
+        });
+        assert.deepEqual(colours.lines, colours.targets);
+        assert.deepEqual(colours.lines, colours.robots);
+        assert.deepEqual(colours.lines, colours.cards);
+        assert.equal(await page.locator('.activity-robot strong').first().textContent(), longName);
+        assert.equal(await page.locator('.activity-robot').evaluateAll(cards => cards.every(card => {
+            const style = getComputedStyle(card), bounds = card.getBoundingClientRect(), parent = card.parentElement.getBoundingClientRect();
+            return card.scrollWidth <= card.clientWidth && bounds.left >= parent.left && bounds.right <= parent.right + 1
+                && parseFloat(style.borderLeftWidth) > 0 && style.borderLeftStyle === 'solid';
+        })), true);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    }
+    for (const step of [1, 2]) {
+        assert.equal((await page.request.put(`${baseUrl}/api/robots/ROUTE-A/tasks/${firstTask.id}/steps/${step}`)).status(), 200);
+    }
+    await page.waitForFunction(() => document.querySelector('.route-destination title')?.textContent === 'ROUTE-A · Entrega: Fin');
+    assert.equal(await page.locator('.route-arrow').first().getAttribute('transform'), 'translate(126 18) rotate(0)');
+    assert.equal(await page.locator('.route-target').first().getAttribute('x'), '110');
+    // A blocked route still identifies its target but must not invent a line or an arrow.
+    await post('/api/robots', { id: 'ROUTE-BLOCKER', warehouseId: warehouse.id });
+    assert.equal((await page.request.put(`${baseUrl}/api/robots/ROUTE-BLOCKER/position`, { data: { row: 1, column: 4 } })).status(), 200);
+    await page.getByText('1 ruta prevista · cálculo paralelo.', { exact: true }).waitFor();
+    assert.equal(await page.locator('.route-arrow').count(), 1);
+    assert.equal(await page.locator('.route-target').count(), 2);
 });
 
 test('an employee signs in, sees only assigned warehouses and creates a task without management controls', async t => {
@@ -891,4 +933,45 @@ test('HTTP network requests and forged forwarded headers are rejected before log
     assert.equal(response.status, 400);
     assert.match((await response.json()).title, /HTTPS/);
     assert.equal(response.headers.getSetCookie().length, 0);
+});
+
+
+test('minimap highlights stay rounded and green with keyboard, pointer and a saved selection', async t => {
+    const { page, warehouse } = await fixture(t);
+    const robot = await post('/api/robots', { name: 'Selección', warehouseId: warehouse.id });
+    assert.equal((await page.request.put(`${baseUrl}/api/robots/${robot.id}/position`, { data: { row: 2, column: 2 } })).status(), 200);
+    for (const section of ['robots', 'tasks']) {
+        await page.goto(`${baseUrl}/${section}.html?warehouse=${warehouse.id}`);
+        if (section === 'robots') await page.getByRole('button', { name: 'Colocar en el plano', exact: true }).click();
+        else await page.locator('[data-location="pickup"]').click();
+        const dialog = page.getByRole('dialog');
+        const cell = dialog.locator('[data-row="2"][data-column="2"]');
+        for (const theme of ['light', 'dark']) {
+            await page.evaluate(value => { localStorage.setItem('switchyard.theme', value); document.documentElement.dataset.theme = value; }, theme);
+            await cell.focus();
+            await page.mouse.move(0, 0);
+            const focus = await cell.locator('.cell-highlight').evaluate(node => {
+                const style = getComputedStyle(node);
+                return { rounded: Number(node.getAttribute('rx')) > 0, stroke: style.stroke, fill: style.fill,
+                    accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() };
+            });
+            assert.equal(focus.rounded, true);
+            assert.notEqual(focus.fill, 'transparent');
+            const expected = await page.evaluate(accent => {
+                const node = document.createElement('span'); node.style.color = accent; document.body.append(node);
+                const colour = getComputedStyle(node).color; node.remove(); return colour;
+            }, focus.accent);
+            assert.equal(focus.stroke, expected);
+            const next = dialog.locator('[data-row="2"][data-column="3"]');
+            await cell.press('ArrowRight');
+            assert.equal(await next.evaluate(node => node === document.activeElement), true);
+            await cell.hover();
+            assert.equal(await cell.locator('.cell-highlight').evaluate(node => getComputedStyle(node).stroke), expected);
+        }
+        if (section === 'robots') {
+            assert.equal(await cell.getAttribute('aria-pressed'), 'true');
+            assert.equal(await dialog.locator('.selection').getAttribute('rx'), await cell.locator('.cell-highlight').getAttribute('rx'));
+        }
+        await dialog.getByRole('button', { name: 'Cancelar', exact: true }).click();
+    }
 });
