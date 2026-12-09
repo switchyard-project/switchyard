@@ -12,9 +12,10 @@ namespace Switchyard.Api.Controllers;
 public sealed class AuthController(AccountRepository accounts, IAntiforgery antiforgery) : ControllerBase
 {
     [AllowAnonymous, HttpGet("csrf")]
-    public IActionResult Csrf() => Ok(new { token = antiforgery.GetAndStoreTokens(HttpContext).RequestToken });
+    public ActionResult<TokenResponse> Csrf() => Ok(new TokenResponse(antiforgery.GetAndStoreTokens(HttpContext).RequestToken));
 
     [AllowAnonymous, EnableRateLimiting("login"), HttpPost("login")]
+    [ProducesResponseType<UserView>(200), ProducesResponseType(400), ProducesResponseType(401), ProducesResponseType(429)]
     public async Task<IActionResult> Login(LoginRequest request)
     {
         var user = accounts.Verify(request.Email, request.Password);
@@ -24,10 +25,11 @@ public sealed class AuthController(AccountRepository accounts, IAntiforgery anti
     }
 
     [HttpGet("me")]
-    public IActionResult Me() => long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
+    public ActionResult<UserView> Me() => long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
         && accounts.Get(id) is { } user ? Ok(accounts.View(user)) : Unauthorized();
 
     [HttpPost("logout")]
+    [ProducesResponseType(204)]
     public async Task<IActionResult> Logout()
     {
         if (long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id)) accounts.RevokeSessions(id);

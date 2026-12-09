@@ -70,6 +70,63 @@ async function post(route, data) {
     return response.json();
 }
 
+test('Swagger UI can claim work using only the robot bearer credential', async t => {
+    const warehouse = await post('/api/warehouses', { name: 'Flota Swagger', rows: 5, columns: 5 });
+    const robot = await post('/api/robots', { name: 'Robot de ensayo', warehouseId: warehouse.id });
+    const credential = await fetch(`${baseUrl}/api/robots/${robot.id}/credential`, { method: 'POST' });
+    assert.equal(credential.status, 200);
+    const { token } = await credential.json();
+    const context = await browser.newContext();
+    t.after(() => context.close());
+    await context.clearCookies();
+    await context.setExtraHTTPHeaders({});
+    const page = await context.newPage();
+    await page.goto(baseUrl + '/swagger/');
+    await page.getByRole('button', { name: 'Authorize', exact: true }).click();
+    const bearer = page.locator('.auth-container').filter({ has: page.locator('#auth-bearer-value') });
+    await bearer.getByRole('textbox').fill(token);
+    await bearer.getByRole('button', { name: 'Apply credentials' }).click();
+    await page.locator('.dialog-ux .close-modal').click();
+
+    const operation = page.locator('.opblock-post').filter({ has: page.locator('[data-path="/api/robots/{robotId}/tasks/claim"]') });
+    await operation.locator('.opblock-summary-control').click();
+    await operation.getByRole('button', { name: 'Try it out' }).click();
+    await operation.getByRole('textbox').fill(robot.id);
+    const response = page.waitForResponse(item => item.url() === `${baseUrl}/api/robots/${robot.id}/tasks/claim`);
+    await operation.getByRole('button', { name: 'Execute', exact: true }).click();
+    assert.equal((await response).status(), 204);
+});
+
+test('Swagger UI signs in, creates a warehouse and reads it back', async t => {
+    const context = await browser.newContext();
+    t.after(() => context.close());
+    // Exercise Swagger itself, including the first anonymous CSRF exchange.
+    await context.clearCookies();
+    await context.setExtraHTTPHeaders({});
+    const page = await context.newPage();
+    await page.goto(baseUrl + '/swagger/');
+
+    async function execute(method, route, body) {
+        const operation = page.locator('.opblock-' + method.toLowerCase())
+            .filter({ has: page.locator(`[data-path="${route}"]`) });
+        await operation.locator('.opblock-summary-control').click();
+        await operation.getByRole('button', { name: 'Try it out' }).click();
+        if (body) await operation.locator('textarea.body-param__text').fill(JSON.stringify(body));
+        const response = page.waitForResponse(item => item.url() === baseUrl + route && item.request().method() === method);
+        await operation.getByRole('button', { name: 'Execute', exact: true }).click();
+        return response;
+    }
+
+    const login = await execute('POST', '/api/auth/login', { email: 'browser@switchyard.local', password: 'Browser.Tests-2026!' });
+    assert.equal(login.status(), 200);
+    const created = await execute('POST', '/api/warehouses', { name: 'Almacén Swagger', rows: 8, columns: 8 });
+    assert.equal(created.status(), 201);
+    const { id } = await created.json();
+    const list = await execute('GET', '/api/warehouses');
+    assert.equal(list.status(), 200);
+    assert.ok((await list.json()).some(warehouse => warehouse.id === id));
+});
+
 async function fixture(t, { mobile = false, rows = 10, columns = 12 } = {}) {
     const warehouse = await post('/api/warehouses', { name: `Editor ${++sequence}`, rows, columns });
     const context = await browser.newContext(mobile

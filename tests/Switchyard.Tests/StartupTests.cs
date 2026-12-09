@@ -1,7 +1,12 @@
+using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.ApiExplorer;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting.Internal;
 using Switchyard.Api.Data;
 using Switchyard.Api.Demo;
@@ -14,6 +19,38 @@ public sealed class StartupTests : IDisposable
 {
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "switchyard-startup", Guid.NewGuid().ToString("N"));
     private string DatabasePath => Path.Combine(_directory, "test.db");
+
+    [Fact]
+    public async Task SwaggerListsEveryControllerOperationAndItsAuthenticationOptions()
+    {
+        using var factory = new TestApiFactory(DatabasePath);
+        using var client = factory.CreateAnonymousClient();
+        var document = await client.GetFromJsonAsync<JsonElement>("/swagger/v1/swagger.json");
+        var paths = document.GetProperty("paths");
+        var explorer = factory.Services.GetRequiredService<IApiDescriptionGroupCollectionProvider>();
+        foreach (var api in explorer.ApiDescriptionGroups.Items.SelectMany(group => group.Items))
+            Assert.True(paths.GetProperty("/" + api.RelativePath).TryGetProperty(api.HttpMethod!.ToLowerInvariant(), out _));
+
+        var create = paths.GetProperty("/api/warehouses").GetProperty("post");
+        Assert.True(create.GetProperty("responses").TryGetProperty("201", out _));
+        Assert.True(create.GetProperty("security")[0].TryGetProperty("Session", out _));
+        Assert.False(paths.GetProperty("/api/auth/login").GetProperty("post").TryGetProperty("security", out _));
+        var lookup = paths.GetProperty("/api/robots/{id}").GetProperty("get");
+        Assert.Contains(lookup.GetProperty("security").EnumerateArray(), scheme => scheme.TryGetProperty("Robot", out _));
+    }
+
+    [Fact]
+    public async Task ProductionDoesNotServeSwaggerOrItsDocument()
+    {
+        using var original = new TestApiFactory(DatabasePath);
+        using var factory = original.WithWebHostBuilder(builder => builder.UseEnvironment("Production"));
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        foreach (var route in new[] { "/swagger/index.html", "/swagger/v1/swagger.json" })
+        {
+            using var response = await client.GetAsync(route);
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        }
+    }
 
     [Fact]
     public async Task OrdinaryStartupCreatesOnlyTheConfiguredAdministratorAndAllowsCreatingAnOwnWarehouse()

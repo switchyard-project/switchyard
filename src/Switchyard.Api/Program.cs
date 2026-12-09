@@ -7,6 +7,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddAccessControl();
 builder.Services.AddControllers(options => options.Filters.AddService<AccessFilter>());
+if (builder.Environment.IsDevelopment()) builder.Services.AddApiDocumentation();
 builder.Services.AddSingleton(services => new AccountRepository(GetDatabasePath(services)));
 builder.Services.AddProblemDetails();
 builder.Services.AddSingleton(services => new EventRepository(GetDatabasePath(services)));
@@ -28,6 +29,7 @@ BootstrapAdministrator(accounts, app.Configuration);
 DemoInitializer.Initialize(GetDatabasePath(app.Services), app.Environment, app.Configuration, accounts);
 app.UseExceptionHandler();
 app.UseTransportSecurity();
+if (app.Environment.IsDevelopment()) app.UseApiDocumentation();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseAccessControl();

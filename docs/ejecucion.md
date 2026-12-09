@@ -10,6 +10,8 @@ Necesitas el SDK .NET 10 y un navegador. La web y SQLite forman parte del proyec
 4. Inicia con F5 para depurar o Ctrl+F5 sin depuración. El panel local está en <http://localhost:5080>.
 5. Entra con una [cuenta de ejemplo](acceso-y-roles.md#cuentas-de-demostración), o con el administrador que preparaste para la instalación normal.
 
+Con el servidor iniciado, abre [Swagger UI](http://localhost:5080/swagger/) para explorar y ejecutar las operaciones de los controladores con esa misma sesión. [Ejercicio para la exposición](api.md#swagger-y-una-práctica-sin-terminal).
+
 Contracts y Tests no son proyectos de inicio. El perfil Demo puede lanzar tres procesos robot por separado. Para depurarlos, adjunta el depurador al proceso correspondiente; para depurar uno iniciado por ti, configura Robot como segundo ejecutable con el ID, dirección y credencial de su ficha. Los valores y argumentos se preparan en la configuración **local**, siguiendo [clientes robot](comandos.md#clientes-robot), nunca con tokens en un perfil compartido.
 
 La compilación y las pruebas funcionan en Windows, Linux y macOS según la CI del proyecto y las verificaciones de cada PR. Eso no equivale a haber comprobado cada clic de tu versión de Visual Studio; verificad juntos el recorrido del IDE antes de la exposición.

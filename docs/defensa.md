@@ -54,7 +54,7 @@ No hay una lista que permita anticipar todas las preguntas. Esta guía ofrece ca
 | ¿Por qué no guardar la sesión en una variable global? | Cada petición lleva una cookie protegida y se contrasta con almacenamiento. La variable session de JavaScript pertenece a ese navegador, no autentica a toda la API. |
 | ¿Qué pasa al reiniciar? | SQLite conserva datos; el arranque prepara/migra sin borrar, y el inicio de procesos depende de intención y configuración. Los borradores del navegador no son datos confirmados. |
 | ¿La demo contiene código de coordinación especial? | No. Prepara datos opcionales; se usan los mismos endpoints, permisos y clientes. |
-| ¿Habéis usado Swagger? | No está integrado. Mostrar el contrato y peticiones reales; no inventar una UI. [Práctica de API](api.md#swagger-y-una-práctica-sin-terminal). |
+| ¿Cómo se relacionan Swagger y vuestra API? | OpenAPI describe los controladores y Swagger UI permite invocarlos. Mostrar un GET con 200 y un POST con 201, localizar el recurso creado por su ID y explicar la cookie y la cabecera antifalsificación. [Práctica de API](api.md#swagger-y-una-práctica-sin-terminal). |
 | ¿Por qué REST y no SOAP? | El requisito permite elegir y JSON/HTTP encaja con ambos clientes. No implementamos dos protocolos por aparentar más complejidad. |
 | ¿Por qué SQLite y no otro servidor? | Facilita persistencia y pruebas del alcance actual. Su límite de escritura y el despliegue en un equipo son costes reconocidos. |
 | ¿Puede una empresa usarlo tal cual con robots físicos? | No: faltan protocolos y garantías de maquinaria, operación de producción, copias, claves y otros requisitos. El dominio y la separación de procesos representan el problema; no certifican un producto industrial. |

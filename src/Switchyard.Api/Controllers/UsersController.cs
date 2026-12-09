@@ -7,10 +7,13 @@ namespace Switchyard.Api.Controllers;
 [ApiController, Route("api/users")]
 public sealed class UsersController(AccountRepository accounts) : ControllerBase
 {
-    [HttpGet] public IActionResult List() => Ok(accounts.List());
+    [HttpGet] public ActionResult<IReadOnlyList<UserView>> List() => Ok(accounts.List());
 
-    [HttpPost] public IActionResult Create(SaveUserRequest request) => Save(null, request);
-    [HttpPut("{id:long}")] public IActionResult Update(long id, SaveUserRequest request) => Save(id, request);
+    [HttpPost, ProducesResponseType<UserView>(200), ProducesResponseType(409)]
+    public IActionResult Create(SaveUserRequest request) => Save(null, request);
+
+    [HttpPut("{id:long}"), ProducesResponseType<UserView>(200), ProducesResponseType(409)]
+    public IActionResult Update(long id, SaveUserRequest request) => Save(id, request);
 
     private IActionResult Save(long? id, SaveUserRequest request)
     {

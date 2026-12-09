@@ -6,7 +6,7 @@ public sealed class CreateZoneRequest
 {
     [Required, StringLength(60)]
     public string Name { get; init; } = string.Empty;
-    [Required, RegularExpression("\\A(shelf|dock|charging)\\z")]
+    [Required, RegularExpression("^(shelf|dock|charging)$")]
     public string Kind { get; init; } = string.Empty;
     [Range(1, 50)]
     public int StartRow { get; init; }

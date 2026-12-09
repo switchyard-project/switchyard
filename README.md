@@ -38,6 +38,7 @@ La aplicación usa .NET 10, ASP.NET Core, SQLite y HTML/CSS/JavaScript. No neces
 | Quiero… | Empieza aquí |
 | --- | --- |
 | Abrirlo en Visual Studio o preparar la exposición | [Puesta en marcha](docs/ejecucion.md) |
+| Ver y probar los GET, POST, PUT y DELETE con Swagger | [Práctica de API desde el navegador](docs/api.md#swagger-y-una-práctica-sin-terminal) |
 | Encontrar los comandos de terminal | [Comandos](docs/comandos.md) |
 | Entenderlo desde cero | [Guía del proyecto](docs/README.md) |
 | Seguir un registro con puntos de interrupción | [Recorrido del código](docs/recorrido-del-codigo.md#registrar-un-robot) |

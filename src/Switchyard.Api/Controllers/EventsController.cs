@@ -7,5 +7,6 @@ namespace Switchyard.Api.Controllers;
 public sealed class EventsController(EventRepository events) : ControllerBase
 {
     [HttpGet]
+    [ProducesResponseType<IReadOnlyList<WarehouseEvent>>(200), ProducesResponseType(400)]
     public IActionResult Get(long id, long after = 0) => after < 0 ? BadRequest() : Ok(events.Get(id, after));
 }
