@@ -9,6 +9,7 @@ namespace Switchyard.Api.Controllers;
 public sealed class TaskMovementController(TaskMovementRepository movement, EventRepository events) : ControllerBase
 {
     [HttpPut("{step:long}")]
+    [ProducesResponseType<RobotStepResponse>(200), ProducesResponseType(404), ProducesResponseType(409)]
     public ActionResult<RobotStepResponse> Advance(string robotId, long taskId, long step)
     {
         if (step <= 0) return BadRequest();

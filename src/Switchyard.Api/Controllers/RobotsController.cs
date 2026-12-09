@@ -20,6 +20,7 @@ public sealed class RobotsController : ControllerBase
     }
 
     [HttpPost]
+    [ProducesResponseType<RobotResponse>(201), ProducesResponseType(404), ProducesResponseType(409)]
     public ActionResult<RobotResponse> Register(RegisterRobotRequest request, [FromServices] LocalRobotFleet fleet)
     {
         if (_warehouses.GetById(request.WarehouseId) is null) return NotFound();
@@ -37,6 +38,7 @@ public sealed class RobotsController : ControllerBase
     }
 
     [HttpPut("{id}/control-mode")]
+    [ProducesResponseType<RobotResponse>(200), ProducesResponseType(404)]
     public ActionResult<RobotResponse> SetControlMode(string id, SetRobotControlModeRequest request, [FromServices] LocalRobotFleet fleet)
     {
         if (!_robots.SetControlMode(id, request.ControlMode)) return NotFound();
@@ -44,46 +46,48 @@ public sealed class RobotsController : ControllerBase
     }
 
     [HttpPost("{id}/connection")]
+    [ProducesResponseType<MessageResponse>(200), ProducesResponseType(404), ProducesResponseType(409)]
     public IActionResult Connect(string id, [FromServices] LocalRobotFleet fleet)
     {
         if (_robots.GetById(id) is null) return NotFound();
         var error = fleet.StartRobot(id);
-        return error is null ? Ok(new { message = "Cliente iniciado. Esperando comunicación del robot." })
+        return error is null ? Ok(new MessageResponse("Cliente iniciado. Esperando comunicación del robot."))
             : Problem(statusCode: 409, title: error);
     }
 
     [HttpDelete("{id}/connection")]
+    [ProducesResponseType<MessageResponse>(200), ProducesResponseType(404), ProducesResponseType(409)]
     public IActionResult Disconnect(string id, [FromServices] LocalRobotFleet fleet)
     {
         if (_robots.GetById(id) is not { } robot) return NotFound();
         var error = fleet.StopRobot(id);
-        return error is null ? Ok(new
-        {
-            message = robot.ClientKind == "local"
+        return error is null ? Ok(new MessageResponse(robot.ClientKind == "local"
             ? "Cliente local detenido. La tarea y la posición se conservan."
-            : "Acceso del cliente externo revocado. Su proceso se gestiona en el otro equipo."
-        })
+            : "Acceso del cliente externo revocado. Su proceso se gestiona en el otro equipo."))
             : Problem(statusCode: 409, title: error);
     }
 
     [HttpPost("{id}/restart")]
+    [ProducesResponseType<MessageResponse>(200), ProducesResponseType(404), ProducesResponseType(409)]
     public IActionResult Restart(string id, [FromServices] LocalRobotFleet fleet)
     {
         if (_robots.GetById(id) is null) return NotFound();
         var error = fleet.RestartRobot(id);
-        return error is null ? Ok(new { message = "Cliente reiniciado. Esperando comunicación; su tarea se conserva." })
+        return error is null ? Ok(new MessageResponse("Cliente reiniciado. Esperando comunicación; su tarea se conserva."))
             : Problem(statusCode: 409, title: error);
     }
 
     [HttpPost("{id}/credential")]
+    [ProducesResponseType<TokenResponse>(200), ProducesResponseType(404), ProducesResponseType(409)]
     public IActionResult CreateCredential(string id, [FromServices] LocalRobotFleet fleet)
     {
         if (_robots.GetById(id) is null) return NotFound();
         var (token, error) = fleet.CreateExternalCredential(id);
-        return error is null ? Ok(new { token }) : Problem(statusCode: 409, title: error);
+        return error is null ? Ok(new TokenResponse(token)) : Problem(statusCode: 409, title: error);
     }
 
     [HttpGet("{id}")]
+    [ProducesResponseType<RobotResponse>(200), ProducesResponseType(404)]
     public ActionResult<RobotResponse> GetById(string id, [FromServices] LocalRobotFleet fleet)
     {
         var robot = _robots.GetById(id);
@@ -98,6 +102,7 @@ public sealed class RobotsController : ControllerBase
     }
 
     [HttpPut("{id}/position")]
+    [ProducesResponseType<RobotPosition>(200), ProducesResponseType(404), ProducesResponseType(409)]
     public ActionResult<RobotPosition> SetPosition(string id, RobotPosition position, [FromServices] LocalRobotFleet fleet)
     {
         var robot = _robots.GetById(id);
@@ -124,6 +129,7 @@ public sealed class RobotsController : ControllerBase
     }
 
     [HttpPut("{id}/charging-step")]
+    [ProducesResponseType<RobotPosition>(200), ProducesResponseType(204), ProducesResponseType(404)]
     public ActionResult<RobotPosition> MoveTowardsCharging(string id, RobotPosition expectedPosition)
     {
         if (_robots.GetById(id) is null) return NotFound();
@@ -134,6 +140,7 @@ public sealed class RobotsController : ControllerBase
     }
 
     [HttpGet]
+    [ProducesResponseType<IReadOnlyList<RobotResponse>>(200), ProducesResponseType(404)]
     public ActionResult<IReadOnlyList<RobotResponse>> GetAll([FromServices] LocalRobotFleet fleet, long warehouseId = 1)
     {
         if (_warehouses.GetById(warehouseId) is null) return NotFound();

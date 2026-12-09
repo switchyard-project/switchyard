@@ -24,13 +24,7 @@ public sealed class AccessFilter(AccountRepository accounts, RobotRepository rob
             context.ActionArguments.TryGetValue("robotId", out var robotArgument);
             context.ActionArguments.TryGetValue("id", out var idArgument);
             var routeRobot = robotArgument as string ?? (controller == "Robots" ? idArgument as string : null);
-            var allowed = controller switch
-            {
-                "Robots" => action is "GetById" or "MoveTowardsCharging",
-                "TransportTasks" => action is "GetAssignedTask" or "Claim" or "Complete",
-                "TaskMovement" => action == "Advance",
-                _ => false
-            };
+            var allowed = AllowsRobot(controller, action);
             context.ActionArguments.TryGetValue("taskId", out var taskArgument);
             var requestedTask = taskArgument as long? ?? (controller == "TransportTasks" ? idArgument as long? : null);
             if (requestedTask is long taskId && tasks.GetById(taskId)?.RobotId != machineId) allowed = false;
@@ -70,4 +64,12 @@ public sealed class AccessFilter(AccountRepository accounts, RobotRepository rob
         { context.Result = new ForbidResult(); return; }
         await next();
     }
+
+    internal static bool AllowsRobot(string? controller, string? action) => controller switch
+    {
+        "Robots" => action is "GetById" or "MoveTowardsCharging",
+        "TransportTasks" => action is "GetAssignedTask" or "Claim" or "Complete",
+        "TaskMovement" => action == "Advance",
+        _ => false
+    };
 }

@@ -130,17 +130,26 @@ El cliente no manda la próxima posición en el endpoint de pasos: manda el **n�
 
 ## Swagger y una práctica sin terminal
 
-**No hay Swagger UI ni generación OpenAPI configurados en esta versión.** Se puede comprobar en [Program.cs](../src/Switchyard.Api/Program.cs) y [Switchyard.Api.csproj](../src/Switchyard.Api/Switchyard.Api.csproj). No afirméis que existe una pantalla de Swagger ni que REST obliga a usarla. OpenAPI describe un contrato; Swagger UI es una interfaz para explorarlo y probarlo.
+Arranca **Switchyard.Demo** desde Visual Studio y abre [Swagger UI](http://localhost:5080/swagger/) en el mismo navegador que el panel. Ambos perfiles de Visual Studio usan Development, el entorno que publica Swagger. Cada grupo corresponde a un controlador. Al desplegar una operación verás sus parámetros, el cuerpo JSON cuando lo admite y los códigos de respuesta.
 
-Si el profesor pide usar Swagger, explicad el estado real. Incorporarlo sería otra entrega: registrar el documento y la UI, describir respuestas y autenticación y hacer funcionar antifalsificación en sus escrituras. No basta con mostrar una página o desactivar seguridad para la demostración.
+### Demostrar una lectura y una escritura
 
-Para enseñar hoy una operación HTTP:
+1. Inicia sesión en el panel como administrador de demo. También puedes iniciar sesión directamente en Swagger con **Auth → POST /api/auth/login → Try it out**. Introduce el correo y la contraseña de tu cuenta y pulsa **Execute**. [Cuentas de demo](acceso-y-roles.md#cuentas-de-demostración).
+2. En **Warehouses → GET /api/warehouses**, pulsa **Try it out → Execute**. En **Server response** verás el código **200** y los almacenes a los que tienes acceso.
+3. En **POST /api/warehouses**, pulsa **Try it out**, sustituye el ejemplo por el siguiente JSON y pulsa **Execute**. Usa un nombre nuevo cada vez que quieras crear un almacén.
 
-1. Abre Red en las herramientas del navegador, limpia la lista e inicia sesión.
-2. Registra un robot y localiza POST a robots. Enseña URL, método, cuerpo JSON, 201, Location y respuesta. Evita mostrar valores de cookies o tokens.
-3. Localiza la consulta posterior de la lista. Explica por qué son dos peticiones diferentes.
-4. Para editar y reenviar, usa esa opción en un navegador que la ofrezca o un cliente HTTP gráfico como Postman. Mantén una sesión propia; no reutilices una credencial robot para una operación humana.
-5. En un cliente gráfico independiente: solicita CSRF y conserva sus cookies, envía el login con ese token, solicita **otro CSRF después del login** y úsalo para las escrituras autenticadas. El contenedor de cookies debe estar activo y el origen debe ser el mismo.
-6. Envía un modelo inválido o, en una sesión de empleado, una operación de gestión. Localiza dónde se rechaza sin modificar la aplicación.
+   ```json
+   { "name": "Almacén de la defensa", "rows": 8, "columns": 8 }
+   ```
 
-Los ejemplos de terminal, si los necesitas, están en [comandos](comandos.md). Aquí se explica el contrato y lo que hay que observar.
+4. Enseña el **201 Created**, el `id` del JSON y la cabecera `Location`. Introduce ese ID en **GET /api/warehouses/{id}** y ejecútalo. Repetir el mismo POST permite enseñar el **409 Conflict** por nombre duplicado. Son peticiones reales que modifican la base del perfil elegido.
+
+Para enseñar edición y borrado en un almacén de ensayo, crea una zona con **POST /api/warehouses/{id}/zones**. Copia el campo `id` de la zona creada en el parámetro `zoneId` de sus operaciones **PUT** y **DELETE**. Para practicar la administración de cuentas, **Users → POST /api/users** muestra los campos del formulario. [Permisos y campos de cuenta](acceso-y-roles.md).
+
+### Cómo se conecta con el código
+
+ASP.NET Core obtiene las rutas y los modelos de los controladores. Swashbuckle los convierte en el [documento OpenAPI](http://localhost:5080/swagger/v1/swagger.json). Swagger UI lee ese documento y **Execute** envía una petición HTTP al mismo controlador que usa el panel. Por ejemplo, `[HttpPost]` publica la ruta de alta, `[ProducesResponseType<WarehouseResponse>(201)]` describe el resultado y `CreatedAtAction` construye la respuesta real. [Configuración](../src/Switchyard.Api/ApiDocumentation.cs) · [Controlador de almacenes](../src/Switchyard.Api/Controllers/WarehousesController.cs).
+
+La sesión humana viaja en la cookie que gestiona el navegador. Antes de cada escritura, incluido el login, Swagger UI pide un token a `GET /api/auth/csrf` y lo envía en `X-CSRF-TOKEN`. Para probar como máquina, introduce la credencial en **Authorize → Robot** y ejecuta, por ejemplo, **GET /api/robots/{id}** con el ID de ese robot. El catálogo indica qué operaciones admiten esa identidad. El servidor comprueba los permisos y la pertenencia al recurso en cada petición. [Filtro de acceso](../src/Switchyard.Api/Security/AccessFilter.cs).
+
+Las pruebas contrastan el catálogo con las operaciones que publica ASP.NET Core y verifican que Production no sirve Swagger. En Chromium se comprueban dos identidades: una persona inicia sesión, crea un almacén y lo consulta; un robot pide trabajo con su propia credencial. [Pruebas de arranque](../tests/Switchyard.Tests/StartupTests.cs) · [Pruebas de navegador](../tests/browser/warehouse-editor.test.cjs).
