@@ -23,9 +23,9 @@ function closestAccessCell(cell, accessCells) {
     return accessCells.reduce((closest, access) => distance(access) < distance(closest) ? access : closest);
 }
 
-export function drawPlan(container, warehouse, zones, robots = [], routes = [], onChoose = null, selected = null, shelfAccess = true) {
+export function drawPlan(container, warehouse, zones, robots = [], routes = [], onChoose = null, selected = null, shelfAccess = true, robotSelection = null) {
     const svg = element("svg", { viewBox: `0 0 ${warehouse.columns * cellSize} ${warehouse.rows * cellSize}`,
-        role: onChoose ? "group" : "img", "aria-label": `Plano de ${warehouse.name}` });
+        role: onChoose || robotSelection ? "group" : "img", "aria-label": `Plano de ${warehouse.name}` });
     const floor = element("g");
     const controls = onChoose ? element("g") : null;
     const shelves = onChoose ? zones.filter(zone => zone.kind === "shelf") : [];
@@ -96,11 +96,15 @@ export function drawPlan(container, warehouse, zones, robots = [], routes = [], 
         const color = robotColor(index);
         const route = routes.find(route => route.robotId === robot.id);
         const path = route?.cells;
+        const routeGroup = element("g");
+        if (robotSelection?.id && robotSelection.id !== robot.id) routeGroup.classList.add("other-route");
+        if (robotSelection?.id === robot.id) routeGroup.classList.add("selected-route");
+        paths.append(routeGroup);
         if (route?.target) {
             const destination = element("g", { class: "route-destination", style: `--robot-color: ${color}` });
             destination.append(element("title", {}, `${robot.name ?? robot.id} · ${route.targetLabel}`));
             destination.append(cellRectangle(route.target, "route-target"));
-            paths.append(destination);
+            routeGroup.append(destination);
         }
         // Only draw a complete prediction from this robot to its current task target.
         if (path?.length > 1 && sameCell(path[0], robot.position) && sameCell(path.at(-1), route.target)) {
@@ -108,10 +112,10 @@ export function drawPlan(container, warehouse, zones, robots = [], routes = [], 
             const line = element("polyline", { class: "route", style: `--robot-color: ${color}`,
                 points: path.map(cell => `${(cell.column - .5) * cellSize},${(cell.row - .5) * cellSize}`).join(" ") });
             line.append(element("title", {}, `${robot.name ?? robot.id} · ${route.targetLabel}`));
-            paths.append(line);
+            routeGroup.append(line);
             const end = path.at(-1), previous = path.at(-2);
             const angle = Math.atan2(end.row - previous.row, end.column - previous.column) * 180 / Math.PI;
-            paths.append(element("path", { class: "route-arrow", style: `--robot-color: ${color}`,
+            routeGroup.append(element("path", { class: "route-arrow", style: `--robot-color: ${color}`,
                 d: "M -7 -5 L 1 0 L -7 5", transform: `translate(${(end.column - .5) * cellSize} ${(end.row - .5) * cellSize}) rotate(${angle})` }));
         }
         const x = (robot.position.column - 1) * cellSize, y = (robot.position.row - 1) * cellSize;
@@ -120,11 +124,26 @@ export function drawPlan(container, warehouse, zones, robots = [], routes = [], 
         body.append(cellRectangle(robot.position, "robot-outline"));
         body.append(element("image", { href: "/assets/robot.svg", x: x + 6, y: y + 4, width: 24, height: 24 }));
         body.append(element("text", { x: x + 18, y: y + 33, class: "robot-name" }, (robot.name ?? robot.id).slice(0, 10)));
+        if (robotSelection) {
+            body.dataset.robotId = robot.id;
+            body.setAttribute("role", "button");
+            body.setAttribute("tabindex", "0");
+            body.setAttribute("aria-label", `${robot.name ?? robot.id}, fila ${robot.position.row}, columna ${robot.position.column}`);
+            body.setAttribute("aria-pressed", String(robotSelection.id === robot.id));
+            body.addEventListener("click", () => robotSelection.select(robot.id));
+            body.addEventListener("keydown", event => {
+                if (event.key !== "Enter" && event.key !== " ") return;
+                event.preventDefault();
+                robotSelection.select(robot.id);
+            });
+        }
         bodies.append(body);
     }
-    decoration.append(paths, labels, bodies);
+    decoration.append(paths, labels);
     if (selected) decoration.append(cellRectangle(selected, "selection"));
     svg.append(decoration);
+    if (robotSelection) svg.append(bodies);
+    else decoration.append(bodies);
     if (controls) svg.append(controls);
     container.replaceChildren(svg);
     return drawnRoutes;

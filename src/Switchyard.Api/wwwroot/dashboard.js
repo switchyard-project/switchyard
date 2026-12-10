@@ -7,6 +7,7 @@ import { requestJson } from "./http-client.js";
 const warehouse = await loadWarehouseContext();
 if (warehouse) {
     const cards = new Map();
+    let target = location.hash.slice(1);
     const list = document.querySelector("#robot-list");
     const panel = mountCollectionPanel({
         form: document.querySelector("#register-form"),
@@ -14,11 +15,15 @@ if (warehouse) {
         render: robots => {
             for (const robot of robots) {
                 if (!cards.has(robot.id)) {
-                    const card = createRobotCard(robot, warehouse, () => panel.refresh());
+                    const card = createRobotCard(robot, warehouse, () => panel.refreshAfterWrite());
                     cards.set(robot.id, card); list.append(card.element);
                 } else cards.get(robot.id).update(robot);
             }
             for (const [id, card] of cards) if (!robots.some(robot => robot.id === id)) { card.element.remove(); cards.delete(id); }
+            if (target) {
+                document.getElementById(target)?.focus();
+                target = "";
+            }
             document.querySelector("#robot-count").textContent = robots.length;
         },
         create: data => registerRobot(data.get("name"), warehouse.id),

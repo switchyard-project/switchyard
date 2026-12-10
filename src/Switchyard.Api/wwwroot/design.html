@@ -29,8 +29,7 @@
 
         <div class="page-heading">
             <div>
-                <p class="eyebrow">UN LUGAR PARA CADA COSA</p>
-                <h1>Tu almacén toma forma.</h1>
+                <h1>Diseño del almacén</h1>
                 <p class="intro" id="dimensions">Elige un espacio, dibuja sus zonas y organiza el trabajo.</p>
             </div>
             <span class="scale-badge">1 celda = 1 × 1 m</span>
@@ -46,7 +45,7 @@
         <div class="editor-layout">
             <section class="plan-panel" aria-labelledby="list-heading">
                 <div class="plan-heading">
-                    <div><span class="panel-tag">EL PLANO</span><h2 id="list-heading">Dibuja tu espacio</h2></div>
+                    <div><h2 id="list-heading">Plano y zonas</h2></div>
                     <span id="zone-count" class="zone-count">— zonas</span>
                 </div>
                 <div class="map-toolbar" role="group" aria-label="Herramientas del plano">
@@ -86,10 +85,10 @@
                         <div><dt>Superficie</dt><dd id="detail-area"></dd></div>
                         <div><dt>Posición en la cuadrícula</dt><dd id="detail-position"></dd></div>
                     </dl>
-                    <div class="actions"><button id="edit-zone" type="button">Editar zona</button><button id="delete-zone" type="button">Borrar zona</button></div><p class="detail-note">Sus medidas no incluyen la altura física.</p>
+                    <div class="actions"><button id="edit-zone" type="button">Editar zona</button><button id="delete-zone" class="danger-button" type="button">Borrar zona</button></div><p class="detail-note">Sus medidas no incluyen la altura física.</p>
                 </section>
                 <section class="zone-form-panel" aria-labelledby="create-heading">
-                    <span class="eyebrow">DEL TRAZO AL ALMACÉN</span>
+
                     <h2 id="create-heading">Nueva zona</h2>
                     <p>Dibuja sobre el plano o escribe sus medidas. Después, guarda.</p>
                     <form id="zone-form">
@@ -115,11 +114,11 @@
             </aside>
         </div>
         <section class="saved-zones" aria-labelledby="saved-heading">
-            <div><p class="eyebrow">TODO EN SU SITIO</p><h2 id="saved-heading">Zonas del almacén</h2><p>Selecciona una zona aquí o en el plano para ver sus características.</p></div>
+            <div><h2 id="saved-heading">Zonas del almacén</h2><p>Selecciona una zona aquí o en el plano para ver sus características.</p></div>
             <p id="empty-state" hidden>Aún no hay zonas. Prueba a dibujar la primera.</p>
             <div id="zone-list" class="zone-list"></div>
         </section>
-        <aside class="scope-note"><span class="scope-label">PASO A PASO</span><p>El plano guarda la distribución. Selecciona una zona para editarla o borrarla. La API comprueba que las estanterías no cubran robots ni puntos de tareas vigentes.</p></aside>
+        <aside class="scope-note"><span class="scope-label">DISTRIBUCIÓN</span><p>El plano guarda la distribución. Selecciona una zona para editarla o borrarla. La API comprueba que las estanterías no cubran robots ni puntos de tareas vigentes.</p></aside>
         <noscript><p class="list-error">Activa JavaScript para usar el editor de almacenes.</p></noscript>
     </main>
     <footer class="footer"><span>SWITCHYARD</span><p>Una flota, en sintonía.</p></footer>
