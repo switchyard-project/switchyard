@@ -66,11 +66,14 @@ Código: [WarehousesController](../src/Switchyard.Api/Controllers/WarehousesCont
 | GET `/api/warehouses` | `GetAll` | Lista filtrada por acceso | Persona autenticada |
 | POST `/api/warehouses` | `Create` | `name`, `rows`, `columns`; 201 | Administrador |
 | GET `/api/warehouses/{w}` | `GetById` | Almacén y recuento de robots | Lectura |
+| PUT `/api/warehouses/{w}` | `Update` | Nombre, filas y columnas. Devuelve 204 o 409 por conflicto de nombre o límites | Administrador |
+| DELETE `/api/warehouses/{w}` | `Delete` | 204 al retirar un almacén vacío con sus zonas y permisos. 409 si hay referencias | Administrador |
+| GET `/api/warehouses/{w}/history` | `GetHistory` | Entregas completadas con robot, puntos, celdas y `completedAt` UTC, de más reciente a más antigua. Las fechas desconocidas son `null` y van al final | Lectura |
 | GET `/api/warehouses/{w}/zones` | `GetZones` | Zonas rectangulares | Lectura |
 | POST `/api/warehouses/{w}/zones` | `CreateZone` | `CreateZoneRequest`; 201 | Gestión |
 | PUT `/api/warehouses/{w}/zones/{z}` | `UpdateZone` | Mismo contrato, actualiza; 200 o 409 | Gestión |
 | DELETE `/api/warehouses/{w}/zones/{z}` | `DeleteZone` | 204 o 409 si no existe/no se puede borrar | Gestión |
-| GET `/api/warehouses/{w}/activity?parallel=true` | `GetActivity` | Instantánea, rutas, modo de cálculo y tiempo | Lectura |
+| GET `/api/warehouses/{w}/activity?parallel=true` | `GetActivity` | Almacén con dimensiones vigentes, instantánea de robots, zonas, tareas, rutas y tiempo de cálculo | Lectura |
 | GET `/api/warehouses/{w}/events?after=0` | `Get` | Hasta 100 eventos, ordenados por ID | Lectura |
 | POST `/api/warehouses/{w}/connections` | `ConnectRobots` | Inicia locales habilitados; 409 puede ser parcial | Gestión |
 
@@ -84,7 +87,10 @@ Código: [RobotsController](../src/Switchyard.Api/Controllers/RobotsController.c
 | --- | --- | --- | --- |
 | POST `/api/robots` | `Register` | Nombre y almacén; 201 | Gestión |
 | GET `/api/robots?warehouseId={w}` | `GetAll` | Lista del almacén | Lectura |
-| GET `/api/robots/{r}` | `GetById` | Robot y estado | Lectura o propio robot |
+| GET `/api/robots/{r}` | `GetById` | Robot y estado, tarea activa opcional y presencia de credencial | Lectura o propio robot |
+| PUT `/api/robots/{r}` | `Rename` | Cuerpo con `name` (1 a 60 caracteres). Devuelve 204 | Gestión |
+| DELETE `/api/robots/{r}` | `Delete` | 204 al borrar o 409 con el motivo del bloqueo | Gestión |
+| DELETE `/api/robots/{r}/credential` | `RevokeCredential` | Suspende el acceso externo y revoca la credencial. 409 si el robot ya no es externo | Gestión |
 | PUT `/api/robots/{r}/position` | `SetPosition` | `row`, `column`; 200 | Gestión |
 | PUT `/api/robots/{r}/control-mode` | `SetControlMode` | `controlMode`: manual/automatic | Gestión |
 | POST `/api/robots/{r}/credential` | `CreateCredential` | Nueva credencial externa, una sola vez | Gestión |
@@ -103,14 +109,16 @@ Código: [TransportTasksController](../src/Switchyard.Api/Controllers/TransportT
 | --- | --- | --- | --- |
 | GET `/api/tasks?warehouseId={w}` | `GetAll` | Todos los estados, también completadas | Lectura |
 | GET `/api/tasks/{t}` | `GetById` | Tarea | Lectura |
-| POST `/api/tasks` | `Create` | `CreateTransportTaskRequest`; 201 | Persona autorizada, incluido empleado |
-| PUT `/api/tasks/{t}` | `Update` | Mismo contrato, solo pendiente | Gestión |
+| POST `/api/tasks` | `Create` | `CreateTaskOrderRequest`. Devuelve 201 con la tarea pendiente o directamente asignada | Lectura para alta ordinaria, gestión con `manualRobotId` |
+| PUT `/api/tasks/{t}` | `Update` | `CreateTransportTaskRequest`, solo pendiente | Gestión |
 | DELETE `/api/tasks/{t}` | `Delete` | Solo pendiente; 204 o 409 | Gestión |
 | PUT `/api/tasks/{t}/assignment` | `Assign` | `robotId`; 200 o conflicto | Gestión |
 | GET `/api/robots/{r}/tasks/assigned` | `GetAssignedTask` | Tarea actual o 204 | Propio robot o lectura |
 | POST `/api/robots/{r}/tasks/claim` | `Claim` | Tarea propia o 204 | Propio robot o gestión |
 | PUT `/api/robots/{r}/tasks/{t}/steps/{step}` | `Advance` | Sin cuerpo; siguiente paso numerado | Propio robot o gestión |
 | PUT `/api/robots/{r}/tasks/{t}/completion` | `Complete` | Confirmación descriptiva o repetición de completada | Propio robot o gestión |
+
+En el alta, omitir `manualRobotId` o enviar `null` crea una tarea pendiente. Para asignarla en el mismo POST, incluye el ID de un robot manual del almacén. Puede estar desconectado. Si ya tiene trabajo, cambia de modo o pertenece a otro almacén, la API responde 409 y revierte el alta. Un empleado que indique un robot recibe 403. El evento de asignación queda confirmado con la tarea.
 
 La llamada de máquina a `Claim` activa la selección por camino más corto. La variante humana de compatibilidad no sigue exactamente ese criterio. El panel asigna explícitamente mediante `assignment`.
 

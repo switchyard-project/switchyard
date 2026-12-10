@@ -19,11 +19,11 @@ Se crean solo en Development con ejemplos activados y no se sobrescriben al rein
 | Acción | Administrador | Gestor | Empleado |
 | --- | --- | --- | --- |
 | Consultar actividad, robots, tareas, historial y eventos | Todos | Sus almacenes | Sus almacenes |
-| Crear tareas | Todos | Sus almacenes | Sus almacenes |
-| Editar/borrar pendientes y asignar robot | Sí | Sus almacenes | No |
+| Crear tareas pendientes | Todos | Sus almacenes | Sus almacenes |
+| Crear una tarea con robot manual asignado, editar/borrar pendientes y asignar robot | Sí | Sus almacenes | No |
 | Diseñar zonas | Sí | Sus almacenes | No |
-| Registrar/colocar robots, cambiar modo y gestionar clientes | Sí | Sus almacenes | No |
-| Crear almacenes | Sí | No | No |
+| Registrar, renombrar, eliminar y colocar robots, cambiar modo y gestionar clientes | Sí | Sus almacenes | No |
+| Crear, editar y eliminar almacenes | Sí | No | No |
 | Crear y modificar cuentas | Sí | No | No |
 
 Un usuario no administrador sin almacenes asignados no puede consultar ninguno. Un robot no es un cuarto rol humano: su credencial de máquina permite solo las acciones de trabajo de su identidad.
@@ -63,7 +63,7 @@ sequenceDiagram
 
 ## Credenciales de robot
 
-En la ficha, Conectar cliente .NET permite emitir una credencial externa. Se muestra una sola vez; emitir otra invalida la anterior. Si hay un hijo local vivo, hay que desconectarlo antes. El cliente recibe el secreto por una variable de entorno, no por una URL ni desde un fichero compartido en Git.
+En la ficha, Conexión externa permite emitir una credencial externa. Se muestra una sola vez; emitir otra invalida la anterior. Si hay un hijo local vivo, hay que desconectarlo antes. El cliente recibe el secreto por una variable de entorno, no por una URL ni desde un fichero compartido en Git.
 
 `IssueRobotToken` genera 32 bytes aleatorios, devuelve su representación hexadecimal y conserva un hash SHA-256. `RobotAuthenticationHandler` busca ese hash y construye la identidad de máquina. No se usa un JWT ni una contraseña humana para el robot.
 
