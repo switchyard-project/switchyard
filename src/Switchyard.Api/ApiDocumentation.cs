@@ -68,6 +68,10 @@ internal static class ApiDocumentation
                     "`X-CSRF-TOKEN` con el token de GET /api/auth/csrf. Swagger UI lo obtiene al ejecutar la operación.";
                 operation.Responses!.TryAdd("400", new OpenApiResponse { Description = "Entrada o token antifalsificación inválidos." });
             }
+            if (action.ControllerName == "TransportTasks" && action.ActionName == "Create")
+                operation.Description += " Omite manualRobotId o envía null para crear una tarea pendiente. " +
+                    "Un administrador o gestor autorizado puede indicar el ID de un robot manual libre del almacén. " +
+                    "La tarea y la asignación se confirman juntas. Un conflicto devuelve 409 y descarta el alta.";
             if (action.EndpointMetadata.OfType<IAllowAnonymous>().Any()) return;
 
             operation.Security = [new() { [new("Session", context.Document)] = [] }];

@@ -1,19 +1,15 @@
 import { canManageWarehouse } from "./session.js";
 import { requestJson } from "./http-client.js";
 import { getRobots } from "./robot-api.js";
-import { mountAssignmentForm } from "./task-assignment.js";
+import { mountAssignmentForm, replaceOptions } from "./task-assignment.js";
 import { loadWarehouseContext } from "./warehouse-context.js";
-import { getTasks, createTask } from "./task-api.js";
+import { getTasks, createTask, placeLabel } from "./task-api.js";
 import { mountCollectionPanel } from "./collection-panel.js";
 import { mountTaskLocations } from "./task-locations.js";
 
 const taskList = document.querySelector("#task-list");
 const taskTemplate = document.querySelector("#task-template");
 const statusLabels = { pending: "Pendiente", assigned: "Asignada", completed: "Completada" };
-
-function placeLabel(name, cell) {
-    return cell && !name.endsWith(`(${cell.row}, ${cell.column})`) ? `${name} · (${cell.row}, ${cell.column})` : name;
-}
 
 function renderTasks(tasks) {
     const rows = document.createDocumentFragment();
@@ -30,6 +26,7 @@ function renderTasks(tasks) {
             const actions = document.createElement("div"); actions.className = "actions";
             for (const [label, action] of [["Editar", () => editTask(task)], ["Borrar", () => deleteTask(task)]]) {
                 const button = document.createElement("button"); button.type = "button"; button.textContent = label;
+                if (label === "Borrar") button.className = "danger-button";
                 button.dataset.permission = "manage"; button.addEventListener("click", action); actions.append(button);
             }
             row.querySelector("article").append(actions);
@@ -38,6 +35,7 @@ function renderTasks(tasks) {
     }
     taskList.replaceChildren(rows);
     assignment.update(tasks, robots);
+    updateDirectChoice();
     document.querySelector("#task-count").textContent = tasks.length;
 }
 
@@ -45,8 +43,26 @@ const warehouse = await loadWarehouseContext();
 let robots = [];
 let assignment;
 let locations, panel, editingId = null;
+const method = document.querySelector("#assignment-method");
+const directRobot = document.querySelector("#direct-robot");
+function updateDirectChoice() {
+    const allowed = canManageWarehouse(warehouse?.id) && !editingId;
+    if (!allowed) method.value = "automatic";
+    const manual = allowed && method.value === "manual";
+    const candidates = robots.filter(robot => robot.controlMode === "manual" && robot.assignedTaskId == null);
+    replaceOptions(directRobot, candidates.map(robot => [robot.id, robot.name ?? robot.id]),
+        candidates.length ? "Selecciona un robot" : "Sin robots manuales disponibles");
+    document.querySelector("#creation-assignment").hidden = !allowed;
+    document.querySelector("#direct-choice").hidden = !manual;
+    directRobot.required = manual;
+    const selected = candidates.find(robot => robot.id === directRobot.value);
+    document.querySelector("#direct-guidance").textContent = !candidates.length ? "No hay robots manuales disponibles."
+        : manual && selected && !selected.isConnected ? "El robot está desconectado. Comenzará cuando recupere la conexión y la autorización." : "";
+}
+method.addEventListener("change", updateDirectChoice);
+directRobot.addEventListener("change", updateDirectChoice);
 function editTask(task) {
-    editingId = task.id; locations.set(task);
+    editingId = task.id; locations.set(task); updateDirectChoice();
     document.querySelector("#task-form").dataset.submitLabel = "Guardar cambios";
     document.querySelector("#create-button").textContent = "Guardar cambios";
     document.querySelector("#cancel-edit").hidden = false;
@@ -63,11 +79,12 @@ async function deleteTask(task) {
     catch (error) { document.querySelector("#form-message").textContent = error.message; }
 }
 document.querySelector("#cancel-edit").addEventListener("click", () => {
-    editingId = null; delete document.querySelector("#task-form").dataset.submitLabel; locations.syncMode(); document.querySelector("#cancel-edit").hidden = true;
+    editingId = null; updateDirectChoice(); delete document.querySelector("#task-form").dataset.submitLabel; locations.syncMode(); document.querySelector("#cancel-edit").hidden = true;
     document.querySelector("#create-button").textContent = "Crear tarea";
     document.querySelector("#form-message").textContent = "Nueva tarea.";
 });
 document.addEventListener("sessionchange", () => {
+    updateDirectChoice();
     if (editingId && !canManageWarehouse(warehouse?.id)) document.querySelector("#cancel-edit").click();
 });
 if (warehouse) {
@@ -85,13 +102,17 @@ if (warehouse) {
         render: renderTasks,
         create: data => {
             const { pickup, destination, route } = locations.read(data);
+            const manualId = canManageWarehouse(warehouse.id) && data.get("method") === "manual" ? data.get("manualRobotId") : null;
+            if (manualId === "") throw new Error("Selecciona un robot manual disponible.");
             return editingId ? requestJson(`/api/tasks/${editingId}`, { method: "PUT",
                 headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pickup, destination, warehouseId: warehouse.id, ...route })
-            }) : createTask(pickup, destination, warehouse.id, route);
+            }) : createTask(pickup, destination, warehouse.id, route, manualId);
         },
-        onCreated: () => { editingId = null; delete document.querySelector("#task-form").dataset.submitLabel; locations.syncMode(); document.querySelector("#cancel-edit").hidden = true; },
-        createdMessage: task => `Tarea #${task.id} guardada. Pendiente de asignación.`,
+        onCreated: () => { editingId = null; updateDirectChoice(); delete document.querySelector("#task-form").dataset.submitLabel; locations.syncMode(); document.querySelector("#cancel-edit").hidden = true; },
+        createdMessage: task => task.robotId
+            ? `Tarea #${task.id} asignada a ${robots.find(robot => robot.id === task.robotId)?.name ?? task.robotId}.`
+            : `Tarea #${task.id} guardada. Pendiente de asignación.`,
         uncertaintyMessage: "Si no recibiste confirmación, actualiza y comprueba la lista antes de crear otra: podría haberse guardado."
     });
-    assignment = mountAssignmentForm(warehouse.id, panel.refresh);
+    assignment = mountAssignmentForm(warehouse.id, panel.refreshAfterWrite);
 }

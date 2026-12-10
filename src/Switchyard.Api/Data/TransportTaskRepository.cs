@@ -18,7 +18,7 @@ public sealed class TransportTaskRepository
         }.ToString();
     }
 
-    public TransportTaskResponse? Create(CreateTransportTaskRequest request)
+    public TransportTaskResponse? Create(CreateTransportTaskRequest request, string? manualRobotId = null)
     {
         var pickup = request.Pickup.Trim();
         var destination = request.Destination.Trim();
@@ -26,7 +26,9 @@ public sealed class TransportTaskRepository
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
 
+        using var transaction = manualRobotId is null ? null : connection.BeginTransaction(deferred: false);
         using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = """
             INSERT INTO transport_tasks (
                 pickup, destination, warehouse_id, pickup_row, pickup_column, destination_row, destination_column)
@@ -53,10 +55,14 @@ public sealed class TransportTaskRepository
         command.Parameters.AddWithValue("$destinationRow", (object?)request.DestinationCell?.Row ?? DBNull.Value);
         command.Parameters.AddWithValue("$destinationColumn", (object?)request.DestinationCell?.Column ?? DBNull.Value);
 
-        return command.ExecuteScalar() is long id
-            ? new TransportTaskResponse(id, pickup, destination, TransportTaskResponse.Pending, null,
-                request.WarehouseId, request.PickupCell, request.DestinationCell)
-            : null;
+        if (command.ExecuteScalar() is not long id) return null;
+        if (manualRobotId is null)
+            return new TransportTaskResponse(id, pickup, destination, TransportTaskResponse.Pending, null,
+                request.WarehouseId, request.PickupCell, request.DestinationCell);
+
+        var assigned = Assign(command, id, manualRobotId, manualOnly: true);
+        if (assigned is not null) transaction!.Commit();
+        return assigned;
     }
 
     public TransportTaskResponse? GetById(long id)
@@ -86,12 +92,6 @@ public sealed class TransportTaskRepository
         return ReadAll(command, warehouseId, includeCompleted: true);
     }
 
-    internal static IReadOnlyList<TransportTaskResponse> ReadAll(SqliteCommand command, long warehouseId, bool includeCompleted)
-    {
-        command.Parameters.Clear();
-        command.CommandText = """
-            SELECT id, pickup, destination, robot_id, completed, warehouse_id,
-                pickup_row, pickup_column, destination_row, destination_column, route_step, picked_up
     public IReadOnlyList<CompletedTaskResponse> GetHistory(long warehouseId)
     {
         using var connection = new SqliteConnection(_connectionString);
@@ -120,6 +120,12 @@ public sealed class TransportTaskRepository
         return history;
     }
 
+    internal static IReadOnlyList<TransportTaskResponse> ReadAll(SqliteCommand command, long warehouseId, bool includeCompleted)
+    {
+        command.Parameters.Clear();
+        command.CommandText = """
+            SELECT id, pickup, destination, robot_id, completed, warehouse_id,
+                pickup_row, pickup_column, destination_row, destination_column, route_step, picked_up
             FROM transport_tasks
             WHERE warehouse_id = $warehouseId AND ($includeCompleted OR completed = 0)
             ORDER BY id;
@@ -210,13 +216,13 @@ public sealed class TransportTaskRepository
         return Assign(command, id, robotId);
     }
 
-    private static TransportTaskResponse? Assign(SqliteCommand command, long id, string robotId)
+    private static TransportTaskResponse? Assign(SqliteCommand command, long id, string robotId, bool manualOnly = false)
     {
         command.Parameters.Clear();
         command.CommandText = """
             UPDATE transport_tasks SET robot_id = $robotId
             WHERE id = $id AND completed = 0 AND (robot_id IS NULL OR robot_id = $robotId)
-                AND warehouse_id = (SELECT warehouse_id FROM robots WHERE id = $robotId)
+                AND warehouse_id = (SELECT warehouse_id FROM robots WHERE id = $robotId AND (NOT $manualOnly OR control_mode='manual'))
                 AND NOT EXISTS (
                     SELECT 1 FROM transport_tasks other
                     WHERE other.robot_id = $robotId AND other.completed = 0 AND other.id <> $id
@@ -226,6 +232,7 @@ public sealed class TransportTaskRepository
             """;
         command.Parameters.AddWithValue("$id", id);
         command.Parameters.AddWithValue("$robotId", robotId);
+        command.Parameters.AddWithValue("$manualOnly", manualOnly);
         using var reader = command.ExecuteReader();
         return reader.Read() ? ReadTask(reader) : null;
     }
@@ -261,6 +268,9 @@ public sealed class TransportTaskRepository
                 pickup_row = $pickupRow, pickup_column = $pickupColumn,
                 destination_row = $destinationRow, destination_column = $destinationColumn
             WHERE id = $id AND warehouse_id = $warehouseId AND robot_id IS NULL AND completed = 0
+            AND ($pickupRow IS NULL OR EXISTS (SELECT 1 FROM warehouses w WHERE w.id=$warehouseId
+                AND $pickupRow BETWEEN 1 AND w.rows AND $destinationRow BETWEEN 1 AND w.rows
+                AND $pickupColumn BETWEEN 1 AND w.columns AND $destinationColumn BETWEEN 1 AND w.columns))
             AND NOT EXISTS (
                 SELECT 1 FROM warehouse_zones z WHERE z.warehouse_id = $warehouseId AND z.kind = 'shelf'
                 AND (($pickupRow >= z.start_row AND $pickupRow < z.start_row + z.rows
@@ -268,9 +278,6 @@ public sealed class TransportTaskRepository
                 OR ($destinationRow >= z.start_row AND $destinationRow < z.start_row + z.rows
                     AND $destinationColumn >= z.start_column AND $destinationColumn < z.start_column + z.columns))
             )
-            AND ($pickupRow IS NULL OR EXISTS (SELECT 1 FROM warehouses w WHERE w.id=$warehouseId
-                AND $pickupRow BETWEEN 1 AND w.rows AND $destinationRow BETWEEN 1 AND w.rows
-                AND $pickupColumn BETWEEN 1 AND w.columns AND $destinationColumn BETWEEN 1 AND w.columns))
             RETURNING id, pickup, destination, robot_id, completed, warehouse_id,
                 pickup_row, pickup_column, destination_row, destination_column, route_step, picked_up;
             """;
