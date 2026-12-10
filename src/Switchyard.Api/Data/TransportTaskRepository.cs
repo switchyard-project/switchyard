@@ -31,7 +31,10 @@ public sealed class TransportTaskRepository
             INSERT INTO transport_tasks (
                 pickup, destination, warehouse_id, pickup_row, pickup_column, destination_row, destination_column)
             SELECT $pickup, $destination, $warehouseId, $pickupRow, $pickupColumn, $destinationRow, $destinationColumn
-            WHERE $pickupRow IS NULL OR NOT EXISTS (
+            FROM warehouses w WHERE w.id=$warehouseId
+              AND ($pickupRow IS NULL OR ($pickupRow BETWEEN 1 AND w.rows AND $destinationRow BETWEEN 1 AND w.rows
+                AND $pickupColumn BETWEEN 1 AND w.columns AND $destinationColumn BETWEEN 1 AND w.columns))
+              AND NOT EXISTS (
                 SELECT 1 FROM warehouse_zones z
                 WHERE z.warehouse_id = $warehouseId AND z.kind = 'shelf'
                     AND (($pickupRow >= z.start_row AND $pickupRow < z.start_row + z.rows
@@ -89,6 +92,34 @@ public sealed class TransportTaskRepository
         command.CommandText = """
             SELECT id, pickup, destination, robot_id, completed, warehouse_id,
                 pickup_row, pickup_column, destination_row, destination_column, route_step, picked_up
+    public IReadOnlyList<CompletedTaskResponse> GetHistory(long warehouseId)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT t.id, t.pickup, t.destination, t.pickup_row, t.pickup_column, t.destination_row, t.destination_column,
+                r.id, COALESCE(r.name,r.id), MIN(strftime('%Y-%m-%dT%H:%M:%fZ',e.created_at)) AS completed_at
+            FROM transport_tasks t JOIN robots r ON r.id=t.robot_id
+            LEFT JOIN warehouse_events e ON e.warehouse_id=t.warehouse_id AND e.task_id=t.id
+                AND e.robot_id=t.robot_id AND e.kind='completed' AND e.created_at GLOB '????-??-??[T ]??:??:??*'
+            WHERE t.warehouse_id=$warehouse AND t.completed=1
+            GROUP BY t.id ORDER BY completed_at DESC, t.id DESC;
+            """;
+        command.Parameters.AddWithValue("$warehouse", warehouseId);
+        using var reader = command.ExecuteReader();
+        var history = new List<CompletedTaskResponse>();
+        while (reader.Read())
+        {
+            history.Add(new(reader.GetInt64(0), TransportTaskResponse.Completed, reader.GetString(7), reader.GetString(8),
+                reader.GetString(1), reader.GetString(2),
+                reader.IsDBNull(3) || reader.IsDBNull(4) ? null : new RobotPosition(reader.GetInt32(3), reader.GetInt32(4)),
+                reader.IsDBNull(5) || reader.IsDBNull(6) ? null : new RobotPosition(reader.GetInt32(5), reader.GetInt32(6)),
+                reader.IsDBNull(9) ? null : reader.GetString(9)));
+        }
+        return history;
+    }
+
             FROM transport_tasks
             WHERE warehouse_id = $warehouseId AND ($includeCompleted OR completed = 0)
             ORDER BY id;
@@ -237,6 +268,9 @@ public sealed class TransportTaskRepository
                 OR ($destinationRow >= z.start_row AND $destinationRow < z.start_row + z.rows
                     AND $destinationColumn >= z.start_column AND $destinationColumn < z.start_column + z.columns))
             )
+            AND ($pickupRow IS NULL OR EXISTS (SELECT 1 FROM warehouses w WHERE w.id=$warehouseId
+                AND $pickupRow BETWEEN 1 AND w.rows AND $destinationRow BETWEEN 1 AND w.rows
+                AND $pickupColumn BETWEEN 1 AND w.columns AND $destinationColumn BETWEEN 1 AND w.columns))
             RETURNING id, pickup, destination, robot_id, completed, warehouse_id,
                 pickup_row, pickup_column, destination_row, destination_column, route_step, picked_up;
             """;

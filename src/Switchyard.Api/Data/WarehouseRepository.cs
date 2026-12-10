@@ -18,15 +18,20 @@ public sealed class WarehouseRepository
         }.ToString();
     }
 
+    // A stale request for a deleted warehouse must never address a newly created one.
+    internal const string InsertWarehouse = """
+        INSERT INTO warehouses (id, name, rows, columns)
+        SELECT MAX(COALESCE((SELECT MAX(id) FROM warehouses),0), COALESCE((SELECT MAX(id) FROM retired_warehouse_ids),0))+1,
+            $name, $rows, $columns WHERE true
+        ON CONFLICT(name) DO NOTHING RETURNING id;
+        """;
+
     public WarehouseResponse? Create(CreateWarehouseRequest request)
     {
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
         using var command = connection.CreateCommand();
-        command.CommandText = """
-            INSERT INTO warehouses (name, rows, columns) VALUES ($name, $rows, $columns)
-            ON CONFLICT(name) DO NOTHING RETURNING id;
-            """;
+        command.CommandText = InsertWarehouse;
         command.Parameters.AddWithValue("$name", request.Name.Trim());
         command.Parameters.AddWithValue("$rows", request.Rows);
         command.Parameters.AddWithValue("$columns", request.Columns);
@@ -55,6 +60,11 @@ public sealed class WarehouseRepository
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
         using var command = connection.CreateCommand();
+        return ReadById(command, id);
+    }
+
+    internal static WarehouseResponse? ReadById(SqliteCommand command, long id)
+    {
         command.CommandText = """
             SELECT w.id, w.name, w.rows, w.columns, COUNT(r.id)
             FROM warehouses w LEFT JOIN robots r ON r.warehouse_id = w.id
@@ -63,6 +73,64 @@ public sealed class WarehouseRepository
         command.Parameters.AddWithValue("$id", id);
         using var reader = command.ExecuteReader();
         return reader.Read() ? ReadWarehouse(reader) : null;
+    }
+
+    public string? Update(long id, CreateWarehouseRequest request)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            UPDATE warehouses SET name=$name, rows=$rows, columns=$columns
+            WHERE id=$id
+              AND NOT EXISTS (SELECT 1 FROM warehouse_zones WHERE warehouse_id=$id
+                AND (start_row+rows-1>$rows OR start_column+columns-1>$columns))
+              AND NOT EXISTS (SELECT 1 FROM robot_positions WHERE warehouse_id=$id
+                AND (row_index>$rows OR column_index>$columns))
+              AND NOT EXISTS (SELECT 1 FROM transport_tasks WHERE warehouse_id=$id
+                AND (pickup_row>$rows OR destination_row>$rows OR pickup_column>$columns OR destination_column>$columns));
+            """;
+        command.Parameters.AddWithValue("$id", id);
+        command.Parameters.AddWithValue("$name", request.Name.Trim());
+        command.Parameters.AddWithValue("$rows", request.Rows);
+        command.Parameters.AddWithValue("$columns", request.Columns);
+        try
+        {
+            return command.ExecuteNonQuery() == 1 ? null
+                : "El almacén ha desaparecido o las nuevas dimensiones dejarían fuera una zona, un robot o una tarea.";
+        }
+        catch (SqliteException error) when (error.SqliteExtendedErrorCode == 2067)
+        { return "Ya existe un almacén con ese nombre."; }
+    }
+
+    public string? Delete(long id)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        using var transaction = connection.BeginTransaction(deferred: false);
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.Parameters.AddWithValue("$id", id);
+        command.CommandText = """
+            SELECT CASE
+                WHEN NOT EXISTS (SELECT 1 FROM warehouses WHERE id=$id) THEN 'El almacén ya no existe.'
+                WHEN EXISTS (SELECT 1 FROM robots WHERE warehouse_id=$id) THEN 'El almacén tiene robots registrados.'
+                WHEN EXISTS (SELECT 1 FROM transport_tasks WHERE warehouse_id=$id) THEN 'El almacén conserva tareas activas o históricas.'
+                WHEN EXISTS (SELECT 1 FROM warehouse_events WHERE warehouse_id=$id) THEN 'El almacén conserva eventos históricos.'
+            END;
+            """;
+        if (command.ExecuteScalar() is string error) return error;
+        command.CommandText = """
+            INSERT INTO retired_warehouse_ids(id) VALUES($id);
+            DELETE FROM warehouse_zones WHERE warehouse_id=$id;
+            DELETE FROM user_warehouses WHERE warehouse_id=$id;
+            DELETE FROM warehouses WHERE id=$id;
+            """;
+        try { command.ExecuteNonQuery(); }
+        catch (SqliteException exception) when (exception.SqliteExtendedErrorCode == 787)
+        { return "El almacén está referenciado por otros datos, como la configuración de demostración."; }
+        transaction.Commit();
+        return null;
     }
 
     public IReadOnlyList<ZoneResponse> GetZones(long warehouseId)

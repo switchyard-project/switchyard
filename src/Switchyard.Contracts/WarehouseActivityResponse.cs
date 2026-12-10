@@ -8,4 +8,5 @@ public sealed record WarehouseActivityResponse(
     IReadOnlyList<TransportTaskResponse> Tasks,
     IReadOnlyList<RobotRouteResponse> Routes,
     bool Parallel,
-    double CalculationMilliseconds);
+    double CalculationMilliseconds,
+    WarehouseResponse Warehouse);

@@ -19,9 +19,11 @@ public sealed class WarehouseActivityRepository
         }.ToString();
     }
 
-    public WarehouseActivityResponse Get(WarehouseResponse warehouse, bool parallel)
+    public WarehouseActivityResponse? Get(long warehouseId, bool parallel)
     {
-        var (zones, robots, tasks) = ReadSnapshot(warehouse.Id);
+        var snapshot = ReadSnapshot(warehouseId);
+        if (snapshot is null) return null;
+        var (warehouse, zones, robots, tasks) = snapshot.Value;
         var positions = new Dictionary<string, RobotPosition>();
         foreach (var robot in robots)
         {
@@ -76,22 +78,24 @@ public sealed class WarehouseActivityRepository
         }
 
         timer.Stop();
-        return new WarehouseActivityResponse(zones, robots, tasks, routes, runInParallel, timer.Elapsed.TotalMilliseconds);
+        return new WarehouseActivityResponse(zones, robots, tasks, routes, runInParallel, timer.Elapsed.TotalMilliseconds, warehouse);
     }
 
-    private (IReadOnlyList<ZoneResponse>, IReadOnlyList<RobotResponse>, IReadOnlyList<TransportTaskResponse>)
+    private (WarehouseResponse, IReadOnlyList<ZoneResponse>, IReadOnlyList<RobotResponse>, IReadOnlyList<TransportTaskResponse>)?
         ReadSnapshot(long warehouseId)
     {
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
-        // Keep the three reads on the same snapshot, and leave SQLite before running any BFS.
+        // Keep dimensions, zones, robots and tasks on the same snapshot, and leave SQLite before running any BFS.
         using var transaction = connection.BeginTransaction(deferred: true);
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
+        var warehouse = WarehouseRepository.ReadById(command, warehouseId);
+        if (warehouse is null) return null;
         var zones = WarehouseRepository.ReadZones(command, warehouseId);
         var robots = RobotRepository.ReadAll(command, warehouseId);
         var tasks = TransportTaskRepository.ReadAll(command, warehouseId, includeCompleted: false);
-        return (zones, robots, tasks);
+        return (warehouse, zones, robots, tasks);
     }
 
     private sealed record RouteRequest(string RobotId, RobotPosition Start, RobotPosition Target);

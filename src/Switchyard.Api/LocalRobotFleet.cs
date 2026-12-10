@@ -117,6 +117,17 @@ public sealed class LocalRobotFleet(IHostApplicationLifetime lifetime, IServer s
         }
     }
 
+    public string? DeleteRobot(string id)
+    {
+        lock (_gate)
+        {
+            if (IsRunning(id)) return "Hay un proceso local activo. Desconecta el robot primero.";
+            var error = robots.Delete(id);
+            if (error is null && _processes.Remove(id, out var exited)) exited.Dispose();
+            return error;
+        }
+    }
+
     public string? StopRobot(string id)
     {
         lock (_gate)
@@ -139,10 +150,22 @@ public sealed class LocalRobotFleet(IHostApplicationLifetime lifetime, IServer s
         }
     }
 
+    public string? RevokeExternalCredential(string id)
+    {
+        lock (_gate)
+        {
+            if (robots.GetById(id) is not { ClientKind: "external" })
+                return "El robot ya no tiene un cliente externo.";
+            accounts.SuspendRobot(id);
+            return null;
+        }
+    }
+
     public (string? Token, string? Error) CreateExternalCredential(string id)
     {
         lock (_gate)
         {
+            if (robots.GetById(id) is null) return (null, "El robot ya no existe.");
             if (IsRunning(id)) return (null, "Desconecta primero el proceso local antes de preparar un cliente externo.");
             if (_processes.Remove(id, out var previous)) previous.Dispose();
             return (accounts.IssueRobotToken(id), null);

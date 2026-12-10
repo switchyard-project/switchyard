@@ -29,6 +29,8 @@ internal static class OperationsSchema
             command.ExecuteNonQuery();
         }
         command.CommandText = """
+            CREATE TABLE IF NOT EXISTS retired_warehouse_ids (id INTEGER PRIMARY KEY);
+            CREATE TABLE IF NOT EXISTS retired_robot_ids (id TEXT PRIMARY KEY NOT NULL);
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE COLLATE NOCASE,
                 name TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('admin','manager','employee')),
@@ -48,6 +50,8 @@ internal static class OperationsSchema
                 created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
             );
             CREATE INDEX IF NOT EXISTS warehouse_events_cursor ON warehouse_events(warehouse_id,id);
+            CREATE INDEX IF NOT EXISTS warehouse_completed_tasks ON warehouse_events(warehouse_id,task_id,robot_id,created_at)
+                WHERE kind='completed';
             CREATE TABLE IF NOT EXISTS robot_signals (
                 robot_id TEXT PRIMARY KEY REFERENCES robots(id), status TEXT NOT NULL,
                 last_seen TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))

@@ -30,19 +30,29 @@ public sealed class RobotsController : ControllerBase
         {
             return Problem(
                 statusCode: StatusCodes.Status409Conflict,
-                title: "El robot ya está registrado.",
-                detail: $"Ya existe un robot con el identificador '{request.Id}'.");
+                title: "El identificador ya se ha utilizado o el almacén ha dejado de existir.",
+                detail: "Actualiza el almacén antes de repetir el registro.");
         }
 
         return CreatedAtAction(nameof(GetById), new { id = robot.Id }, fleet.Describe(robot));
     }
+
+    [HttpPut("{id}")]
+    [ProducesResponseType(204), ProducesResponseType(400), ProducesResponseType(403), ProducesResponseType(404)]
+    public IActionResult Rename(string id, RenameRobotRequest request) =>
+        _robots.Rename(id, request.Name) ? NoContent() : NotFound();
+
+    [HttpDelete("{id}")]
+    [ProducesResponseType(204), ProducesResponseType(403), ProducesResponseType(409)]
+    public IActionResult Delete(string id, [FromServices] LocalRobotFleet fleet) =>
+        fleet.DeleteRobot(id) is { } error ? Problem(statusCode: 409, title: error) : NoContent();
 
     [HttpPut("{id}/control-mode")]
     [ProducesResponseType<RobotResponse>(200), ProducesResponseType(404)]
     public ActionResult<RobotResponse> SetControlMode(string id, SetRobotControlModeRequest request, [FromServices] LocalRobotFleet fleet)
     {
         if (!_robots.SetControlMode(id, request.ControlMode)) return NotFound();
-        return Ok(fleet.Describe(_robots.GetById(id)!));
+        return GetById(id, fleet);
     }
 
     [HttpPost("{id}/connection")]
@@ -76,6 +86,12 @@ public sealed class RobotsController : ControllerBase
         return error is null ? Ok(new MessageResponse("Cliente reiniciado. Esperando comunicación; su tarea se conserva."))
             : Problem(statusCode: 409, title: error);
     }
+
+    [HttpDelete("{id}/credential")]
+    [ProducesResponseType<MessageResponse>(200), ProducesResponseType(403), ProducesResponseType(409)]
+    public IActionResult RevokeCredential(string id, [FromServices] LocalRobotFleet fleet) =>
+        fleet.RevokeExternalCredential(id) is { } error ? Problem(statusCode: 409, title: error)
+            : Ok(new MessageResponse("Credencial revocada. El cliente externo ha perdido el acceso."));
 
     [HttpPost("{id}/credential")]
     [ProducesResponseType<TokenResponse>(200), ProducesResponseType(404), ProducesResponseType(409)]

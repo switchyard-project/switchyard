@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Switchyard.Api.Security;
+using Switchyard.Api.Data;
 
 namespace Switchyard.Api.Demo;
 
@@ -35,7 +36,9 @@ public static class DemoInitializer
                 if (command.ExecuteScalar() is long emptyId) warehouseId = emptyId;
                 else
                 {
-                    command.CommandText = "INSERT INTO warehouses(name,rows,columns) VALUES($name,12,12) RETURNING id;";
+                    command.CommandText = WarehouseRepository.InsertWarehouse;
+                    command.Parameters.AddWithValue("$rows", 12);
+                    command.Parameters.AddWithValue("$columns", 12);
                     command.Parameters.AddWithValue("$name", $"Demostración preparada {Guid.NewGuid().ToString("N")[..6]}");
                     warehouseId = (long)command.ExecuteScalar()!;
                     command.Parameters.Clear();
