@@ -17,22 +17,17 @@
 <body>
     <a class="skip-link" href="#main">Saltar al contenido</a>
     <header class="topbar">
+        <a class="back-link" href="/" aria-label="Volver a almacenes" title="Volver a almacenes">←</a>
         <a class="brand" href="/" aria-label="Switchyard, inicio">
             <img src="/assets/switchyard-avatar.svg" width="40" height="40" alt="">
             <span>switchyard<span class="brand-caption">CADA ROBOT, A SU DESTINO.</span></span>
         </a>
-        <span class="workspace-label" id="warehouse-name">Cargando almacén…</span>
         <button id="theme-toggle" class="theme-toggle" type="button" hidden>Modo oscuro</button>
     </header>
-    <main id="main" class="workspace editor-workspace">
-        <a class="back-link" href="/" aria-label="Volver a almacenes">← Volver a almacenes</a>
-
+    <main id="main" class="workspace warehouse-workspace editor-workspace">
         <div class="page-heading">
-            <div>
-                <h1>Diseño del almacén</h1>
-                <p class="intro" id="dimensions">Elige un espacio, dibuja sus zonas y organiza el trabajo.</p>
-            </div>
-            <span class="scale-badge">1 celda = 1 × 1 m</span>
+            <p class="warehouse-context" id="warehouse-name">Cargando almacén…</p>
+            <h1>Diseño del almacén</h1>
         </div>
         <nav class="section-nav" aria-label="Secciones del almacén">
             <a data-warehouse-link href="/warehouse.html">Actividad</a>
@@ -45,7 +40,7 @@
         <div class="editor-layout">
             <section class="plan-panel" aria-labelledby="list-heading">
                 <div class="plan-heading">
-                    <div><h2 id="list-heading">Plano y zonas</h2></div>
+                    <div><h2 id="list-heading">Plano y zonas</h2><p id="dimensions" class="map-instructions"></p></div>
                     <span id="zone-count" class="zone-count">— zonas</span>
                 </div>
                 <div class="map-toolbar" role="group" aria-label="Herramientas del plano">

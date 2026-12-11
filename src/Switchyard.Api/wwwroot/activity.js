@@ -20,6 +20,7 @@ function selectRobot(id) {
 
 function render() {
     const { warehouse, zones, robots, tasks, routes, parallel } = snapshot;
+    document.body.style.setProperty("--plan-ratio", warehouse.columns / warehouse.rows);
     const assignments = new Map(tasks.filter(task => task.status === "assigned").map(task => [task.robotId, task]));
     const selected = robots.find(robot => robot.id === selectedId);
     if (!selected) selectedId = null;
@@ -100,17 +101,17 @@ expand.addEventListener("click", async () => {
     updateExpanded();
 });
 fallback.addEventListener("close", () => {
-    fallback.before(frame); updateExpanded(); expand.focus();
+    document.querySelector(".activity-layout").prepend(frame); updateExpanded(); expand.focus();
 });
 document.addEventListener("fullscreenchange", updateExpanded);
 
 // Measure the actual header and navigation, including wrapping and font-size changes.
 function fitMap() {
     if (!fallback.open && document.fullscreenElement !== frame)
-        map.style.setProperty("--map-top", `${map.getBoundingClientRect().top + scrollY}px`);
+        frame.parentElement.style.setProperty("--map-top", `${map.getBoundingClientRect().top + scrollY}px`);
 }
 const observer = new ResizeObserver(fitMap);
-for (const node of document.querySelectorAll(".topbar, .activity-heading, .section-nav, #activity-summary, .plan-heading")) observer.observe(node);
+for (const node of document.querySelectorAll(".topbar, .page-heading, .section-nav, #activity-summary, .plan-heading")) observer.observe(node);
 document.querySelector("#refresh-button").addEventListener("click", refresh);
 setInterval(() => { if (!document.hidden) refresh(); }, 1000);
 await refresh();

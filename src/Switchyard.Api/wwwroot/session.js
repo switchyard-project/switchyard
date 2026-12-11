@@ -80,10 +80,10 @@ if (session) {
             const response = await fetch("/api/auth/logout", { method: "POST", headers: { "X-CSRF-TOKEN": await csrfToken() } });
             if (!response.ok) throw new Error("No se pudo cerrar la sesión. Inténtalo otra vez.");
             location.replace("/login.html");
-        } catch (error) { label.textContent = error.message; }
+        } catch (error) { label.setAttribute("role", "alert"); label.textContent = error.message; }
     });
     controls.append(label, users, logout);
-    document.querySelector(".topbar")?.append(controls);
+    document.querySelector("#theme-toggle")?.before(controls);
     applySession();
     import("./notifications.js").then(module => module.startNotifications(session));
     const refreshVisibleSession = () => {

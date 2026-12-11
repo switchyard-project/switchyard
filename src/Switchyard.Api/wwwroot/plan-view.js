@@ -1,4 +1,4 @@
-import { shelfAccessCells, zoneContainsCell } from "./warehouse-geometry.js";
+import { shelfAccessCells, zoneContainsCell, zoneTypes } from "./warehouse-geometry.js";
 
 const ns = "http://www.w3.org/2000/svg";
 const cellSize = 36;
@@ -21,6 +21,67 @@ const cellLabel = (cell, zone) => `${zone?.name ?? "Pasillo"} (${cell.row}, ${ce
 function closestAccessCell(cell, accessCells) {
     const distance = access => Math.abs(cell.row - access.row) + Math.abs(cell.column - access.column);
     return accessCells.reduce((closest, access) => distance(access) < distance(closest) ? access : closest);
+}
+
+const labelMeasure = document.createElement("canvas").getContext("2d");
+const labelFont = 13;
+
+function zoneLabelLines(name, width, fontSize = labelFont) {
+    labelMeasure.font = `600 ${fontSize}px system-ui`;
+    const lines = [];
+    let line = "";
+    for (const word of name.split(/\s+/)) {
+        const next = line ? `${line} ${word}` : word;
+        if (labelMeasure.measureText(next).width <= width) { line = next; continue; }
+        if (!line || lines.length || labelMeasure.measureText(word).width > width) return null;
+        lines.push(line);
+        line = word;
+    }
+    return [...lines, line];
+}
+
+// Choose the widest free run of cells so text never covers a robot, route or destination.
+function zoneLabelSpace(zone, occupied) {
+    let best = null, hasMarker = false;
+    for (let row = zone.startRow; row < zone.startRow + zone.rows; row++) {
+        let length = 0;
+        for (let column = zone.startColumn; column < zone.startColumn + zone.columns; column++) {
+            if (occupied.has(`${row},${column}`)) {
+                hasMarker = true;
+                length = 0;
+                continue;
+            }
+            length++;
+            if (!best || length > best.length) {
+                best = { row, start: column - length + 1, length };
+            }
+        }
+    }
+    return best && { ...best, canRotate: !hasMarker && zone.rows > zone.columns };
+}
+
+function updateZoneKey(container, zones) {
+    let key = container.nextElementSibling;
+    if (!key?.classList.contains("plan-zone-key")) {
+        if (!zones.length) return;
+        key = document.createElement("details");
+        key.className = "plan-zone-key";
+        const summary = document.createElement("summary");
+        summary.textContent = "Nombres de las zonas";
+        key.append(summary, document.createElement("ol"));
+        container.after(key);
+    }
+    key.hidden = zones.length === 0;
+    const signature = JSON.stringify(zones);
+    if (key.dataset.zones === signature) return;
+    key.dataset.zones = signature;
+    key.querySelector("ol").replaceChildren(...zones.map(zone => {
+        const item = document.createElement("li");
+        const name = document.createElement("strong");
+        name.textContent = zone.name;
+        item.append(name, ` · ${zoneTypes[zone.kind].label} · F${zone.startRow}, C${zone.startColumn}`);
+        return item;
+    }));
 }
 
 export function drawPlan(container, warehouse, zones, robots = [], routes = [], onChoose = null, selected = null, shelfAccess = true, robotSelection = null) {
@@ -74,7 +135,10 @@ export function drawPlan(container, warehouse, zones, robots = [], routes = [], 
     svg.append(floor);
     const decoration = element("g", { "pointer-events": "none", "aria-hidden": "true" });
     const labels = element("g", { class: "zone-labels" });
-    for (const zone of zones) {
+    const markedCells = [...robots.map(robot => robot.position), selected,
+        ...routes.flatMap(route => [...(route.cells ?? []), route.target])];
+    const occupied = new Set(markedCells.filter(Boolean).map(cell => `${cell.row},${cell.column}`));
+    for (const [index, zone] of zones.entries()) {
         const x = (zone.startColumn - 1) * cellSize + 3, y = (zone.startRow - 1) * cellSize + 3;
         decoration.append(element("rect", { x, y, width: zone.columns * cellSize - 6, height: zone.rows * cellSize - 6, rx: 8, class: zone.kind }));
         if (zone.kind === "shelf") {
@@ -84,9 +148,27 @@ export function drawPlan(container, warehouse, zones, robots = [], routes = [], 
                     fill: "var(--shelf-pattern)", stroke: "var(--shelf-line)", "stroke-width": .5 }));
             }
         }
-        labels.append(element("text", { x: x + (zone.columns * cellSize - 6) / 2,
-            y: y + (zone.kind === "charging" ? 20 : 11), style: `--label-background: var(--${zone.kind}-fill)` },
-            zone.kind === "charging" ? "ϟ" : zone.columns > 2 ? zone.name.slice(0, 20) : zone.kind === "shelf" ? "" : "▣"));
+        const space = zoneLabelSpace(zone, occupied);
+        if (!space) continue;
+        const centerX = (space.start - 1 + space.length / 2) * cellSize;
+        let centerY = (space.row - .5) * cellSize;
+        const text = element("text", { style: `--label-background: var(--${zone.kind}-fill); font-size: ${labelFont}px` });
+        let lines = zoneLabelLines(zone.name, space.length * cellSize - 12);
+        if (!lines && space.canRotate) {
+            lines = zoneLabelLines(zone.name, zone.rows * cellSize - 12);
+            if (lines) {
+                centerY = y + (zone.rows * cellSize - 6) / 2;
+                text.setAttribute("transform", `rotate(-90 ${centerX} ${centerY})`);
+            }
+        }
+        if (!lines) {
+            lines = zoneLabelLines(zone.name, space.length * cellSize - 8, 11.5);
+            if (lines) text.style.fontSize = "11.5px";
+            else lines = [String(index + 1)];
+        }
+        const firstY = centerY - (lines.length - 1) * 7 + 4;
+        lines.forEach((line, i) => text.append(element("tspan", { x: centerX, y: firstY + i * 14 }, line)));
+        labels.append(text);
     }
     let drawnRoutes = 0;
     const paths = element("g", { class: "route-layer" });
@@ -146,5 +228,6 @@ export function drawPlan(container, warehouse, zones, robots = [], routes = [], 
     else decoration.append(bodies);
     if (controls) svg.append(controls);
     container.replaceChildren(svg);
+    updateZoneKey(container, zones);
     return drawnRoutes;
 }

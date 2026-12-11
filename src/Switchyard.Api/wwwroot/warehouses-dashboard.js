@@ -5,10 +5,6 @@ import { manageResource } from "./resource-dialog.js";
 const warehouseList = document.querySelector("#warehouse-list");
 
 let currentWarehouses;
-const sections = [
-    { label: "Abrir almacén", path: "/warehouse.html" }
-];
-
 function renderWarehouses(warehouses) {
     if (JSON.stringify(warehouses) === JSON.stringify(currentWarehouses)) return;
     currentWarehouses = warehouses;
@@ -26,16 +22,11 @@ function renderWarehouses(warehouses) {
         const links = document.createElement("nav");
         links.className = "warehouse-links";
         links.setAttribute("aria-labelledby", title.id);
-        for (const { label, path } of sections) {
-            const link = document.createElement("a");
-            link.href = `${path}?warehouse=${warehouse.id}`;
-            link.textContent = label;
-            links.append(link);
-        }
+        const link = document.createElement("a");
+        link.href = `/warehouse.html?warehouse=${warehouse.id}`;
+        link.textContent = "Abrir almacén";
+        links.append(link);
 
-        const actions = document.createElement("div");
-        actions.className = "actions warehouse-actions";
-        actions.dataset.permission = "admin";
         for (const remove of [false, true]) {
             const button = document.createElement("button");
             button.type = "button";
@@ -49,9 +40,10 @@ function renderWarehouses(warehouses) {
                     await panel.refreshAfterWrite();
                 }
             }));
-            actions.append(button);
+            button.dataset.permission = "admin";
+            links.append(button);
         }
-        card.append(title, detail, links, actions);
+        card.append(title, detail, links);
         return card;
     });
     warehouseList.replaceChildren(...cards);

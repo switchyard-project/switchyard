@@ -3,8 +3,8 @@ import { getZones, createZone } from "./warehouse-api.js";
 import { getRobots } from "./robot-api.js";
 import { loadWarehouseContext } from "./warehouse-context.js";
 import { mountCollectionPanel } from "./collection-panel.js";
-import { mountWarehouseMap, zoneTypes } from "./warehouse-map.js";
-import { placementError } from "./warehouse-geometry.js";
+import { mountWarehouseMap } from "./warehouse-map.js";
+import { placementError, zoneTypes } from "./warehouse-geometry.js";
 
 const warehouse = await loadWarehouseContext();
 const form = document.querySelector("#zone-form");
@@ -34,7 +34,7 @@ function showZoneDetails(zone, reveal) {
 if (warehouse) {
     let zones = [];
     let hasLoaded = false;
-    document.querySelector("#dimensions").textContent = `${warehouse.name} · ${warehouse.columns} m de ancho × ${warehouse.rows} m de largo`;
+    document.querySelector("#dimensions").textContent = `${warehouse.columns} m de ancho × ${warehouse.rows} m de largo · 1 celda = 1 × 1 m`;
     for (const name of ["rows", "startRow"]) form.elements[name].max = warehouse.rows;
     for (const name of ["columns", "startColumn"]) form.elements[name].max = warehouse.columns;
 
