@@ -17,6 +17,8 @@ La API sirve archivos estáticos desde [wwwroot](../src/Switchyard.Api/wwwroot).
 
 [warehouse-context.js](../src/Switchyard.Api/wwwroot/warehouse-context.js), `loadWarehouseContext`, valida el parámetro `warehouse` y consulta el almacén. Mantiene sus enlaces y sitúa su nombre por encima de las pestañas. El parámetro mantiene contexto, no concede autorización.
 
+Las cinco secciones comparten la misma cabecera. La flecha vuelve a Almacenes. Junto al selector de tema se agrupan las acciones de sesión, incluida la entrada a Usuarios para el administrador. El nombre del almacén aparece sobre el título de la sección y la pestaña activa se identifica también con `aria-current`.
+
 ## Transporte y actualización
 
 [http-client.js](../src/Switchyard.Api/wwwroot/http-client.js), `requestJson`, centraliza petición, antifalsificación, diez segundos de espera, cancelación y mensajes HTTP. El módulo de sesión realiza sus propias peticiones porque debe obtener la identidad antes de que ese transporte la exija.
@@ -53,6 +55,8 @@ flowchart TD
 ## Plano operativo y minimapas
 
 [plan-view.js](../src/Switchyard.Api/wwwroot/plan-view.js), `drawPlan`, dibuja una vista SVG adaptable con zonas, robots y rutas. En Actividad se selecciona un robot mediante clic, toque, Intro o espacio. Los minimapas mantienen su propio callback para elegir una celda.
+
+En Actividad, el panel ajusta su ancho a las proporciones del plano y al espacio disponible bajo las pestañas. En escritorio los robots y avisos aparecen a su derecha. En móvil pasan debajo. Los nombres se reparten en hasta dos líneas y pueden girarse en zonas estrechas y altas. Una referencia numérica identifica los nombres que no caben. El desplegable **Nombres de las zonas** permite consultar cada nombre completo, su categoría y su celda de origen, incluso cuando un robot ocupa el espacio del rótulo.
 
 En tareas, pulsar una estantería permite seleccionar una celda de acceso; la coordenada enviada es transitable. En colocación de robots no se utiliza ese atajo para aceptar el interior de una estantería. Los minimapas no sustituyen las validaciones de ocupación del servidor.
 

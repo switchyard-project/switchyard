@@ -675,6 +675,9 @@ test('marks actual route targets, changes from pickup to delivery and keeps robo
         ['18,18 54,18 90,18', '18,90 54,90 90,90']);
 
     assert.equal(await page.locator('#live-map .route-target').count(), 2);
+    const labelBounds = await page.locator('#live-map .zone-labels text').first().boundingBox();
+    const targetBounds = await page.locator('#live-map .route-target').first().boundingBox();
+    assert.ok(labelBounds.x >= targetBounds.x + targetBounds.width, 'The dock label uses the cell beside the route target');
     assert.deepEqual(await page.locator('#live-map .route-arrow').evaluateAll(arrows => arrows.map(arrow => arrow.getAttribute('transform'))),
         ['translate(90 18) rotate(0)', 'translate(90 90) rotate(0)']);
     // One robot has no position: its absence from the map must not shift other robots' colours.
@@ -1199,4 +1202,70 @@ test('shows a newly issued credential once and can revoke and replace it in the 
     const replacement = await issue();
     assert.equal((await authenticate(replacement)).status, 200);
     assert.equal((await authenticate(original)).status, 401);
+});
+
+test('aligns the warehouse actions and keeps the same header and tabs across all five sections', async t => {
+    const { page, warehouse } = await fixture(t);
+    await page.goto(baseUrl);
+    const actions = page.getByRole('navigation', { name: warehouse.name, exact: true }).locator('a, button');
+    await actions.last().waitFor();
+    assert.equal(await actions.count(), 3);
+    const sizes = await actions.evaluateAll(nodes => nodes.map(node => {
+        const { y, height } = node.getBoundingClientRect();
+        const style = getComputedStyle(node);
+        return [y, height, style.padding, style.borderRadius, style.fontWeight, style.fontSize];
+    }));
+    assert.deepEqual(sizes[1], sizes[0]);
+    assert.deepEqual(sizes[2], sizes[0]);
+    for (const width of [1366, 390, 320]) {
+        await page.setViewportSize({ width, height: 768 });
+        let previous;
+        for (const section of ['warehouse', 'robots', 'tasks', 'history', 'design']) {
+            await page.goto(`${baseUrl}/${section}.html?warehouse=${warehouse.id}`);
+            await page.getByRole('button', { name: 'Salir', exact: true }).waitFor();
+            await page.waitForFunction(() => document.querySelector('#loading-state').hidden);
+            const layout = await page.evaluate(() => {
+                const rect = selector => document.querySelector(selector).getBoundingClientRect();
+                const nav = rect('.section-nav');
+                const controls = ['.back-link', '.brand', '[data-users-link]', '.session-controls button', '#theme-toggle'].map(rect);
+                return {
+                    tabs: [nav.x, nav.y, nav.width, nav.height, getComputedStyle(document.querySelector('h1')).fontSize],
+                    headerFits: controls.every((box, i) => box.right <= innerWidth && (!i || box.x >= controls[i - 1].right)),
+                    active: document.querySelector('.section-nav a[aria-current="page"]').pathname,
+                    overflows: document.documentElement.scrollWidth > innerWidth
+                };
+            });
+            assert.ok(layout.headerFits, section + ' header at ' + width);
+            assert.equal(layout.overflows, false, section + ' document at ' + width);
+            assert.equal(layout.active, '/' + section + '.html');
+            if (previous) assert.deepEqual(layout.tabs, previous, section + ' tabs at ' + width);
+            previous = layout.tabs;
+        }
+    }
+});
+
+test('fits a rectangular plan and identifies narrow zones with their full names', async t => {
+    const { page, warehouse } = await fixture(t, { rows: 8, columns: 12 });
+    const name = 'Recepción de mercancía refrigerada del turno de tarde';
+    await post(`/api/warehouses/${warehouse.id}/zones`, {
+        name, kind: 'dock', startRow: 1, startColumn: 1, rows: 1, columns: 1
+    });
+    await page.goto(`${baseUrl}/warehouse.html?warehouse=${warehouse.id}`);
+    const map = page.locator('#live-map svg');
+    await map.waitFor();
+    await page.getByText('Nombres de las zonas', { exact: true }).click();
+    await page.locator('.plan-zone-key li').filter({ hasText: name }).waitFor();
+    assert.equal(await map.locator('.zone-labels text').first().textContent(), '1');
+    for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        const bounds = await map.boundingBox();
+        const frame = await page.locator('#map-frame').boundingBox();
+        assert.ok(Math.abs(bounds.width / bounds.height - 1.5) < .02);
+        assert.ok(frame.width - bounds.width < 40, 'Panel padding should account for the difference');
+    }
+    await page.getByRole('link', { name: 'Diseño', exact: true }).click();
+    const entry = page.locator('.zone-entry').filter({ hasText: name });
+    await entry.click();
+    assert.equal(await page.locator('#detail-name').textContent(), name);
+    assert.equal(await entry.locator('strong').evaluate(node => node.scrollWidth <= node.clientWidth), true);
 });
