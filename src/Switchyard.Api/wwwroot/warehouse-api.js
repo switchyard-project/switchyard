@@ -29,7 +29,7 @@ export async function getWarehouse(id) {
 export async function createWarehouse(data) {
     const value = await requestJson("/api/warehouses", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data)
-    }, messages);
+    }, { 400: "Indica un nombre y dimensiones entre 1 y 50.", 409: "Ya existe un almacén con ese nombre." });
     if (!isWarehouse(value)) throw new Error("No se recibió un almacén válido.");
     return value;
 }

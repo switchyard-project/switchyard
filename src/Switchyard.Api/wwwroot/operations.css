@@ -14,6 +14,10 @@
 .live-map :is(.route, .route-arrow) { fill: none; stroke: var(--robot-color); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
 .live-map .route { stroke-dasharray: 7 5; }
 .live-map .route-target { fill: var(--robot-color); fill-opacity: .15; stroke: var(--robot-color); stroke-width: 2.5; }
+.plan-zone-key summary { cursor: pointer; color: var(--text); font-weight: 600; padding-block: 10px; }
+.plan-zone-key ol { margin: 0 0 10px; padding-left: 2rem; }
+.plan-zone-key li { padding: 3px 0; overflow-wrap: anywhere; color: var(--muted); }
+.plan-zone-key li strong { color: var(--text); }
 .live-map .zone-labels text { paint-order: stroke; stroke: var(--label-background); stroke-width: 2; stroke-linejoin: round; }
 .live-map .robot-outline { fill: var(--surface); stroke: var(--robot-color); stroke-width: 2; }
 .live-map .selection { fill: var(--preview-fill); stroke: var(--accent); stroke-width: 3; }
@@ -48,10 +52,9 @@ dialog h2 { margin-top: 0; }
 .live-map .robot-name { font-size: 6px; }
 
 /* Shared navigation and spacing, using the same semantic colours on every page. */
-.topbar { flex-wrap: wrap; gap: 16px 24px; }
-.brand { flex-shrink: 0; }
-.topbar .workspace-label { flex: 1 1 120px; min-width: 0; max-width: 220px; }
-.session-controls { margin-left: auto; min-width: 0; }
+.topbar { justify-content: flex-start; flex-wrap: nowrap; gap: 12px; padding-block: 10px; }
+.topbar .brand { margin-right: auto; }
+.session-controls { min-width: 0; }
 .session-controls > span { max-width: 240px; overflow-wrap: anywhere; }
 .back-link, .session-controls a, .session-controls button, .secondary-button {
     display: inline-flex;
@@ -68,7 +71,7 @@ dialog h2 { margin-top: 0; }
     text-decoration: none;
     text-align: center;
 }
-.back-link { margin-bottom: 24px; font-size: .875rem; }
+.topbar .back-link, .topbar .theme-toggle { flex: 0 0 44px; height: 44px; padding: 0; font-size: 1.4rem; border-radius: 10px; margin: 0; }
 .back-link:hover, .session-controls :is(a, button):hover, .secondary-button:hover:not(:disabled) {
     background: var(--hover);
     border-color: var(--accent);
@@ -119,9 +122,13 @@ input[type="checkbox"] { width: 20px; height: 20px; min-height: 20px; padding: 0
 .activity-robot { display: grid; align-content: start; gap: 6px; min-width: 0; margin: 0; padding: 16px 18px; border: 1px solid var(--control-border); border-left: 4px solid var(--robot-color); border-radius: 12px; background: var(--control); overflow-wrap: anywhere; }
 .activity-robot span { color: var(--muted); font-size: .875rem; }
 @media (max-width: 700px) {
-    .session-controls { width: 100%; padding-top: 16px; border-top: 1px solid var(--border); gap: 10px; }
-    .session-controls > span { flex: 1 1 120px; max-width: none; }
-    .session-controls :is(a, button) { font-size: .875rem; padding: 10px 12px; }
+    .topbar { padding: 8px 12px; gap: 6px; }
+    .topbar .brand { gap: 5px; font-size: 1.125rem; }
+    .topbar .brand img { width: 28px; height: 28px; }
+    .topbar .brand-caption { display: none; }
+    .session-controls { flex: none; gap: 4px; flex-wrap: nowrap; }
+    .session-controls > span:not([role="alert"]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .session-controls :is(a, button) { font-size: .875rem; padding: 8px; }
     .section-nav a { padding: 10px 14px; }
     .page-heading { flex-wrap: wrap; gap: 16px; }
     .assignment-panel, .plan-panel, .saved-zones, .login-panel { padding: 22px; }
@@ -133,7 +140,7 @@ input[type="checkbox"] { width: 20px; height: 20px; min-height: 20px; padding: 0
 
 /* Compact page entry and robot controls grouped by identity. */
 .workspace { padding-top: 24px; }
-.back-link { margin-bottom: 16px; }
+
 .page-heading { margin-bottom: 20px; }
 .robot-avatar { width: 64px; height: 64px; }
 .robot-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
@@ -143,3 +150,93 @@ input[type="checkbox"] { width: 20px; height: 20px; min-height: 20px; padding: 0
 .robot-row { padding-block: 24px; }
 @media (max-width: 700px) { .workspace { padding-top: 20px; } .robot-actions > * { width: 100%; } }
 .map-robot { background: transparent url('/assets/robot.svg') center / contain no-repeat; border: 0; color: transparent; }
+
+:root:not([data-role="admin"]) [data-permission="admin"] { display: none; }
+.danger-button, .actions button.danger-button {
+    padding: 10px 16px; border: 1px solid var(--error-text); border-radius: 10px;
+    background: var(--error-fill); color: var(--error-text); font: inherit; font-weight: 600; min-height: 44px;
+}
+.resource-dialog { max-width: 32rem; }
+.resource-dialog h2, .resource-dialog label { margin-bottom: 12px; }
+.resource-dialog label, .resource-dialog input { display: block; width: 100%; }
+.resource-dialog .resource-fields { margin-top: 16px; }
+.resource-dialog .actions { justify-content: flex-end; }
+dialog pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.warehouse-links > :is(a, button) {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px; padding: 8px 14px; border: 1px solid var(--control-border);
+    border-radius: 10px; font-family: inherit;
+    font-size: .9375rem; line-height: 1.3; font-weight: 600; text-decoration: none; text-align: center;
+    color: var(--text); background: var(--control);
+}
+.warehouse-links a { color: var(--success-text); border-color: var(--accent); background: var(--success-fill); }
+.warehouse-links .danger-button { color: var(--error-text); border-color: var(--error-text); background: var(--error-fill); }
+.warehouse-links > :hover { text-decoration: underline; }
+@media (max-width: 520px) { .warehouse-links { display: grid; } }
+
+#warehouse-message:not(:empty) { padding: 0 24px; }
+.history-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 12px; }
+.history-fields dt { color: var(--muted); font-size: .875rem; }
+.history-fields dd { margin: 4px 0 0; overflow-wrap: anywhere; }
+.robot-row:is(:target, :focus) { outline: 2px solid var(--accent); outline-offset: -2px; }
+.warehouse-workspace { max-width: 1248px; padding: 18px 24px 32px; }
+.warehouse-workspace .page-heading { display: block; margin-bottom: 8px; }
+.warehouse-context { color: var(--muted); font-size: .9375rem; font-weight: 600; overflow-wrap: anywhere; }
+.warehouse-workspace h1 { margin-top: 3px; font-size: clamp(1.65rem, 3vw, 2.25rem); }
+.warehouse-workspace .section-nav { margin: 0 0 16px; padding-bottom: 4px; }
+.heading-count { margin-inline-start: .25em; color: var(--muted); font-size: .85em; }
+.activity-page #activity-summary { margin: 0 0 10px; }
+.activity-layout {
+    --map-height: max(300px, calc(100svh - var(--map-top, 290px) - 24px));
+    --panel-width: max(19rem, calc(var(--map-height) * var(--plan-ratio, 1) + 2rem + 2px));
+    display: grid; grid-template-columns: minmax(0, min(var(--panel-width), 100% - 18rem)) minmax(0, 30rem);
+    gap: 20px; align-items: start;
+}
+.activity-sidebar { display: grid; gap: 16px; min-width: 0; }
+.activity-sidebar .saved-zones { margin: 0; padding: 16px; }
+.activity-sidebar h2 { margin: 0; }
+.activity-sidebar #activity-robots { margin-top: 12px; }
+.activity-page .plan-panel { padding: 1rem; }
+.activity-page .plan-heading { margin-bottom: 10px; flex-wrap: wrap; gap: 8px; }
+.activity-page .plan-heading h2 { margin: 0; font-size: 1.125rem; }
+.activity-page .plan-heading button { padding: 8px 12px; font-size: .875rem; }
+.activity-page #live-map { width: min(100%, calc(var(--map-height) * var(--plan-ratio, 1))); height: auto; aspect-ratio: var(--plan-ratio, 1); margin-inline: auto; }
+.activity-page .map-legend { gap: 6px 12px; margin: 12px 0 6px; }
+.activity-page #connection-message { color: var(--muted); font-size: .875rem; }
+@media (max-width: 760px) {
+    .warehouse-workspace { padding: 12px 16px 24px; }
+    .activity-layout { display: block; }
+    .activity-layout > .plan-panel { width: min(100%, var(--panel-width)); margin-inline: auto; }
+    .activity-sidebar { margin-top: 16px; }
+    .warehouse-workspace .section-nav a { font-size: .875rem; padding: 10px 7px; min-height: 44px; }
+}
+.activity-page .robot-layer [role="button"] { cursor: pointer; }
+.activity-page .robot-layer :is([aria-pressed="true"], :focus-visible) .robot-outline { stroke-width: 4; fill: var(--preview-fill); }
+.activity-page .other-route { opacity: .35; }
+.activity-page .selected-route .route { stroke-width: 5; }
+.activity-robot { color: var(--text); font: inherit; text-align: left; }
+.activity-robot[aria-pressed="true"], #selected-robot { outline: 2px solid var(--robot-color); outline-offset: -2px; }
+#selected-robot { margin-top: 12px; padding: 12px 16px; border-radius: 12px; }
+#selected-robot p { margin: 6px 0; }
+#expanded-map { width: 100%; max-width: none; height: 100%; max-height: none; padding: 0; border: 0; border-radius: 0; }
+.activity-page #map-frame:fullscreen, #expanded-map .plan-panel { background: var(--surface); overflow: auto; border-radius: 0; }
+.activity-page #map-frame:fullscreen, #expanded-map .plan-panel { --map-height: calc(100dvh - 7rem); width: 100%; }
+#creation-assignment { margin-bottom: 16px; }
+#creation-assignment select { width: 100%; }
+#creation-assignment label { margin-top: 12px; }
+
+#selected-robot { overflow-wrap: anywhere; }
+@media (max-width: 440px) {
+    .topbar { padding-inline: 6px; gap: 4px; flex-wrap: wrap; }
+    .topbar .brand { font-size: 1rem; gap: 3px; }
+    .topbar .brand img { width: 24px; height: 24px; }
+    .session-controls :is(a, button) { padding-inline: 5px; }
+}
+@media (max-width: 360px) {
+    .topbar { padding-inline: 4px; gap: 2px; }
+    .topbar .brand { flex-direction: column; font-size: .875rem; gap: 0; }
+    .topbar .brand img { width: 20px; height: 20px; }
+    .topbar .back-link, .topbar .theme-toggle { flex-basis: 40px; }
+    .topbar .theme-toggle { margin-left: auto; }
+    .session-controls { gap: 2px; }
+}

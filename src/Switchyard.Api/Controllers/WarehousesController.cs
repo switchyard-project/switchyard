@@ -19,7 +19,7 @@ public sealed class WarehousesController(WarehouseRepository warehouses, Warehou
     [HttpGet("{id:long}/activity")]
     [ProducesResponseType<WarehouseActivityResponse>(200), ProducesResponseType(404)]
     public ActionResult<WarehouseActivityResponse> GetActivity(long id, bool parallel = true) =>
-        warehouses.GetById(id) is { } warehouse ? Ok(activity.Get(warehouse, parallel)) : NotFound();
+        activity.Get(id, parallel) is { } snapshot ? Ok(snapshot) : NotFound();
 
     [HttpPost("{id:long}/connections")]
     [ProducesResponseType<MessageResponse>(200), ProducesResponseType(404), ProducesResponseType(409)]
@@ -40,6 +40,21 @@ public sealed class WarehousesController(WarehouseRepository warehouses, Warehou
             ? Problem(statusCode: 409, title: "Ya existe un almacén con ese nombre.")
             : CreatedAtAction(nameof(GetById), new { id = warehouse.Id }, warehouse);
     }
+
+    [HttpPut("{id:long}")]
+    [ProducesResponseType(204), ProducesResponseType(400), ProducesResponseType(403), ProducesResponseType(409)]
+    public IActionResult Update(long id, CreateWarehouseRequest request) =>
+        warehouses.Update(id, request) is { } error ? Problem(statusCode: 409, title: error) : NoContent();
+
+    [HttpDelete("{id:long}")]
+    [ProducesResponseType(204), ProducesResponseType(403), ProducesResponseType(409)]
+    public IActionResult Delete(long id) =>
+        warehouses.Delete(id) is { } error ? Problem(statusCode: 409, title: error) : NoContent();
+
+    [HttpGet("{id:long}/history")]
+    [ProducesResponseType<IReadOnlyList<CompletedTaskResponse>>(200), ProducesResponseType(403), ProducesResponseType(404)]
+    public ActionResult<IReadOnlyList<CompletedTaskResponse>> GetHistory(long id, [FromServices] TransportTaskRepository tasks) =>
+        warehouses.GetById(id) is null ? NotFound() : Ok(tasks.GetHistory(id));
 
     [HttpGet("{id:long}/zones")]
     [ProducesResponseType<IReadOnlyList<ZoneResponse>>(200), ProducesResponseType(404)]

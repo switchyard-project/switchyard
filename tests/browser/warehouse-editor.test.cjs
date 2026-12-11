@@ -616,7 +616,8 @@ test('shows an automatic robot return to a charger after finishing its delivery'
     assert.deepEqual(afterReturn, delivered);
     await page.goto(`${baseUrl}/robots.html?warehouse=${warehouse.id}`);
     page.once('dialog', dialog => dialog.accept());
-    await page.getByRole('button', { name: 'Revocar acceso externo', exact: true }).click();
+    await page.getByText('Conexión externa', { exact: true }).click();
+    await page.getByRole('button', { name: 'Revocar credencial', exact: true }).click();
     await page.getByText('Acceso externo revocado', { exact: true }).waitFor();
     const [exitCode] = await workerExit;
     assert.equal(exitCode, 1);
@@ -629,7 +630,8 @@ test('the operational map is fixed, read-only and uses the warehouse heading in 
     await post(`/api/warehouses/${warehouse.id}/zones`, { name: 'Estantería', kind: 'shelf', startRow: 2, startColumn: 3, rows: 4, columns: 2 });
     await page.goto(`${baseUrl}/warehouse.html?warehouse=${warehouse.id}`);
     await page.locator('#live-map svg').waitFor();
-    assert.equal(await page.locator('h1').textContent(), warehouse.name);
+    assert.equal(await page.locator('h1').textContent(), 'Centro de operaciones');
+    assert.equal(await page.locator('#warehouse-name').textContent(), warehouse.name);
     assert.equal(await page.locator('#draw-mode').count(), 0);
     assert.equal(await page.locator('.section-nav').getByRole('link', { name: 'Almacenes', exact: true }).count(), 0);
     for (const width of [1440, 390]) for (const theme of ['dark', 'light']) {
@@ -673,6 +675,9 @@ test('marks actual route targets, changes from pickup to delivery and keeps robo
         ['18,18 54,18 90,18', '18,90 54,90 90,90']);
 
     assert.equal(await page.locator('#live-map .route-target').count(), 2);
+    const labelBounds = await page.locator('#live-map .zone-labels text').first().boundingBox();
+    const targetBounds = await page.locator('#live-map .route-target').first().boundingBox();
+    assert.ok(labelBounds.x >= targetBounds.x + targetBounds.width, 'The dock label uses the cell beside the route target');
     assert.deepEqual(await page.locator('#live-map .route-arrow').evaluateAll(arrows => arrows.map(arrow => arrow.getAttribute('transform'))),
         ['translate(90 18) rotate(0)', 'translate(90 90) rotate(0)']);
     // One robot has no position: its absence from the map must not shift other robots' colours.
@@ -727,6 +732,7 @@ test('an employee signs in, sees only assigned warehouses and creates a task wit
     assert.equal(await page.locator('#warehouse-form').isVisible(), false);
     await page.getByRole('link', { name: 'Abrir almacén', exact: true }).click();
     await page.getByRole('link', { name: 'Tareas', exact: true }).click();
+    assert.equal(await page.getByLabel('Método de asignación').isVisible(), false);
     await chooseCell(page, 'pickup', 1, 1); await chooseCell(page, 'destination', 1, 2);
     await page.getByRole('button', { name: 'Crear tarea', exact: true }).click();
     await page.locator('.task-row').waitFor();
@@ -849,7 +855,7 @@ test('registers a friendly robot name and shows its generated machine identity',
     const [robot] = await page.request.get(`${baseUrl}/api/robots?warehouseId=${warehouse.id}`).then(response => response.json());
     assert.equal(robot.name, 'Águila norte');
     assert.match(robot.id, /^[A-F0-9]{32}$/);
-    await page.getByText('Conectar cliente .NET', { exact: true }).click();
+    await page.getByText('Conexión externa', { exact: true }).click();
     await page.getByText(`ID: ${robot.id}`, { exact: true }).waitFor();
 });
 
@@ -950,6 +956,9 @@ test('local clients disconnect and restart in place without losing the assigned 
     assert.ok(starts.every(response => response.status === 200));
     await page.getByText('En comunicación', { exact: true }).waitFor();
     assert.equal((await fetch(`${baseUrl}/api/robots/${robot.id}/credential`, { method: 'POST' })).status, 409);
+    const removal = await page.request.delete(`${baseUrl}/api/robots/${robot.id}`);
+    assert.equal(removal.status(), 409);
+    assert.match(await removal.text(), /proceso local activo/);
     const task = await post('/api/tasks', { warehouseId: warehouse.id, pickup: 'Recogida', destination: 'Entrega',
         pickupCell: { row: 1, column: 2 }, destinationCell: { row: 4, column: 4 } });
     assert.equal((await fetch(`${baseUrl}/api/tasks/${task.id}/assignment`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ robotId: robot.id }) })).status, 200);
@@ -963,7 +972,7 @@ test('local clients disconnect and restart in place without losing the assigned 
     }
     await waitForStep(1);
     page.once('dialog', dialog => dialog.accept());
-    await page.getByRole('button', { name: 'Reiniciar cliente', exact: true }).click();
+    await page.getByRole('button', { name: 'Reiniciar cliente local', exact: true }).click();
     await page.locator('.robot-row .form-message').filter({ hasText: 'Cliente reiniciado' }).waitFor();
     await waitForStep(2);
     page.once('dialog', dialog => dialog.accept());
@@ -1031,4 +1040,233 @@ test('minimap highlights stay rounded and green with keyboard, pointer and a sav
         }
         await dialog.getByRole('button', { name: 'Cancelar', exact: true }).click();
     }
+});
+
+test('edits and confirms deletion of a robot and an empty warehouse from their panels', async t => {
+    const { page, warehouse } = await fixture(t);
+    const robot = await post('/api/robots', { name: 'Carretilla', warehouseId: warehouse.id });
+    await page.goto(`${baseUrl}/robots.html?warehouse=${warehouse.id}`);
+    await page.getByText('Gestión del registro', { exact: true }).click();
+    await page.getByRole('button', { name: 'Editar robot' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Nombre').fill('Carretilla norte');
+    await dialog.getByRole('button', { name: 'Guardar cambios' }).click();
+    await page.getByRole('heading', { name: 'Carretilla norte' }).waitFor();
+    await page.getByRole('button', { name: 'Eliminar robot' }).click();
+    assert.match(await dialog.textContent(), new RegExp(robot.id));
+    await dialog.getByRole('button', { name: 'Cancelar' }).click();
+    await page.goto(baseUrl);
+    const card = page.locator('.warehouse-card').filter({ has: page.getByRole('heading', { name: warehouse.name, exact: true }) });
+    await card.getByRole('button', { name: 'Eliminar almacén' }).click();
+    await dialog.getByRole('button', { name: 'Eliminar almacén' }).click();
+    await dialog.getByText('El almacén tiene robots registrados.').waitFor();
+    await dialog.getByRole('button', { name: 'Cancelar' }).click();
+    await card.getByRole('button', { name: 'Editar almacén' }).click();
+    await dialog.getByLabel('Nombre').fill('Nave revisada');
+    await dialog.getByLabel('Filas').fill('7');
+    await dialog.getByLabel('Columnas').fill('6');
+    await dialog.getByRole('button', { name: 'Guardar cambios' }).click();
+    const revised = page.locator('.warehouse-card').filter({ hasText: 'Nave revisada' });
+    await revised.getByRole('link').click();
+    await page.getByRole('link', { name: 'Robots', exact: true }).click();
+    await page.getByText('Gestión del registro', { exact: true }).click();
+    await page.getByRole('button', { name: 'Eliminar robot' }).click();
+    await dialog.getByRole('button', { name: 'Eliminar robot' }).click();
+    await page.locator('#empty-state').waitFor();
+    await page.goto(baseUrl);
+    await revised.getByRole('button', { name: 'Eliminar almacén' }).click();
+    await dialog.getByRole('button', { name: 'Eliminar almacén' }).click();
+    await revised.waitFor({ state: 'detached' });
+});
+
+test('creates a manual order directly, follows its robot and shows the actual completion in history', async t => {
+    const { page, warehouse } = await fixture(t, { mobile: true });
+    const robot = await post('/api/robots', { name: 'Manual de muelle', warehouseId: warehouse.id });
+    await post('/api/robots', { name: 'Sin posición', warehouseId: warehouse.id });
+    await page.request.put(`${baseUrl}/api/robots/${robot.id}/control-mode`, { data: { controlMode: 'manual' } });
+    await page.request.put(`${baseUrl}/api/robots/${robot.id}/position`, { data: { row: 1, column: 1 } });
+    await page.goto(`${baseUrl}/tasks.html?warehouse=${warehouse.id}`);
+    await page.locator('#assignment-method option:checked').filter({ hasText: 'Asignación automática' }).waitFor({ state: 'attached' });
+    await page.getByLabel('Método de asignación').selectOption('manual');
+    await page.getByLabel('Robot manual', { exact: true }).selectOption(robot.id);
+    assert.equal(await page.locator('#direct-robot option').count(), 2);
+    await page.locator('#direct-guidance').filter({ hasText: 'recupere la conexión y la autorización' }).waitFor();
+    await chooseCell(page, 'pickup', 1, 2); await chooseCell(page, 'destination', 1, 3);
+    const writes = [];
+    page.on('request', request => { if (request.method() === 'POST' || request.method() === 'PUT') writes.push(request.url()); });
+    await page.getByRole('button', { name: 'Crear tarea', exact: true }).click();
+    await page.locator('.task-row .task-status').filter({ hasText: 'Asignada' }).waitFor();
+    assert.deepEqual(writes, [baseUrl + '/api/tasks']);
+    await page.locator('#direct-guidance').filter({ hasText: 'No hay robots manuales disponibles' }).waitFor();
+    await page.getByRole('link', { name: 'Actividad' }).click();
+    const marker = page.locator(`#live-map [data-robot-id="${robot.id}"]`);
+    await marker.tap();
+    await page.locator('#selected-robot h3').filter({ hasText: 'Manual de muelle' }).waitFor();
+    assert.equal(await page.locator('.selected-route .route').count(), 1);
+    await marker.focus(); await marker.press('Space');
+    await page.waitForResponse(response => response.url().endsWith('/activity'));
+    await page.waitForFunction(id => document.activeElement?.dataset.robotId === id &&
+        document.activeElement.getAttribute('aria-pressed') === 'true', robot.id);
+    await page.getByRole('link', { name: 'Ver ficha en Robots' }).click();
+    await page.waitForFunction(id => document.activeElement.id === 'robot-' + id, robot.id);
+    await page.getByRole('link', { name: 'Actividad' }).click();
+    const unplaced = page.locator('.activity-robot').filter({ hasText: 'Sin posición' });
+    await unplaced.click();
+    await page.locator('#selected-robot h3').filter({ hasText: 'Sin posición' }).waitFor();
+    const unplacedId = await unplaced.getAttribute('data-robot-id');
+    assert.equal((await page.request.delete(`${baseUrl}/api/robots/${unplacedId}`)).status(), 204);
+    await page.locator('#selected-robot').waitFor({ state: 'hidden' });
+    const [task] = await page.request.get(`${baseUrl}/api/tasks?warehouseId=${warehouse.id}`).then(response => response.json());
+    for (const step of [1, 2])
+        assert.equal((await page.request.put(`${baseUrl}/api/robots/${robot.id}/tasks/${task.id}/steps/${step}`)).status(), 200);
+    await page.getByRole('link', { name: 'Historial' }).click();
+    const row = page.locator('#history-list article');
+    await row.waitFor();
+    assert.match(await row.textContent(), /Completada.*Manual de muelle.*1, 2.*1, 3/s);
+    const [entry] = await page.request.get(`${baseUrl}/api/warehouses/${warehouse.id}/history`).then(response => response.json());
+    const date = await page.evaluate(value => new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(value)), entry.completedAt);
+    assert.ok((await row.textContent()).includes(date));
+});
+
+test('fits the entire map on desktop and keeps polling in native and fallback expanded views', async t => {
+    const { page, warehouse } = await fixture(t);
+    await page.goto(`${baseUrl}/warehouse.html?warehouse=${warehouse.id}`);
+    await page.locator('#live-map svg').waitFor();
+    for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080]]) {
+        await page.setViewportSize({ width, height });
+        await page.waitForFunction(() => {
+            const rect = document.querySelector('#live-map svg').getBoundingClientRect();
+            return rect.top >= 0 && rect.bottom <= innerHeight && rect.height >= 300;
+        });
+    }
+    for (const fallback of [false, true]) {
+        if (fallback) await page.evaluate(() => { document.querySelector('#map-frame').requestFullscreen = undefined; });
+        await page.getByRole('button', { name: 'Ampliar plano' }).click();
+        await page.waitForFunction(useDialog => useDialog ? document.querySelector('#expanded-map').open
+            : document.fullscreenElement?.id === 'map-frame', fallback);
+        const robot = await post('/api/robots', { name: 'Robot ampliado', warehouseId: warehouse.id });
+        await page.request.put(`${baseUrl}/api/robots/${robot.id}/position`, { data: { row: fallback ? 2 : 1, column: 1 } });
+        const marker = page.locator(`#live-map [data-robot-id="${robot.id}"]`);
+        await marker.press('Enter');
+        await page.locator('#selected-robot h3').filter({ hasText: 'Robot ampliado' }).waitFor();
+        await page.getByRole('button', { name: 'Salir de la vista ampliada' }).click();
+        await page.getByRole('button', { name: 'Ampliar plano' }).waitFor();
+    }
+});
+
+test('history shows the empty state and sorts by delivery when tasks finish in reverse creation order', async t => {
+    const { page, warehouse } = await fixture(t);
+    await page.goto(`${baseUrl}/history.html?warehouse=${warehouse.id}`);
+    await page.getByText('Todavía no hay entregas completadas.', { exact: true }).waitFor();
+    const robot = await post('/api/robots', { name: 'Entrega sur', warehouseId: warehouse.id });
+    const create = () => post('/api/tasks', { pickup: 'Muelle norte', destination: 'Muelle sur', warehouseId: warehouse.id });
+    const first = await create(), second = await create();
+    for (const task of [second, first]) {
+        assert.equal((await page.request.put(`${baseUrl}/api/tasks/${task.id}/assignment`, { data: { robotId: robot.id } })).status(), 200);
+        assert.equal((await page.request.put(`${baseUrl}/api/robots/${robot.id}/tasks/${task.id}/completion`)).status(), 200);
+    }
+    await page.reload();
+    await page.locator('#history-list h3').nth(1).waitFor();
+    assert.deepEqual(await page.locator('#history-list h3').allTextContents(), [first, second].map(task => `Tarea #${task.id} · Completada`));
+    assert.equal(await page.locator('#empty-state').isVisible(), false);
+});
+
+test('shows a newly issued credential once and can revoke and replace it in the external section', async t => {
+    const { page, warehouse } = await fixture(t);
+    const robot = await post('/api/robots', { name: 'Cliente remoto', warehouseId: warehouse.id });
+    const path = `/api/robots/${robot.id}`;
+    await page.goto(`${baseUrl}/robots.html?warehouse=${warehouse.id}`);
+    await page.getByText('Conexión externa', { exact: true }).click();
+    const revoke = page.getByRole('button', { name: 'Revocar credencial' });
+    assert.equal(await revoke.isVisible(), false);
+    async function issue() {
+        page.once('dialog', dialog => dialog.accept());
+        await page.getByRole('button', { name: 'Generar credencial' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Nueva credencial' });
+        await dialog.waitFor();
+        const token = await dialog.locator('pre').textContent();
+        await dialog.getByRole('button', { name: 'Cerrar' }).click();
+        await page.locator('dialog[aria-label="Nueva credencial"] pre').waitFor({ state: 'detached' });
+        return token;
+    }
+    const authenticate = token => nativeFetch(baseUrl + path, { headers: { Authorization: `Bearer ${token}` } });
+    const original = await issue();
+    assert.equal((await authenticate(original)).status, 200);
+    page.once('dialog', async dialog => {
+        assert.match(dialog.message(), /programa puede seguir ejecutándose/);
+        await dialog.accept();
+    });
+    await revoke.click();
+    await revoke.waitFor({ state: 'hidden' });
+    assert.equal((await authenticate(original)).status, 401);
+    const replacement = await issue();
+    assert.equal((await authenticate(replacement)).status, 200);
+    assert.equal((await authenticate(original)).status, 401);
+});
+
+test('aligns the warehouse actions and keeps the same header and tabs across all five sections', async t => {
+    const { page, warehouse } = await fixture(t);
+    await page.goto(baseUrl);
+    const actions = page.getByRole('navigation', { name: warehouse.name, exact: true }).locator('a, button');
+    await actions.last().waitFor();
+    assert.equal(await actions.count(), 3);
+    const sizes = await actions.evaluateAll(nodes => nodes.map(node => {
+        const { y, height } = node.getBoundingClientRect();
+        const style = getComputedStyle(node);
+        return [y, height, style.padding, style.borderRadius, style.fontWeight, style.fontSize];
+    }));
+    assert.deepEqual(sizes[1], sizes[0]);
+    assert.deepEqual(sizes[2], sizes[0]);
+    for (const width of [1366, 390, 320]) {
+        await page.setViewportSize({ width, height: 768 });
+        let previous;
+        for (const section of ['warehouse', 'robots', 'tasks', 'history', 'design']) {
+            await page.goto(`${baseUrl}/${section}.html?warehouse=${warehouse.id}`);
+            await page.getByRole('button', { name: 'Salir', exact: true }).waitFor();
+            await page.waitForFunction(() => document.querySelector('#loading-state').hidden);
+            const layout = await page.evaluate(() => {
+                const rect = selector => document.querySelector(selector).getBoundingClientRect();
+                const nav = rect('.section-nav');
+                const controls = ['.back-link', '.brand', '[data-users-link]', '.session-controls button', '#theme-toggle'].map(rect);
+                return {
+                    tabs: [nav.x, nav.y, nav.width, nav.height, getComputedStyle(document.querySelector('h1')).fontSize],
+                    controls: controls.map(box => ({ x: box.x, right: box.right, centerY: box.y + box.height / 2 })),
+                    active: document.querySelector('.section-nav a[aria-current="page"]').pathname,
+                    overflows: document.documentElement.scrollWidth > innerWidth
+                };
+            });
+            assert.ok(layout.controls.every((box, i) => box.right <= width && (!i || box.x >= layout.controls[i - 1].right)
+                && Math.abs(box.centerY - layout.controls[0].centerY) < 1), section + ' header at ' + width + ': ' + JSON.stringify(layout.controls));
+            assert.equal(layout.overflows, false, section + ' document at ' + width);
+            assert.equal(layout.active, '/' + section + '.html');
+            if (previous) assert.deepEqual(layout.tabs, previous, section + ' tabs at ' + width);
+            previous = layout.tabs;
+        }
+    }
+});
+
+test('fits a rectangular plan and identifies narrow zones with their full names', async t => {
+    const { page, warehouse } = await fixture(t, { rows: 8, columns: 12 });
+    const name = 'Recepción de mercancía refrigerada del turno de tarde';
+    await post(`/api/warehouses/${warehouse.id}/zones`, {
+        name, kind: 'dock', startRow: 1, startColumn: 1, rows: 1, columns: 1
+    });
+    await page.goto(`${baseUrl}/warehouse.html?warehouse=${warehouse.id}`);
+    const map = page.locator('#live-map svg');
+    await map.waitFor();
+    await page.getByText('Nombres de las zonas', { exact: true }).click();
+    await page.locator('.plan-zone-key li').filter({ hasText: name }).waitFor();
+    assert.equal(await map.locator('.zone-labels text').first().textContent(), '1');
+    for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        const bounds = await map.boundingBox();
+        const frame = await page.locator('#map-frame').boundingBox();
+        assert.ok(Math.abs(bounds.width / bounds.height - 1.5) < .02);
+        assert.ok(frame.width - bounds.width < 40, 'Panel padding should account for the difference');
+    }
+    await page.getByRole('link', { name: 'Diseño', exact: true }).click();
+    const entry = page.locator('.zone-entry').filter({ hasText: name });
+    await entry.click();
+    assert.equal(await page.locator('#detail-name').textContent(), name);
+    assert.equal(await entry.locator('strong').evaluate(node => node.scrollWidth <= node.clientWidth), true);
 });

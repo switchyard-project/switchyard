@@ -1,10 +1,4 @@
-import { cellAtPoint, rectangleBetween, placementError } from "./warehouse-geometry.js";
-
-export const zoneTypes = {
-    shelf: { label: "Estantería", symbol: "▤" },
-    dock: { label: "Bahía", symbol: "▣" },
-    charging: { label: "Punto de carga", symbol: "ϟ" }
-};
+import { cellAtPoint, rectangleBetween, placementError, zoneTypes } from "./warehouse-geometry.js";
 
 export function mountWarehouseMap({ warehouse, onDraft, onClear, onSelect }) {
     const map = document.querySelector("#warehouse-map");
@@ -101,6 +95,15 @@ export function mountWarehouseMap({ warehouse, onDraft, onClear, onSelect }) {
         onSelect(zone, reveal);
     }
 
+    // A wide zone on a dense map can have less room than a single cell on a small map.
+    const captionObserver = new ResizeObserver(entries => {
+        for (const { target } of entries) {
+            target.dataset.compact = "false";
+            const caption = target.querySelector(".zone-caption");
+            target.dataset.compact = String(target.scrollHeight > target.clientHeight || caption.scrollWidth > caption.clientWidth);
+        }
+    });
+
     function zoneButton(zone, inMap) {
         const button = document.createElement("button");
         button.type = "button";
@@ -122,7 +125,8 @@ export function mountWarehouseMap({ warehouse, onDraft, onClear, onSelect }) {
         button.append(symbol, caption);
         if (inMap) {
             place(button, zone);
-            button.dataset.compact = String(zone.columns < 2 || zone.rows < 2);
+            button.title = button.getAttribute("aria-label");
+            captionObserver.observe(button);
         }
         button.addEventListener("click", () => selectZone(zone, true));
         return button;
@@ -133,6 +137,7 @@ export function mountWarehouseMap({ warehouse, onDraft, onClear, onSelect }) {
         // Retain buttons so polling does not discard focus, a pressed pointer or selection.
         for (const [id, pair] of nodes) {
             if (!records.some(zone => zone.id === id)) {
+                captionObserver.unobserve(pair[0]);
                 pair.forEach(node => node.remove());
                 nodes.delete(id);
             }
@@ -140,7 +145,10 @@ export function mountWarehouseMap({ warehouse, onDraft, onClear, onSelect }) {
         for (const zone of records) {
             const previous = nodes.get(zone.id);
             if (previous?.[0].dataset.signature === JSON.stringify(zone)) continue;
-            previous?.forEach(node => node.remove());
+            if (previous) {
+                captionObserver.unobserve(previous[0]);
+                previous.forEach(node => node.remove());
+            }
             const pair = [zoneButton(zone, true), zoneButton(zone, false)];
             pair[0].dataset.signature = JSON.stringify(zone);
             map.append(pair[0]);

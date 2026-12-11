@@ -23,7 +23,7 @@ public sealed class TransportTasksController : ControllerBase
 
     [HttpPost]
     [ProducesResponseType<TransportTaskResponse>(201), ProducesResponseType(404), ProducesResponseType(409)]
-    public ActionResult<TransportTaskResponse> Create(CreateTransportTaskRequest request)
+    public ActionResult<TransportTaskResponse> Create(CreateTaskOrderRequest request)
     {
         var warehouse = _warehouses.GetById(request.WarehouseId);
         if (warehouse is null) return NotFound();
@@ -34,9 +34,11 @@ public sealed class TransportTasksController : ControllerBase
                 title: "Indica las dos celdas de la ruta dentro del almacén.");
         }
 
-        var task = _tasks.Create(request);
+        var task = _tasks.Create(request, request.ManualRobotId);
         return task is null
-            ? Problem(statusCode: StatusCodes.Status409Conflict, title: "La recogida o la entrega está sobre una estantería.")
+            ? Problem(statusCode: StatusCodes.Status409Conflict, title: request.ManualRobotId is null
+                ? "El almacén ha cambiado o alguna celda de la tarea queda fuera del plano o sobre una estantería."
+                : "No se creó la tarea. Revisa las celdas y elige un robot manual libre de este almacén.")
             : CreatedAtAction(nameof(GetById), new { id = task.Id }, task);
     }
 

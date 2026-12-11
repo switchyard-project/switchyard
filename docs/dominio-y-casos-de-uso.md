@@ -120,11 +120,11 @@ Los métodos y enlaces de implementación se desarrollan en [recorridos](recorri
 
 ## CU06 · Solicitar un transporte
 
-**Antes:** la persona tiene acceso al almacén y existen celdas transitables. **Resultado:** queda una tarea pendiente. Crear la tarea no garantiza que exista un robot disponible ni una ruta libre.
+**Antes:** la persona tiene acceso al almacén y existen celdas transitables. **Resultado:** por defecto queda una tarea pendiente. El gestor o administrador puede seleccionar un robot manual libre al crearla. Crear la tarea no garantiza que exista un robot disponible ni una ruta libre.
 
 1. La persona indica la recogida y la entrega.
 2. Switchyard comprueba que ambas posiciones pertenecen al almacén y no están dentro de una estantería.
-3. Switchyard confirma la tarea pendiente y permite consultarla.
+3. Switchyard confirma la tarea pendiente o asignada, según el método elegido. Si la asignación directa falla, se descarta la creación.
 
 **Alternativas:** datos incompletos, plano cambiado mientras se elegían celdas o permisos insuficientes. Si la respuesta se pierde, se consulta la lista antes de repetir: crear tareas no es idempotente y podría haber dos pedidos.
 

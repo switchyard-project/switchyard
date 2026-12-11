@@ -2,6 +2,10 @@ import { requestJson } from "./http-client.js";
 
 const tasksUrl = "/api/tasks";
 
+export function placeLabel(name, cell) {
+    return cell && !name.endsWith(`(${cell.row}, ${cell.column})`) ? `${name} · (${cell.row}, ${cell.column})` : name;
+}
+
 function isTask(value) {
     if (value === null || typeof value !== "object"
         || !Number.isSafeInteger(value.id) || value.id <= 0
@@ -22,17 +26,16 @@ export async function getTasks(warehouseId = 1) {
     return tasks;
 }
 
-export async function createTask(pickup, destination, warehouseId = 1, route = {}) {
+export async function createTask(pickup, destination, warehouseId = 1, route = {}, manualRobotId = null) {
     const task = await requestJson(tasksUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pickup, destination, warehouseId, ...route })
+        body: JSON.stringify({ pickup, destination, warehouseId, ...route, manualRobotId })
     }, {
-        400: "Revisa los nombres y comprueba que las coordenadas estén dentro del almacén.",
-        409: "La recogida o la entrega está en una estantería. Elige una celda libre junto a ella."
+        400: "Revisa los nombres y comprueba que las coordenadas estén dentro del almacén."
     });
 
-    if (!isTask(task) || task.warehouseId !== warehouseId || task.status !== "pending"
+    if (!isTask(task) || task.warehouseId !== warehouseId || task.status !== (manualRobotId ? "assigned" : "pending") || task.robotId !== manualRobotId
         || task.pickup !== pickup.trim() || task.destination !== destination.trim()) {
         throw new Error("El servidor no devolvió la tarea esperada.");
     }

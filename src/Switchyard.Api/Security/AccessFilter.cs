@@ -33,7 +33,10 @@ public sealed class AccessFilter(AccountRepository accounts, RobotRepository rob
         }
         if (user.IsInRole("admin")) { await next(); return; }
         if (controller == "Auth") { await next(); return; }
-        if (controller == "Users" || (controller == "Warehouses" && action == "Create"))
+        if (context.ActionArguments.Values.OfType<CreateTaskOrderRequest>().Any(task => task.ManualRobotId is not null)
+            && !user.IsInRole("manager"))
+        { context.Result = new ForbidResult(); return; }
+        if (controller == "Users" || (controller == "Warehouses" && action is "Create" or "Update" or "Delete"))
         { context.Result = new ForbidResult(); return; }
         if (!long.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
         { context.Result = new ForbidResult(); return; }

@@ -1,3 +1,9 @@
+export const zoneTypes = {
+    shelf: { label: "Estantería", symbol: "▤" },
+    dock: { label: "Bahía", symbol: "▣" },
+    charging: { label: "Punto de carga", symbol: "ϟ" }
+};
+
 // Coordinates stay one-based in the API. One cell represents one square metre.
 export function rectangleBetween(start, end) {
     return {

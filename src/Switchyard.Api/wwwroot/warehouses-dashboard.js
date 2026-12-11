@@ -1,12 +1,13 @@
 import { getWarehouses, createWarehouse } from "./warehouse-api.js";
 import { mountCollectionPanel } from "./collection-panel.js";
+import { manageResource } from "./resource-dialog.js";
 
 const warehouseList = document.querySelector("#warehouse-list");
-const sections = [
-    { label: "Abrir almacén", path: "/warehouse.html" }
-];
 
+let currentWarehouses;
 function renderWarehouses(warehouses) {
+    if (JSON.stringify(warehouses) === JSON.stringify(currentWarehouses)) return;
+    currentWarehouses = warehouses;
     const focusedLink = warehouseList.contains(document.activeElement) ? document.activeElement.href : null;
     const cards = warehouses.map(warehouse => {
         const card = document.createElement("article");
@@ -21,13 +22,27 @@ function renderWarehouses(warehouses) {
         const links = document.createElement("nav");
         links.className = "warehouse-links";
         links.setAttribute("aria-labelledby", title.id);
-        for (const { label, path } of sections) {
-            const link = document.createElement("a");
-            link.href = `${path}?warehouse=${warehouse.id}`;
-            link.textContent = label;
-            links.append(link);
-        }
+        const link = document.createElement("a");
+        link.href = `/warehouse.html?warehouse=${warehouse.id}`;
+        link.textContent = "Abrir almacén";
+        links.append(link);
 
+        for (const remove of [false, true]) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = remove ? "Eliminar almacén" : "Editar almacén";
+            button.className = remove ? "danger-button" : "secondary-button";
+            button.addEventListener("click", () => manageResource({
+                resource: warehouse, warehouse: true, remove,
+                validateName: name => currentWarehouses.some(item => item.id !== warehouse.id && item.name === name),
+                onSaved: async message => {
+                    document.querySelector("#warehouse-message").textContent = message;
+                    await panel.refreshAfterWrite();
+                }
+            }));
+            button.dataset.permission = "admin";
+            links.append(button);
+        }
         card.append(title, detail, links);
         return card;
     });
@@ -39,9 +54,13 @@ function renderWarehouses(warehouses) {
     }
 }
 
-mountCollectionPanel({
+const panel = mountCollectionPanel({
     form: document.querySelector("#warehouse-form"), load: getWarehouses, render: renderWarehouses,
-    create: data => createWarehouse({ name: data.get("name"), rows: Number(data.get("rows")), columns: Number(data.get("columns")) }),
+    create: data => {
+        const name = data.get("name").trim();
+        if (currentWarehouses?.some(warehouse => warehouse.name === name)) throw new Error("Ya existe un almacén con ese nombre.");
+        return createWarehouse({ name, rows: Number(data.get("rows")), columns: Number(data.get("columns")) });
+    },
     createdMessage: warehouse => `${warehouse.name} creado. Ábrelo para añadir sus zonas.`,
     uncertaintyMessage: "Actualiza la lista antes de repetir; el almacén podría haberse guardado."
 });

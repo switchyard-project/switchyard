@@ -100,5 +100,9 @@ export function mountCollectionPanel({ form, load, render, create, createdMessag
 
     updateControls();
     refresh();
-    return { refresh };
+    async function refreshAfterWrite() {
+        await currentRefresh;
+        await refresh();
+    }
+    return { refresh, refreshAfterWrite };
 }

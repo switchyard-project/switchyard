@@ -3,7 +3,7 @@ import { requestJson } from "./http-client.js";
 const robotsUrl = "/api/robots";
 const errorMessages = {
     400: "Escribe un nombre entre 1 y 60 caracteres.",
-    409: "Ese identificador ya está registrado. Elige otro o consulta la lista."
+    409: "El identificador ya se ha utilizado o el almacén ha dejado de existir."
 };
 
 function isPosition(value) {

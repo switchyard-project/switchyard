@@ -36,7 +36,6 @@
                     ></span
                 >
             </a>
-            <span class="workspace-label">TUS ESPACIOS DE TRABAJO</span>
             <button id="theme-toggle" class="theme-toggle" type="button" hidden>Modo oscuro</button>
     </header>
 
@@ -44,8 +43,7 @@
             <p id="context-error" class="list-error" role="alert" hidden></p>
             <div class="page-heading">
                 <div>
-                    <p class="eyebrow">CADA ALMACÉN, SU ESPACIO</p>
-                    <h1>¿Dónde trabajamos hoy?</h1>
+                    <h1>Gestión de almacenes</h1>
                     <p class="intro">
                         Elige un almacén para abrir su plano, sus robots o sus tareas.
                     </p>
@@ -56,8 +54,8 @@
                     class="register-panel"
                     aria-labelledby="create-heading"
                 >
-                    <span class="panel-tag">UN NUEVO ESPACIO</span>
-                    <h2 id="create-heading">Dale forma a tu almacén.</h2>
+
+                    <h2 id="create-heading">Crear almacén</h2>
                     <p>
                         Empieza por sus dimensiones. Después podrás añadir
                         estanterías, bahías y puntos de carga.
@@ -77,7 +75,7 @@
                             />
                         </div>
                         <div class="form-field">
-                            <label for="rows">Largo (m)</label
+                            <label for="rows">Filas (largo en metros)</label
                             ><input
                                 id="rows"
                                 name="rows"
@@ -90,7 +88,7 @@
                             />
                         </div>
                         <div class="form-field">
-                            <label for="columns">Ancho (m)</label
+                            <label for="columns">Columnas (ancho en metros)</label
                             ><input
                                 id="columns"
                                 name="columns"
@@ -143,19 +141,12 @@
                     ></p>
                     <div id="loading-state" class="empty-state">Cargando…</div>
                     <p id="empty-state" class="empty-state" hidden>
-                        Todavía no hay registros. Crea el primero con el
-                        formulario.
+                        Todavía no hay almacenes disponibles.
                     </p>
+                    <p id="warehouse-message" class="form-message" role="status"></p>
                     <div id="warehouse-list" class="warehouse-list"></div>
                 </section>
             </div>
-            <aside class="scope-note">
-                <span class="scope-label">TU PUNTO DE PARTIDA</span>
-                <p>
-                    Los almacenes conservan los robots y tareas de
-                    las versiones anteriores.
-                </p>
-            </aside>
           <noscript><p class="list-error">Activa JavaScript para consultar y configurar los almacenes.</p></noscript>
     </main>
         <footer class="footer">

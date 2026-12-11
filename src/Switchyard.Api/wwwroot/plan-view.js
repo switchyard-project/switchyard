@@ -1,4 +1,4 @@
-import { shelfAccessCells, zoneContainsCell } from "./warehouse-geometry.js";
+import { shelfAccessCells, zoneContainsCell, zoneTypes } from "./warehouse-geometry.js";
 
 const ns = "http://www.w3.org/2000/svg";
 const cellSize = 36;
@@ -23,9 +23,70 @@ function closestAccessCell(cell, accessCells) {
     return accessCells.reduce((closest, access) => distance(access) < distance(closest) ? access : closest);
 }
 
-export function drawPlan(container, warehouse, zones, robots = [], routes = [], onChoose = null, selected = null, shelfAccess = true) {
+const labelMeasure = document.createElement("canvas").getContext("2d");
+const labelFont = 13;
+
+function zoneLabelLines(name, width, fontSize = labelFont) {
+    labelMeasure.font = `600 ${fontSize}px system-ui`;
+    const lines = [];
+    let line = "";
+    for (const word of name.split(/\s+/)) {
+        const next = line ? `${line} ${word}` : word;
+        if (labelMeasure.measureText(next).width <= width) { line = next; continue; }
+        if (!line || lines.length || labelMeasure.measureText(word).width > width) return null;
+        lines.push(line);
+        line = word;
+    }
+    return [...lines, line];
+}
+
+// Choose the widest free run of cells so text never covers a robot, route or destination.
+function zoneLabelSpace(zone, occupied) {
+    let best = null, hasMarker = false;
+    for (let row = zone.startRow; row < zone.startRow + zone.rows; row++) {
+        let length = 0;
+        for (let column = zone.startColumn; column < zone.startColumn + zone.columns; column++) {
+            if (occupied.has(`${row},${column}`)) {
+                hasMarker = true;
+                length = 0;
+                continue;
+            }
+            length++;
+            if (!best || length > best.length) {
+                best = { row, start: column - length + 1, length };
+            }
+        }
+    }
+    return best && { ...best, canRotate: !hasMarker && zone.rows > zone.columns };
+}
+
+function updateZoneKey(container, zones) {
+    let key = container.nextElementSibling;
+    if (!key?.classList.contains("plan-zone-key")) {
+        if (!zones.length) return;
+        key = document.createElement("details");
+        key.className = "plan-zone-key";
+        const summary = document.createElement("summary");
+        summary.textContent = "Nombres de las zonas";
+        key.append(summary, document.createElement("ol"));
+        container.after(key);
+    }
+    key.hidden = zones.length === 0;
+    const signature = JSON.stringify(zones);
+    if (key.dataset.zones === signature) return;
+    key.dataset.zones = signature;
+    key.querySelector("ol").replaceChildren(...zones.map(zone => {
+        const item = document.createElement("li");
+        const name = document.createElement("strong");
+        name.textContent = zone.name;
+        item.append(name, ` · ${zoneTypes[zone.kind].label} · F${zone.startRow}, C${zone.startColumn}`);
+        return item;
+    }));
+}
+
+export function drawPlan(container, warehouse, zones, robots = [], routes = [], onChoose = null, selected = null, shelfAccess = true, robotSelection = null) {
     const svg = element("svg", { viewBox: `0 0 ${warehouse.columns * cellSize} ${warehouse.rows * cellSize}`,
-        role: onChoose ? "group" : "img", "aria-label": `Plano de ${warehouse.name}` });
+        role: onChoose || robotSelection ? "group" : "img", "aria-label": `Plano de ${warehouse.name}` });
     const floor = element("g");
     const controls = onChoose ? element("g") : null;
     const shelves = onChoose ? zones.filter(zone => zone.kind === "shelf") : [];
@@ -74,7 +135,10 @@ export function drawPlan(container, warehouse, zones, robots = [], routes = [], 
     svg.append(floor);
     const decoration = element("g", { "pointer-events": "none", "aria-hidden": "true" });
     const labels = element("g", { class: "zone-labels" });
-    for (const zone of zones) {
+    const markedCells = [...robots.map(robot => robot.position), selected,
+        ...routes.flatMap(route => [...(route.cells ?? []), route.target])];
+    const occupied = new Set(markedCells.filter(Boolean).map(cell => `${cell.row},${cell.column}`));
+    for (const [index, zone] of zones.entries()) {
         const x = (zone.startColumn - 1) * cellSize + 3, y = (zone.startRow - 1) * cellSize + 3;
         decoration.append(element("rect", { x, y, width: zone.columns * cellSize - 6, height: zone.rows * cellSize - 6, rx: 8, class: zone.kind }));
         if (zone.kind === "shelf") {
@@ -84,9 +148,27 @@ export function drawPlan(container, warehouse, zones, robots = [], routes = [], 
                     fill: "var(--shelf-pattern)", stroke: "var(--shelf-line)", "stroke-width": .5 }));
             }
         }
-        labels.append(element("text", { x: x + (zone.columns * cellSize - 6) / 2,
-            y: y + (zone.kind === "charging" ? 20 : 11), style: `--label-background: var(--${zone.kind}-fill)` },
-            zone.kind === "charging" ? "ϟ" : zone.columns > 2 ? zone.name.slice(0, 20) : zone.kind === "shelf" ? "" : "▣"));
+        const space = zoneLabelSpace(zone, occupied);
+        if (!space) continue;
+        const centerX = (space.start - 1 + space.length / 2) * cellSize;
+        let centerY = (space.row - .5) * cellSize;
+        const text = element("text", { style: `--label-background: var(--${zone.kind}-fill); font-size: ${labelFont}px` });
+        let lines = zoneLabelLines(zone.name, space.length * cellSize - 12);
+        if (!lines && space.canRotate) {
+            lines = zoneLabelLines(zone.name, zone.rows * cellSize - 12);
+            if (lines) {
+                centerY = y + (zone.rows * cellSize - 6) / 2;
+                text.setAttribute("transform", `rotate(-90 ${centerX} ${centerY})`);
+            }
+        }
+        if (!lines) {
+            lines = zoneLabelLines(zone.name, space.length * cellSize - 8, 11.5);
+            if (lines) text.style.fontSize = "11.5px";
+            else lines = [String(index + 1)];
+        }
+        const firstY = centerY - (lines.length - 1) * 7 + 4;
+        lines.forEach((line, i) => text.append(element("tspan", { x: centerX, y: firstY + i * 14 }, line)));
+        labels.append(text);
     }
     let drawnRoutes = 0;
     const paths = element("g", { class: "route-layer" });
@@ -96,11 +178,15 @@ export function drawPlan(container, warehouse, zones, robots = [], routes = [], 
         const color = robotColor(index);
         const route = routes.find(route => route.robotId === robot.id);
         const path = route?.cells;
+        const routeGroup = element("g");
+        if (robotSelection?.id && robotSelection.id !== robot.id) routeGroup.classList.add("other-route");
+        if (robotSelection?.id === robot.id) routeGroup.classList.add("selected-route");
+        paths.append(routeGroup);
         if (route?.target) {
             const destination = element("g", { class: "route-destination", style: `--robot-color: ${color}` });
             destination.append(element("title", {}, `${robot.name ?? robot.id} · ${route.targetLabel}`));
             destination.append(cellRectangle(route.target, "route-target"));
-            paths.append(destination);
+            routeGroup.append(destination);
         }
         // Only draw a complete prediction from this robot to its current task target.
         if (path?.length > 1 && sameCell(path[0], robot.position) && sameCell(path.at(-1), route.target)) {
@@ -108,10 +194,10 @@ export function drawPlan(container, warehouse, zones, robots = [], routes = [], 
             const line = element("polyline", { class: "route", style: `--robot-color: ${color}`,
                 points: path.map(cell => `${(cell.column - .5) * cellSize},${(cell.row - .5) * cellSize}`).join(" ") });
             line.append(element("title", {}, `${robot.name ?? robot.id} · ${route.targetLabel}`));
-            paths.append(line);
+            routeGroup.append(line);
             const end = path.at(-1), previous = path.at(-2);
             const angle = Math.atan2(end.row - previous.row, end.column - previous.column) * 180 / Math.PI;
-            paths.append(element("path", { class: "route-arrow", style: `--robot-color: ${color}`,
+            routeGroup.append(element("path", { class: "route-arrow", style: `--robot-color: ${color}`,
                 d: "M -7 -5 L 1 0 L -7 5", transform: `translate(${(end.column - .5) * cellSize} ${(end.row - .5) * cellSize}) rotate(${angle})` }));
         }
         const x = (robot.position.column - 1) * cellSize, y = (robot.position.row - 1) * cellSize;
@@ -120,12 +206,28 @@ export function drawPlan(container, warehouse, zones, robots = [], routes = [], 
         body.append(cellRectangle(robot.position, "robot-outline"));
         body.append(element("image", { href: "/assets/robot.svg", x: x + 6, y: y + 4, width: 24, height: 24 }));
         body.append(element("text", { x: x + 18, y: y + 33, class: "robot-name" }, (robot.name ?? robot.id).slice(0, 10)));
+        if (robotSelection) {
+            body.dataset.robotId = robot.id;
+            body.setAttribute("role", "button");
+            body.setAttribute("tabindex", "0");
+            body.setAttribute("aria-label", `${robot.name ?? robot.id}, fila ${robot.position.row}, columna ${robot.position.column}`);
+            body.setAttribute("aria-pressed", String(robotSelection.id === robot.id));
+            body.addEventListener("click", () => robotSelection.select(robot.id));
+            body.addEventListener("keydown", event => {
+                if (event.key !== "Enter" && event.key !== " ") return;
+                event.preventDefault();
+                robotSelection.select(robot.id);
+            });
+        }
         bodies.append(body);
     }
-    decoration.append(paths, labels, bodies);
+    decoration.append(paths, labels);
     if (selected) decoration.append(cellRectangle(selected, "selection"));
     svg.append(decoration);
+    if (robotSelection) svg.append(bodies);
+    else decoration.append(bodies);
     if (controls) svg.append(controls);
     container.replaceChildren(svg);
+    updateZoneKey(container, zones);
     return drawnRoutes;
 }

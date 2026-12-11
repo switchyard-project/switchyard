@@ -18,8 +18,9 @@
         document.documentElement.dataset.theme = theme;
         const button = document.querySelector("#theme-toggle");
         if (button) {
-            button.textContent = theme === "dark" ? "Modo claro" : "Modo oscuro";
-            button.setAttribute("aria-label", theme === "dark" ? "Activar modo claro" : "Activar modo oscuro");
+            button.textContent = theme === "dark" ? "☀︎" : "☾";
+            button.title = theme === "dark" ? "Activar modo claro" : "Activar modo oscuro";
+            button.setAttribute("aria-label", button.title);
         }
     }
 

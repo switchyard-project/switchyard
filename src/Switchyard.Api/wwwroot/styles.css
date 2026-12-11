@@ -102,13 +102,6 @@ button, a, input {
     color: var(--muted);
 }
 
-.workspace-label {
-    border-left: 1px solid var(--border);
-    padding-left: 24px;
-    font-size: .875rem;
-    color: var(--muted);
-}
-
 .workspace {
     max-width: 1248px;
     margin: auto;
@@ -590,10 +583,6 @@ input::placeholder {
         padding: 18px 20px;
     }
 
-    .workspace-label {
-        display: none;
-    }
-
     .workspace {
         padding: 32px 20px 20px;
     }
@@ -662,33 +651,12 @@ select:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
     gap: 8px;
     margin-top: 16px;
 }
-
-.warehouse-links a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 8px 12px;
-    border: 1px solid var(--control-border);
-    border-radius: 8px;
-    background: var(--control);
-    color: var(--text);
-    font-size: .875rem;
-    font-weight: 700;
-    text-decoration: none;
-}
-
-.warehouse-links a:hover {
-    border-color: var(--accent);
-    background: var(--hover);
-}
 .coordinate-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .task-location-fields { border: 0; margin: 0; padding: 0; min-width: 0; }
 #task-location-note:empty { display: none; }
 .coordinate-fields input { min-width: 0; }
-.workspace-label { max-width: 45%; overflow-wrap: anywhere; }
 @media (max-width: 700px) {
     .section-nav { flex-wrap: wrap; }
-    .workspace-label { display: none; }
 }
 
 .assignment-panel { margin-top: 28px; padding: 28px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; }

@@ -6,16 +6,18 @@ La API sirve archivos estáticos desde [wwwroot](../src/Switchyard.Api/wwwroot).
 
 | Página | Módulos principales | Responsabilidad |
 | --- | --- | --- |
-| [index.html](../src/Switchyard.Api/wwwroot/index.html) | `warehouses-dashboard.js` | Crear almacén y entrar en sus secciones. |
+| [index.html](../src/Switchyard.Api/wwwroot/index.html) | `warehouses-dashboard.js` | Abrir un almacén. El administrador también puede crearlo, editarlo y eliminarlo. |
 | [warehouse.html](../src/Switchyard.Api/wwwroot/warehouse.html) | `activity.js`, `plan-view.js` | Mapa operativo de consulta y rutas previstas. |
 | [design.html](../src/Switchyard.Api/wwwroot/design.html) | `warehouse-dashboard.js`, `warehouse-map.js` | Editor por formulario o arrastre; consulta de características, edición y borrado. |
-| [robots.html](../src/Switchyard.Api/wwwroot/robots.html) | `dashboard.js`, `robot-card.js` | Registro, modo, colocación, credenciales y ciclo de vida por ficha. |
-| [tasks.html](../src/Switchyard.Api/wwwroot/tasks.html) | `tasks-dashboard.js`, `task-locations.js`, `task-assignment.js` | Crear/editar pendientes, elegir celdas y asignar robot. |
+| [robots.html](../src/Switchyard.Api/wwwroot/robots.html) | `dashboard.js`, `robot-card.js` | Registro, edición, borrado, modo, colocación y conexión por ficha. |
+| [tasks.html](../src/Switchyard.Api/wwwroot/tasks.html) | `tasks-dashboard.js`, `task-locations.js`, `task-assignment.js` | Crear tareas pendientes o asignadas a un robot manual, elegir celdas y gestionar pendientes. |
 | [history.html](../src/Switchyard.Api/wwwroot/history.html) | `history.js` | Consultar tareas completadas. |
 | [login.html](../src/Switchyard.Api/wwwroot/login.html) | `login.js` | Iniciar sesión. |
 | [users.html](../src/Switchyard.Api/wwwroot/users.html) | `users.js` | Administración de cuentas y permisos. |
 
 [warehouse-context.js](../src/Switchyard.Api/wwwroot/warehouse-context.js), `loadWarehouseContext`, valida el parámetro `warehouse` y consulta el almacén. Mantiene sus enlaces y sitúa su nombre por encima de las pestañas. El parámetro mantiene contexto, no concede autorización.
+
+Las cinco secciones comparten la misma cabecera. La flecha vuelve a Almacenes. Junto al selector de tema se agrupan las acciones de sesión, incluida la entrada a Usuarios para el administrador. El nombre del almacén aparece sobre el título de la sección y la pestaña activa se identifica también con `aria-current`.
 
 ## Transporte y actualización
 
@@ -52,7 +54,9 @@ flowchart TD
 
 ## Plano operativo y minimapas
 
-[plan-view.js](../src/Switchyard.Api/wwwroot/plan-view.js), `drawPlan`, dibuja una vista SVG adaptable con zonas, robots y rutas. Actividad no entrega un callback de selección, por eso es de consulta. Los minimapas sí lo entregan y añaden selección por puntero/teclado.
+[plan-view.js](../src/Switchyard.Api/wwwroot/plan-view.js), `drawPlan`, dibuja una vista SVG adaptable con zonas, robots y rutas. En Actividad se selecciona un robot mediante clic, toque, Intro o espacio. Los minimapas mantienen su propio callback para elegir una celda.
+
+En Actividad, el panel ajusta su ancho a las proporciones del plano y al espacio disponible bajo las pestañas. En escritorio los robots y avisos aparecen a su derecha. En móvil pasan debajo. Los nombres se reparten en hasta dos líneas y pueden girarse en zonas estrechas y altas. Una referencia numérica identifica los nombres que no caben. El desplegable **Nombres de las zonas** permite consultar cada nombre completo, su categoría y su celda de origen, incluso cuando un robot ocupa el espacio del rótulo.
 
 En tareas, pulsar una estantería permite seleccionar una celda de acceso; la coordenada enviada es transitable. En colocación de robots no se utiliza ese atajo para aceptar el interior de una estantería. Los minimapas no sustituyen las validaciones de ocupación del servidor.
 
@@ -62,7 +66,11 @@ En Actividad, `activity.js` asocia cada recorrido con la recogida o entrega actu
 
 El marco señala la **celda exacta**, incluso dentro de una bahía grande o en un pasillo elegido para una tarea anterior. No se mueve el destino a otra zona para que el dibujo parezca correcto. Si no hay camino, se mantiene el objetivo marcado sin inventar una línea; tras recoger, el marco pasa a la entrega. Las rutas se dibujan antes que los robots para no taparlos y siguen siendo previsiones, no reservas.
 
-Las fichas de Actividad tienen su propio estilo y muestran el nombre completo, posición, tarea y objetivo. Los nombres largos pueden ocupar varias líneas; no heredan el borde de una zona del editor.
+La selección se guarda por ID entre consultas. El robot seleccionado conserva el resaltado en el plano, la ruta y el listado. La ficha muestra conexión, modo, posición, tarea y objetivo, y enlaza al registro del mismo almacén. Un robot sin posición se selecciona en la lista. Al desaparecer el robot se cierra la ficha.
+
+**Ampliar plano** conserva el mismo SVG y el mismo sondeo al entrar en pantalla completa. Cuando el navegador carece de esa capacidad o rechaza la petición, se usa un diálogo modal. El botón de salida devuelve el plano a su lugar.
+
+El historial recibe una colección ya ordenada con la fecha de cada entrega. El navegador la muestra en la zona horaria del dispositivo e indica las fechas desconocidas. El nombre del robot es su nombre visible actual.
 
 ![Actividad: recorridos con flecha, objetivos marcados y fichas de robot.](assets/warehouse-activity.png)
 

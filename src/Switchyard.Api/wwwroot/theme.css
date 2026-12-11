@@ -88,8 +88,3 @@
     min-height: 44px;
 }
 .theme-toggle:hover { background: var(--hover); }
-.topbar .workspace-label { margin-left: auto; }
-@media (max-width: 700px) {
-    .topbar { flex-wrap: wrap; gap: 16px; }
-    .theme-toggle { margin-left: auto; }
-}

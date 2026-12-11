@@ -47,6 +47,7 @@ stateDiagram-v2
     Pendiente --> Asignada : asignar o reclamar
     Asignada --> Asignada : avanzar o esperar
     Asignada --> Completada : entregar tras recoger
+    [*] --> Asignada : alta con robot manual
     Completada --> [*] : consultar en historial
 ```
 
@@ -130,3 +131,15 @@ Al desconectar un robot se conserva su tarea y posición. La aplicación puede r
 Un cierre ordenado permite guardar señales de salida; una caída brusca depende de nuevas peticiones y del umbral de comunicación. Tampoco hay transacción distribuida entre cliente y servidor: la recuperación se apoya en estado persistente, operaciones repetibles cuando están diseñadas para ello y nuevas consultas.
 
 Pruebas que permiten discutir estas garantías: [TaskAssignmentTests](../tests/Switchyard.Tests/TaskAssignmentTests.cs), [TaskMovementTests](../tests/Switchyard.Tests/TaskMovementTests.cs), [ShortestAssignmentTests](../tests/Switchyard.Tests/ShortestAssignmentTests.cs), [ParallelRouteTests](../tests/Switchyard.Tests/ParallelRouteTests.cs) y [RobotLifecycleTests](../tests/Switchyard.Tests/RobotLifecycleTests.cs). Hay que leer qué afirma cada prueba; su éxito no certifica todos los escenarios posibles.
+
+## Cambios de dimensiones y borrados
+
+Al guardar dimensiones, el UPDATE contrasta los bordes de todas las zonas, las posiciones y ambos puntos de todas las tareas, incluidas las completadas. Las escrituras de zonas, posiciones y tareas comprueban también los límites vigentes. Actividad lee las dimensiones junto con los datos del plano en la misma instantánea antes del cálculo de rutas.
+
+El borrado del almacén reserva la escritura y comprueba robots, tareas y eventos antes de retirar zonas y permisos. Para un robot, `LocalRobotFleet.DeleteRobot` comprueba el proceso bajo el bloqueo de la flota. El repositorio comprueba después la señal reciente, las tareas y los eventos dentro de una transacción de escritura. Solo entonces retira credenciales, señal, posición y registro. Una referencia adicional, por ejemplo de una base de demostración antigua, hace que SQLite rechace el borrado y revierta las escrituras.
+
+Las tablas `retired_warehouse_ids` y `retired_robot_ids` guardan únicamente los identificadores retirados. Así una petición atrasada o un enlace antiguo no puede actuar sobre otro recurso que haya recibido el mismo identificador. El índice parcial `warehouse_completed_tasks` permite enlazar las tareas con sus eventos de finalización. Estas tres estructuras se crean de forma aditiva en bases existentes.
+
+## Alta con asignación directa
+
+Con `manualRobotId`, el repositorio comienza una transacción de escritura antes del INSERT. Reutiliza `Assign` para comprobar el almacén, la disponibilidad y el modo manual. El mismo UPDATE activa el trigger de asignación. Si falla, la transacción revierte también el INSERT. Un cliente automático que consulte a la vez encontrará el estado anterior o la tarea ya asignada.

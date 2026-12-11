@@ -15,9 +15,7 @@ export async function loadWarehouseContext() {
     try {
         const warehouse = await getWarehouse(id);
         document.querySelector("#warehouse-name").textContent = warehouse.name;
-        const heading = document.querySelector("h1");
-        if (heading) heading.textContent = warehouse.name;
-        document.title = `${warehouse.name} · Switchyard`;
+        document.title = `${document.querySelector("h1").textContent} · ${warehouse.name} · Switchyard`;
         return warehouse;
     } catch (error) {
         const message = document.querySelector("#context-error");

@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Switchyard.Contracts;
 
-public sealed class CreateTransportTaskRequest
+public class CreateTransportTaskRequest
 {
     [Required]
     [StringLength(60)]
@@ -16,4 +16,10 @@ public sealed class CreateTransportTaskRequest
 
     [Range(1, long.MaxValue)]
     public long WarehouseId { get; init; } = 1;
+}
+
+public sealed class CreateTaskOrderRequest : CreateTransportTaskRequest
+{
+    [MinLength(1), RegularExpression("^[A-Z0-9][A-Z0-9_-]{0,31}$")]
+    public string? ManualRobotId { get; init; }
 }

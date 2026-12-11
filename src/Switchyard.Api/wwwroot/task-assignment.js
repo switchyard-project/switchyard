@@ -1,6 +1,16 @@
 import { canManageWarehouse } from "./session.js";
 import { assignTask } from "./task-api.js";
 
+export function replaceOptions(select, options, placeholder) {
+    // Keep both the selection and the focused native control stable during polling.
+    const signature = JSON.stringify(options);
+    if (select.dataset.options === signature) return;
+    const selected = select.value;
+    select.replaceChildren(new Option(placeholder, ""), ...options.map(([value, label]) => new Option(label, value)));
+    if (options.some(([value]) => value === selected)) select.value = selected;
+    select.dataset.options = signature;
+}
+
 export function mountAssignmentForm(warehouseId, refresh) {
     const form = document.querySelector("#assignment-form");
     const taskSelect = form.querySelector("#assignment-task");
@@ -11,16 +21,6 @@ export function mountAssignmentForm(warehouseId, refresh) {
     let latestTasks = [];
     let latestRobots = [];
 
-    function replaceOptions(select, options, placeholder) {
-        // Keep both the selection and the focused native control stable during polling.
-        const signature = JSON.stringify(options);
-        if (select.dataset.options === signature) return;
-        const selected = select.value;
-        select.replaceChildren(new Option(placeholder, ""), ...options.map(([value, label]) => new Option(label, value)));
-        if (options.some(([value]) => value === selected)) select.value = selected;
-        select.dataset.options = signature;
-    }
-
     function update(tasks, robots) {
         latestTasks = tasks;
         latestRobots = robots;
@@ -30,7 +30,7 @@ export function mountAssignmentForm(warehouseId, refresh) {
         guidance.textContent = robots.length === 0
             ? "Este almacén todavía no tiene robots. Un gestor puede registrarlos desde Robots."
             : canManageWarehouse(warehouseId)
-                ? "No hay robots automáticos en comunicación. Puedes elegir un robot manual en Asignar una tarea. Si está desconectado, la tarea esperará a que vuelva su cliente .NET."
+                ? "No hay robots automáticos en comunicación. Puedes asignar un robot manual al crear la tarea o asignar una pendiente. Si está desconectado, la tarea esperará a que vuelva su cliente .NET."
                 : "No hay robots automáticos en comunicación. Puedes crear tareas; un gestor tendrá que asignarlas a un robot manual o activar uno automático.";
         if (isSubmitting) return;
         const pending = tasks.filter(task => task.status === "pending");
@@ -61,7 +61,6 @@ export function mountAssignmentForm(warehouseId, refresh) {
             message.textContent = `${error.message} Si no llegó la respuesta, consulta el estado antes de reintentar: puede haberse guardado.`;
         } finally {
             // Drain any older GET, then request a fresh snapshot after the write.
-            await refresh();
             await refresh();
             isSubmitting = false;
             update(latestTasks, latestRobots);

@@ -16,29 +16,19 @@
 <body>
     <a class="skip-link" href="#main">Saltar al contenido</a>
     <header class="topbar">
+        <a class="back-link" href="/" aria-label="Volver a almacenes" title="Volver a almacenes">←</a>
         <a class="brand" href="/" aria-label="Switchyard, inicio">
             <img src="/assets/switchyard-avatar.svg" width="40" height="40" alt="">
             <span>switchyard<span class="brand-caption">CADA ROBOT, A SU DESTINO.</span></span>
         </a>
-        <span class="workspace-label" id="warehouse-name">Cargando almacén…</span>
         <button id="theme-toggle" class="theme-toggle" type="button" hidden>Modo oscuro</button>
     </header>
 
-    <main id="main" class="workspace">
-        <a class="back-link" href="/" aria-label="Volver a almacenes">← Volver a almacenes</a>
-
+    <main id="main" class="workspace warehouse-workspace">
         <div class="page-heading">
-            <div>
-                <p class="eyebrow">EL TRABAJO EN MARCHA</p>
-                <h1>Tareas de transporte</h1>
-                <p class="intro">Crea una tarea y sigue su entrega, paso a paso.</p>
-            </div>
-            <div class="total">
-                <span id="task-count" class="total-number">—</span>
-                <span>tareas activas</span>
-            </div>
+            <p class="warehouse-context" id="warehouse-name">Cargando almacén…</p>
+            <h1>Órdenes de transporte</h1>
         </div>
-
         <nav class="section-nav" aria-label="Secciones del almacén">
             <a data-warehouse-link href="/warehouse.html">Actividad</a>
             <a data-warehouse-link href="/robots.html">Robots</a>
@@ -51,13 +41,25 @@
 
         <div class="dashboard-grid">
             <section class="register-panel" aria-labelledby="create-heading">
-                <span class="panel-tag">NUEVA TAREA</span>
-                <h2 id="create-heading">De la recogida <br>al destino.</h2>
+
+                <h2 id="create-heading">Crear tarea</h2>
                 <p>Indica dónde empieza la entrega y a dónde debe llegar.</p>
                 <form id="task-form">
                     <p class="field-help">Pulsa cada opción y elige su celda en el plano.</p>
                     <button class="cell-choice" data-location="pickup" type="button" disabled>Elegir recogida en el plano</button>
                     <button class="cell-choice" data-location="destination" type="button" disabled>Elegir destino en el plano</button>
+                    <div id="creation-assignment" data-permission="manage">
+                        <label for="assignment-method">Método de asignación</label>
+                        <select id="assignment-method" name="method">
+                            <option value="automatic">Asignación automática</option>
+                            <option value="manual">Asignación manual</option>
+                        </select>
+                        <div id="direct-choice" hidden>
+                            <label for="direct-robot">Robot manual</label>
+                            <select id="direct-robot" name="manualRobotId" aria-describedby="direct-guidance"></select>
+                        </div>
+                        <p id="direct-guidance" class="field-help" role="status"></p>
+                    </div>
                     <button class="secondary-button" id="cancel-edit" type="button" hidden>Cancelar edición</button>
                     <button id="create-button" class="primary-button" type="submit" disabled>Crear tarea</button>
                     <p id="form-message" class="form-message" role="status" aria-live="polite" aria-atomic="true"></p>
@@ -71,7 +73,7 @@
             <section class="registry-panel" aria-labelledby="tasks-heading">
                 <div class="registry-heading">
                     <div>
-                        <h2 id="tasks-heading">Recogidas y entregas</h2>
+                        <h2 id="tasks-heading">Recogidas y entregas <span class="heading-count" id="task-count">—</span></h2>
                         <p>Trabajo pendiente y en curso. Las entregas terminadas están en Historial.</p>
                     </div>
                     <button id="refresh-button" class="secondary-button" type="button" disabled>Actualizar</button>
@@ -84,7 +86,7 @@
                 <div id="loading-state" class="empty-state"><p>Cargando las tareas…</p></div>
                 <div id="empty-state" class="empty-state" hidden>
                     <img src="/assets/switchyard-avatar.svg" width="64" height="64" alt="">
-                    <h3>Todo listo para la primera entrega</h3>
+                    <h3>Sin tareas pendientes ni en curso</h3>
                     <p>Crea una tarea con su recogida y destino. Aquí podrás seguir su estado.</p>
                 </div>
                 <div id="task-list" role="list" aria-label="Tareas del servidor"></div>
