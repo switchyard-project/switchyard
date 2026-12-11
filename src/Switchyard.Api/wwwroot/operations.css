@@ -126,7 +126,7 @@ input[type="checkbox"] { width: 20px; height: 20px; min-height: 20px; padding: 0
     .topbar .brand { gap: 5px; font-size: 1.125rem; }
     .topbar .brand img { width: 28px; height: 28px; }
     .topbar .brand-caption { display: none; }
-    .session-controls { gap: 4px; flex-wrap: nowrap; }
+    .session-controls { flex: none; gap: 4px; flex-wrap: nowrap; }
     .session-controls > span:not([role="alert"]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .session-controls :is(a, button) { font-size: .875rem; padding: 8px; }
     .section-nav a { padding: 10px 14px; }
@@ -226,11 +226,17 @@ dialog pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 #creation-assignment label { margin-top: 12px; }
 
 #selected-robot { overflow-wrap: anywhere; }
-@media (max-width: 370px) {
-    .topbar { padding-inline: 4px; gap: 2px; flex-wrap: wrap; }
-    .topbar .brand { font-size: .9375rem; gap: 2px; }
-    .topbar .brand img { width: 22px; height: 22px; }
-    .session-controls { flex: none; gap: 2px; }
-    .topbar .theme-toggle { margin-left: auto; }
+@media (max-width: 440px) {
+    .topbar { padding-inline: 6px; gap: 4px; flex-wrap: wrap; }
+    .topbar .brand { font-size: 1rem; gap: 3px; }
+    .topbar .brand img { width: 24px; height: 24px; }
     .session-controls :is(a, button) { padding-inline: 5px; }
+}
+@media (max-width: 360px) {
+    .topbar { padding-inline: 4px; gap: 2px; }
+    .topbar .brand { font-size: .875rem; gap: 2px; }
+    .topbar .brand img { width: 20px; height: 20px; }
+    .topbar .back-link, .topbar .theme-toggle { flex-basis: 40px; }
+    .topbar .theme-toggle { margin-left: auto; }
+    .session-controls { gap: 2px; }
 }
