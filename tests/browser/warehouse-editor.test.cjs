@@ -1230,12 +1230,13 @@ test('aligns the warehouse actions and keeps the same header and tabs across all
                 const controls = ['.back-link', '.brand', '[data-users-link]', '.session-controls button', '#theme-toggle'].map(rect);
                 return {
                     tabs: [nav.x, nav.y, nav.width, nav.height, getComputedStyle(document.querySelector('h1')).fontSize],
-                    headerFits: controls.every((box, i) => box.right <= innerWidth && (!i || box.x >= controls[i - 1].right)),
+                    controls: controls.map(box => ({ x: box.x, right: box.right, centerY: box.y + box.height / 2 })),
                     active: document.querySelector('.section-nav a[aria-current="page"]').pathname,
                     overflows: document.documentElement.scrollWidth > innerWidth
                 };
             });
-            assert.ok(layout.headerFits, section + ' header at ' + width);
+            assert.ok(layout.controls.every((box, i) => box.right <= width && (!i || box.x >= layout.controls[i - 1].right)
+                && Math.abs(box.centerY - layout.controls[0].centerY) < 1), section + ' header at ' + width + ': ' + JSON.stringify(layout.controls));
             assert.equal(layout.overflows, false, section + ' document at ' + width);
             assert.equal(layout.active, '/' + section + '.html');
             if (previous) assert.deepEqual(layout.tabs, previous, section + ' tabs at ' + width);
