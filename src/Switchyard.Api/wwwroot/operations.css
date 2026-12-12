@@ -227,6 +227,7 @@ dialog pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 #selected-robot { overflow-wrap: anywhere; }
 @media (max-width: 440px) {
+    .warehouse-workspace h1 { font-size: clamp(1.25rem, 6.5vw, 1.65rem); }
     .topbar { padding-inline: 6px; gap: 4px; flex-wrap: wrap; }
     .topbar .brand { font-size: 1rem; gap: 3px; }
     .topbar .brand img { width: 24px; height: 24px; }
