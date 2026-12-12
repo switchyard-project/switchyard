@@ -56,7 +56,11 @@ flowchart TD
 
 [plan-view.js](../src/Switchyard.Api/wwwroot/plan-view.js), `drawPlan`, dibuja una vista SVG adaptable con zonas, robots y rutas. En Actividad se selecciona un robot mediante clic, toque, Intro o espacio. Los minimapas mantienen su propio callback para elegir una celda.
 
-En Actividad, el panel ajusta su ancho a las proporciones del plano y al espacio disponible bajo las pestañas. En escritorio los robots y avisos aparecen a su derecha. En móvil pasan debajo. Los nombres se reparten en hasta dos líneas y pueden girarse en zonas estrechas y altas. Una referencia numérica identifica los nombres que no caben. El desplegable **Nombres de las zonas** permite consultar cada nombre completo, su categoría y su celda de origen, incluso cuando un robot ocupa el espacio del rótulo.
+En Actividad, el panel ajusta su ancho a las proporciones del plano y al espacio disponible bajo las pestañas. En escritorio los robots y avisos aparecen a su derecha. En móvil pasan debajo.
+
+El plano y los minimapas usan los mismos símbolos que Diseño para estanterías, bahías y puntos de carga. En una zona de 1×1 o cuando el nombre completo no cabe, se muestra solo el símbolo. Si hay espacio, `drawZoneLabel` coloca el nombre encima del símbolo en una o dos líneas. En zonas altas y estrechas puede girar el nombre y mantener el símbolo vertical.
+
+`zoneLabelSpace` busca espacio libre sin tapar robots, rutas, destinos ni la celda seleccionada. Si toda la zona está ocupada, el rótulo reaparece cuando queda espacio. El desplegable **Nombres de las zonas** permite consultar cada nombre completo, su categoría y su celda de origen en todo momento.
 
 En tareas, pulsar una estantería permite seleccionar una celda de acceso; la coordenada enviada es transitable. En colocación de robots no se utiliza ese atajo para aceptar el interior de una estantería. Los minimapas no sustituyen las validaciones de ocupación del servidor.
 
