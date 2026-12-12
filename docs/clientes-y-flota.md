@@ -64,6 +64,14 @@ La primera preparación local exige estar colocado en carga. Después se puede r
 
 Se conserva la restricción a **Development**: es un lanzador para desarrollar y presentar la simulación. Production utiliza clientes externos; no hemos implementado un supervisor de procesos de producción ni reinicios continuos.
 
+### Por qué se encola la notificación de salida
+
+Al desconectar o reiniciar, `StopProcess` mantiene el bloqueo de la flota (`_gate`) mientras espera a que termine el proceso. En Windows, `Process` puede notificar `Exited` mientras mantiene un bloqueo interno. Si el manejador intenta adquirir `_gate` directamente, cada hilo puede quedar esperando el bloqueo del otro. El límite de tres segundos de `WaitForExit` no limita la espera para adquirir un bloqueo.
+
+El efecto también se ve al registrar otro robot. Después del INSERT, `Register` llama a `Describe` para preparar la respuesta. Si la flota está bloqueada, el alta puede quedar guardada aunque el navegador agote sus diez segundos. Conviene comprobar la lista antes de repetirla.
+
+El manejador de `Exited` encola `RecordExit` en el grupo de hilos y retorna. Cuando se ejecuta ese trabajo, comprueba bajo `_gate` que sigue siendo el mismo proceso. Así, una salida tardía no marca como desconectado al sustituto. [LocalRobotProcessTests](../tests/Switchyard.Tests/LocalRobotProcessTests.cs) comprueba el reinicio, la desconexión y el alta posterior con un cliente real y una base temporal.
+
 ## Estados que muestra la ficha
 
 | Estado | Qué sabemos |

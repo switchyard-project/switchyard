@@ -105,8 +105,11 @@ public sealed class LocalRobotFleet(IHostApplicationLifetime lifetime, IServer s
                 start.Environment["SWITCHYARD_ROBOT_TOKEN"] = accounts.IssueRobotToken(id, "local");
                 var process = Process.Start(start) ?? throw new InvalidOperationException("No se pudo iniciar el cliente robot.");
                 _processes[id] = process;
-                process.Exited += (_, _) => RecordExit(id, process);
+                // On Windows, Process can raise Exited while holding its own lock.
+                // StopProcess holds _gate while waiting for Process. Never wait for _gate in the callback.
+                process.Exited += (_, _) => ThreadPool.QueueUserWorkItem(_ => RecordExit(id, process));
                 process.EnableRaisingEvents = true;
+                logger.LogInformation("Cliente local iniciado para {RobotId}.", id);
                 return null;
             }
             catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
