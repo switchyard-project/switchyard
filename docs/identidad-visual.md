@@ -2,11 +2,7 @@
 
 Switchyard toma su nombre de un patio ferroviario: un lugar donde se organizan recorridos, cambios de vía y esperas. La identidad traslada esa idea a un almacén de robots.
 
-**Nombre:** Switchyard.
-
-**Descripción:** Coordinación distribuida de robots autónomos.
-
-**Lema:** Cada robot, a su destino. Una flota, en sintonía.
+![Switchyard · Cada robot, a su destino. Una flota, en sintonía.](assets/switchyard-banner.svg)
 
 ## Símbolo y estilo
 
@@ -25,7 +21,7 @@ El isotipo es el símbolo de la marca sin el nombre. Mantiene el desvío de la c
 | Archivo | Para qué usarlo |
 | :--- | :--- |
 | [Avatar en PNG](assets/switchyard-avatar.png) | Imagen de perfil o icono. Cuadrado de 1024 × 1024 píxeles con fondo menta. |
-| [Símbolo transparente en PNG](assets/switchyard-symbol.png) | Presentaciones y documentos con fondo claro. 1024 × 1024 píxeles. |
+| [Símbolo transparente en PNG](assets/switchyard-symbol.png) | Documentos con fondo claro. 1024 × 1024 píxeles. |
 | [Avatar en SVG](assets/switchyard-avatar.svg) | Original vectorial con fondo, escalable y editable. |
 | [Símbolo transparente en SVG](assets/switchyard-symbol.svg) | Original vectorial sin fondo, escalable y editable. |
 
@@ -60,3 +56,7 @@ Los originales son gráficos vectoriales editables; el isotipo incluye además l
 ## Modos de color del panel
 
 Las páginas usan una paleta semántica compartida en `theme.css`. El modo claro combina superficies blancas con texto oscuro; el oscuro usa fondos azul noche y texto claro. Los controles, las fichas, el plano y los mensajes consumen las mismas variables por función. Los tipos de zona mantienen azul, ámbar y menta con nombre y símbolo, sin depender solo del color. La [guía de interfaz](interfaz.md#temas-y-accesibilidad) explica la preferencia y sus pruebas.
+
+---
+
+[← Índice de la guía](README.md) · [Inicio del proyecto](../README.md)

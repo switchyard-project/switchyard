@@ -1,6 +1,10 @@
-# El cliente robot y su ciclo de vida
+# Cómo trabaja un robot
 
-Un robot registrado es una fila. Un cliente robot es un proceso que habla por HTTP. Un robot en comunicación es uno del que hemos recibido actividad reciente. Estas tres afirmaciones no son equivalentes.
+En **Robots**, cada ficha reúne tres datos que conviene distinguir. El registro identifica al robot, la posición indica qué celda ocupa y el estado de comunicación indica si el servidor ha recibido señales recientes.
+
+![Ficha de Cometa en la fila 12, columna 12, conectado y disponible para recibir trabajo.](assets/robot-card.png)
+
+Para añadir un robot, regístralo con su nombre, colócalo en un punto de carga libre y pulsa **Conectar robot**. Si los tres cargadores del ejemplo están ocupados, puedes dibujar otro en **Diseño**. La primera conexión local requiere carga. Después podrás reanudar el recorrido donde se detuvo.
 
 ## Asignación, proceso y acceso
 
@@ -10,9 +14,14 @@ Un robot registrado es una fila. Un cliente robot es un proceso que habla por HT
 | Quién gestiona su proceso: `clientKind` | `local` / `external` | La API puede gestionar su hijo local, o el proceso se inicia en otro equipo/terminal. |
 | Si se autoriza el acceso: `connectionEnabled` | Habilitado / suspendido | Una parada deliberada persiste y no se anula con el arranque conjunto. |
 
-Manual no significa conducir el robot celda a celda desde el teclado. Local no significa que el cliente tenga acceso directo a la memoria o a SQLite.
+En modo manual eliges quién se ocupa de la tarea. El cliente sigue pidiendo cada paso al servidor, incluso cuando ambos programas se ejecutan en el mismo ordenador.
 
 ## Qué hace el ejecutable
+
+Mientras está en marcha, cada cliente pide su tarea, intenta dar un paso y espera dos segundos antes de volver a consultar. El tiempo de red se suma a esa espera. Si pierde la conexión, conserva el trabajo que el servidor ya confirmó.
+
+<details>
+<summary><strong>Detalle técnico · El cliente HTTP y sus reintentos</strong></summary>
 
 [Program.cs del robot](../src/Switchyard.Robot/Program.cs) valida el modo, ID, URL y credencial del entorno; crea un `HttpClient` reutilizable con diez segundos de espera y sin redirecciones automáticas. Rechaza HTTP fuera del bucle local. Los argumentos concretos están únicamente en [comandos](comandos.md#clientes-robot).
 
@@ -38,6 +47,8 @@ Los fallos de red, tiempos de espera y respuestas 5xx se reintentan; no todos lo
 
 Existe además un modo antiguo de confirmación por Intro para tareas de texto. No mueve por coordenadas ni sustituye la asignación manual del panel. `RobotApiClient.RegisterAsync` se conserva y se prueba como contrato histórico, pero el programa actual exige el alta desde una cuenta humana: una credencial robot no puede registrarse a sí misma.
 
+</details>
+
 ## Regreso a carga
 
 Después de entregar y quedar sin tarea, el cliente consulta su posición y pide un paso de retorno. [AdvanceTowardsCharging](../src/Switchyard.Api/Data/TaskMovementRepository.cs) comprueba dentro de su transacción que la posición esperada sigue vigente, que existe una entrega previa y que no apareció una nueva tarea asignada.
@@ -45,6 +56,9 @@ Después de entregar y quedar sin tarea, el cliente consulta su posición y pide
 Busca un cargador alcanzable, excluye celdas usadas como recogida o entrega de tareas sin terminar y trata otros robots como obstáculos. Si ya está en carga, no hay cargador o no encuentra camino, no mueve. Una nueva tarea tiene prioridad. No se persiste un porcentaje de batería.
 
 ## Procesos locales
+
+<details>
+<summary><strong>Dentro del servidor · Inicio, parada y sincronización de procesos</strong></summary>
 
 [LocalRobotFleet](../src/Switchyard.Api/LocalRobotFleet.cs) es un servicio de la API. Su diccionario conserva solamente procesos creados por esa instancia.
 
@@ -55,14 +69,14 @@ Busca un cargador alcanzable, excluye celdas usadas como recogida o entrega de t
 | `TryPlaceRobot` | Serializar colocación con el arranque; rechazar proceso vivo o comunicación reciente. |
 | `StopRobot` / `StopProcess` | Suspender acceso y detener el hijo propio; esperar hasta tres segundos para confirmar salida y liberar su handle. |
 | `RestartRobot` | Comprobar disponibilidad, confirmar parada e iniciar otro proceso con el mismo trabajo. |
-| `CreateExternalCredential` | Emitir credencial externa; rechazarlo mientras exista un hijo local vivo. |
+| `CreateExternalCredential` | Emitir credencial externa; rechazarlo mientras exista un proceso local activo. |
 | `RecordExit` | Marcar la salida conocida solo si el proceso sigue siendo el registrado para ese robot. |
 | `Describe` | Combinar intención, comunicación y proceso observable para la ficha. |
 | `StartWarehouse` / `ExecuteAsync` | Iniciar locales habilitados y gestionar arranque/cierre del servicio. |
 
 La primera preparación local exige estar colocado en carga. Después se puede reanudar donde se detuvo, incluso fuera del cargador. El token se pasa mediante el entorno del hijo; no se ejecutan comandos de usuario ni un shell. Los procesos locales siguen haciendo peticiones REST.
 
-Se conserva la restricción a **Development**: es un lanzador para desarrollar y presentar la simulación. Production utiliza clientes externos; no hemos implementado un supervisor de procesos de producción ni reinicios continuos.
+El lanzador está disponible en **Development**. En **Production**, cada cliente se inicia y supervisa desde su propio equipo.
 
 ### Por qué se encola la notificación de salida
 
@@ -71,6 +85,8 @@ Al desconectar o reiniciar, `StopProcess` mantiene el bloqueo de la flota (`_gat
 El efecto también se ve al registrar otro robot. Después del INSERT, `Register` llama a `Describe` para preparar la respuesta. Si la flota está bloqueada, el alta puede quedar guardada aunque el navegador agote sus diez segundos. Conviene comprobar la lista antes de repetirla.
 
 El manejador de `Exited` encola `RecordExit` en el grupo de hilos y retorna. Cuando se ejecuta ese trabajo, comprueba bajo `_gate` que sigue siendo el mismo proceso. Así, una salida tardía no marca como desconectado al sustituto. [LocalRobotProcessTests](../tests/Switchyard.Tests/LocalRobotProcessTests.cs) comprueba el reinicio, la desconexión y el alta posterior con un cliente real y una base temporal.
+
+</details>
 
 ## Estados que muestra la ficha
 
@@ -100,9 +116,9 @@ stateDiagram-v2
     Suspendido --> Iniciando : reanudar local
 ```
 
-Es el recorrido habitual de un **cliente local**, no una máquina de estados persistida ni todas las combinaciones posibles. `Describe` calcula la presentación. Los externos no tienen estados de proceso observables desde esta API: su ausencia se deduce de señales.
+`Describe` calcula el estado que muestra la ficha de un **cliente local** a partir del proceso, el acceso y la última señal. Los externos no tienen estados de proceso observables desde esta API: su ausencia se deduce de señales.
 
-[RobotMonitor](../src/Switchyard.Api/Data/RobotMonitor.cs) revisa cada cinco segundos y [EventRepository](../src/Switchyard.Api/Data/EventRepository.cs) utiliza una ventana de quince. El aviso no aparece exactamente al milisegundo quince: intervienen la revisión y el refresco del navegador. Suspender impide que una señal tardía reactive la conexión.
+[RobotMonitor](../src/Switchyard.Api/Data/RobotMonitor.cs) revisa cada cinco segundos y [EventRepository](../src/Switchyard.Api/Data/EventRepository.cs) utiliza una ventana de quince. El aviso puede tardar algo más de quince segundos porque también depende de la revisión del monitor y de la actualización del navegador. Suspender impide que una señal tardía reactive la conexión.
 
 ## Arranque, migración y demostración
 
@@ -111,3 +127,7 @@ Es el recorrido habitual de un **cliente local**, no una máquina de estados per
 Los robots anteriores a esta distinción migran como externos, conservando IDs, tareas y credenciales. Para gestionarlos localmente, prepáralos individualmente desde su ficha. Los ejemplos nuevos describen sus robots como locales, pero no hay una lista especial de procesos de demo. `DemoInitializer` solo prepara datos y respeta su marcador; no restablece cambios.
 
 En **Conexión externa**, un gestor puede generar o revocar una credencial. La revocación impide las siguientes peticiones autenticadas y conserva el robot, su posición y sus tareas. El proceso sigue bajo el control del otro equipo. Para recuperar acceso se emite una nueva credencial y se configura el cliente con ella. Renombrar el robot conserva su credencial y su conexión. El [recorrido de depuración](recorrido-del-codigo.md#conectar-o-desconectar-desde-una-ficha) describe los puntos de observación.
+
+---
+
+[← Índice de la guía](README.md) · [Inicio del proyecto](../README.md)

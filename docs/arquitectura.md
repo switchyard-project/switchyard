@@ -1,50 +1,67 @@
-# Dónde vive cada parte
+# Quién decide el siguiente paso
 
-Switchyard tiene **un servidor coordinador y varios clientes independientes**. Distribuido significa que se comunican mediante mensajes y no comparten la memoria de sus procesos. Podemos ejecutarlos en un solo ordenador para ensayar o repartirlos entre equipos de la red.
+Si cierras la pestaña mientras Atlas lleva una carga, **el robot puede terminar la entrega**. El navegador sirve para dar órdenes y consultar el mapa. El programa que pide cada paso sigue funcionando mientras tenga conexión con el servidor.
 
 ## Despliegue
 
 ```mermaid
-flowchart TB
-    subgraph Otro["Dispositivos clientes"]
-        Navegador["Navegador · HTML, CSS y JavaScript"]
-        Externo["Cliente .NET externo · proceso propio"]
-    end
-    subgraph Servidor["Equipo donde se inicia Switchyard.Api"]
-        subgraph Proceso["Proceso de la API"]
-            K["Kestrel · escucha HTTP/HTTPS"]
-            Seguridad["Autenticación y permisos"]
-            C["Controladores"]
-            R["Repositorios y cálculo de rutas"]
-            L["LocalRobotFleet · lanzador de Desarrollo"]
-            M["RobotMonitor · supervisa señales"]
-        end
-        Local["Cliente .NET local · otro proceso"]
-        Datos[("Archivo SQLite")]
-    end
-    Navegador <-->|"HTTPS"| K
-    Externo <-->|"HTTPS + Bearer"| K
-    Local <-->|"HTTP de bucle local o HTTPS"| K
-    K --> Seguridad --> C --> R --> Datos
-    L -. "inicia y detiene sus hijos" .-> Local
-    M --> Datos
+flowchart LR
+    W["Panel web"] <-->|"Tareas y consultas"| A["API de Switchyard"]
+    R["Robot Atlas"] <-->|"Trabajo y pasos"| A
+    B["Robot Boreal"] <-->|"Trabajo y pasos"| A
+    A <-->|"Leer y guardar"| D[("SQLite")]
 ```
 
-El navegador puede estar en el servidor o en otro equipo. El botón de conectar inicia el robot **en el servidor**, no en el teléfono. SQLite está junto a la API; los clientes no abren su archivo. El monitor y el lanzador son servicios dentro del proceso API, no servidores independientes.
+Cada robot es un **proceso independiente**. Se comunica por mensajes con la API incluso si ambos se ejecutan en el mismo ordenador. El botón **Conectar robot** inicia el cliente local en el equipo del servidor. También puedes iniciar un cliente externo en [otro equipo](red-local.md).
+
+**Kestrel** es la parte de ASP.NET Core que escucha las peticiones de red. Dentro de la API, `LocalRobotFleet` gestiona los procesos que ha creado y `RobotMonitor` comprueba si dejan de llegar señales. Solo el servidor abre la base de datos.
 
 ## Proyectos y responsabilidades
 
-| Proyecto o carpeta | Qué contiene | Qué no hace |
-| --- | --- | --- |
-| [Switchyard.Api](../src/Switchyard.Api) | Arranque, controladores REST, seguridad, persistencia y coordinación. También sirve archivos web. | No ejecuta el bucle de trabajo del robot dentro del servidor. |
-| [Switchyard.Robot](../src/Switchyard.Robot) | Programa de consola, bucle de trabajo y cliente HTTP. | No elige celdas leyendo SQLite. |
-| [Switchyard.Contracts](../src/Switchyard.Contracts) | Mensajes C# de peticiones y respuestas, validaciones y constantes compartidas. | No es un proceso ni una base de datos. |
-| [wwwroot](../src/Switchyard.Api/wwwroot) | Páginas, estilos y módulos que se ejecutan en el navegador. | No autoriza operaciones por sí misma. |
-| [Pruebas .NET](../tests/Switchyard.Tests) y [de navegador](../tests/browser) | Escenarios con bases temporales, HTTP y clientes reales. | No sustituyen la comprensión del programa ni prueban maquinaria física. |
+| Carpeta | Qué encontrarás |
+| --- | --- |
+| [Switchyard.Api](../src/Switchyard.Api) | El servidor recibe peticiones, comprueba los permisos, calcula rutas y guarda cambios. También sirve el panel. |
+| [Switchyard.Robot](../src/Switchyard.Robot) | El programa de cada robot pide trabajo, solicita pasos y vuelve a intentarlo ante fallos temporales. |
+| [Switchyard.Contracts](../src/Switchyard.Contracts) | Las definiciones en C# de los datos que intercambian el servidor y los robots. |
+| [wwwroot](../src/Switchyard.Api/wwwroot) | Las páginas HTML, los estilos CSS y el JavaScript que se ejecuta en cada navegador. |
+| [tests](../tests) | Pruebas de las reglas, las comunicaciones y el uso del panel. |
 
-Compartir un record de Contracts no convierte una llamada HTTP en una llamada local. El cliente serializa JSON, el servidor recibe otro objeto y la respuesta vuelve a cruzar la red.
+## El viaje de una tarea
 
-## Qué bloque arranca la API
+```mermaid
+sequenceDiagram
+    participant P as Panel
+    participant A as API
+    participant R as Atlas
+    P->>A: Crear tarea de Recepción a Expedición
+    A-->>P: Tarea guardada
+    R->>A: ¿Tengo trabajo?
+    A-->>R: Tarea asignada
+    R->>A: Solicitar el siguiente paso
+    A-->>R: Posición confirmada
+    P->>A: Consultar actividad
+    A-->>P: Posición y ruta prevista
+```
+
+El robot repite la petición de paso hasta llegar a la recogida y después a la entrega. El panel consulta el estado por separado. De ahí que una ficha pueda tardar un instante en reflejar un movimiento que ya se ha guardado.
+
+## Decisiones de diseño
+
+| Elección | Qué aporta y qué limita |
+| --- | --- |
+| Una API común | Todos consultan la misma posición y las mismas tareas. Si el servidor se detiene, los robots no pueden confirmar nuevos pasos. |
+| HTTP y JSON | El navegador y .NET pueden compartir el mismo protocolo. Los mensajes cruzan la red y una respuesta puede perderse. |
+| SQLite y consultas SQL directas | Basta un archivo para conservar los datos. Las reglas se ven en las consultas y solo un escritor puede modificar la base a la vez. |
+| Un repositorio por área | Separa las peticiones web de las consultas SQL. Las reglas de asignación y movimiento viven junto a los datos que necesitan. |
+| JavaScript y consultas periódicas | El panel funciona sin un servidor web adicional. Consultar a intervalos genera tráfico aunque nada cambie. Una conexión permanente exigiría gestionar reconexiones. |
+| Ejemplos y arranque de robots independientes | Puedes tener datos de ejemplo sin procesos activos o iniciar clientes locales en un almacén propio. El lanzador solo está disponible en desarrollo. |
+
+Para usar varios servidores habría que decidir quién controla cada proceso y cómo compartir el estado. El bloqueo de la flota solo protege una instancia y la base de datos pertenece a esa instalación.
+
+<details>
+<summary><strong>Detalle técnico · Cómo se inicia la API y qué comprueba antes de aceptar una petición</strong></summary>
+
+### Inicio de la API
 
 Abre [Program.cs de la API](../src/Switchyard.Api/Program.cs). El orden tiene consecuencias:
 
@@ -58,36 +75,30 @@ Abre [Program.cs de la API](../src/Switchyard.Api/Program.cs). El orden tiene co
 
 `GetDatabasePath` resuelve la ruta respecto al directorio de contenido del servidor. Los valores habituales y los perfiles están en [puesta en marcha](ejecucion.md).
 
-## Qué atraviesa una petición
+### Recorrido de una petición
 
 ```mermaid
 flowchart TD
     HTTP["Petición"] --> T["Transporte seguro"]
     T --> Estatico{"¿Archivo estático?"}
     Estatico -->|"sí"| Archivo["HTML, JS, CSS o imagen"]
-    Estatico -->|"ruta API"| Auth["Routing y autenticación"]
+    Estatico -->|"ruta API"| Auth["Ruta e identidad"]
     Auth --> Limite["Límite de intentos de login"]
     Limite --> CSRF["Antifalsificación en escrituras humanas"]
-    CSRF --> Binding["JSON, binding y validación del modelo"]
+    CSRF --> Binding["Lectura y validación del JSON"]
     Binding --> Permiso["AccessFilter: identidad y almacén"]
     Permiso --> Controlador["Acción del controlador"]
     Controlador --> Repo["Repositorio y SQL"]
 ```
 
-Es una vista del recorrido habitual, no una lista completa de todos los filtros internos de ASP.NET Core. Una petición puede terminar antes del controlador: transporte inseguro, sesión ausente, antifalsificación, JSON inválido o permisos. Por eso un breakpoint en `Register` no se alcanza necesariamente al recibir un 400 o 403.
+Es una vista del recorrido habitual, no una lista completa de todos los filtros internos de ASP.NET Core. Una petición puede terminar antes del controlador: transporte inseguro, sesión ausente, antifalsificación, JSON inválido o permisos. Por eso un punto de interrupción en `Register` no se alcanza necesariamente al recibir un 400 o 403.
 
-Los archivos de la interfaz son públicos. Lo protegido son los datos y las operaciones: `AccessFilter` vuelve a comprobarlos, aunque alguien quite un botón oculto o cambie una URL. No basta con esconder Diseño.
+El navegador puede descargar los archivos de la interfaz. Para acceder a los datos, `AccessFilter` comprueba los permisos aunque alguien cambie la dirección de la página.
 
-## Decisiones que podemos defender
+</details>
 
-| Elección | Motivo y coste |
-| --- | --- |
-| REST y JSON | Contrato legible, utilizable por .NET y navegador. No se implementa SOAP además porque el requisito permite elegir. Hay operaciones de acción, como reclamar trabajo; no presentamos el diseño como un ejercicio de REST estricto sin excepciones. |
-| ASP.NET Core y Kestrel | Resuelven HTTP, routing y serialización. Seguimos teniendo sockets por debajo, aunque no los gestionamos a mano. |
-| SQLite y SQL directo | Persistencia reproducible sin servidor adicional y reglas visibles. Una sola escritura a la vez limita la escala. |
-| Un coordinador | Simplifica la autoridad sobre posiciones y tareas. Es un punto único de fallo; no hay consenso entre réplicas. |
-| HTML y módulos JavaScript | Interfaz pequeña y depurable sin framework ni compilación del frontend. Se acepta cierta repetición de estructura HTML. |
-| Repositorios concretos | Separan HTTP de SQL sin una capa genérica que solo reenvíe llamadas. La coordinación reside hoy en los repositorios y el lanzador, no en una supuesta capa de dominio inexistente. |
-| Ejemplos y lanzador separados | Tener datos preparados no cambia el protocolo ni los permisos. El lanzador ayuda en Desarrollo; no pretende ser un supervisor de producción. |
+**Siguiente paso** · [Leer una petición y su respuesta](api.md)
 
-Para ampliar capacidad, no basta con duplicar la API: su bloqueo de procesos es local y SQLite es un archivo de esta instalación. Haría falta diseñar propiedad del trabajo, almacenamiento y coordinación compartidos, además de volver a probar sus garantías.
+---
+
+[← Índice de la guía](README.md) · [Inicio del proyecto](../README.md)

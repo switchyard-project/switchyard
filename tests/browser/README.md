@@ -12,4 +12,4 @@ La prueba de arranque prepara ejemplos sin procesos, conecta clientes y después
 
 En Windows la suite detiene el árbol de procesos de cada API temporal. Como ese cierre forzado impide guardar la desconexión, la prueba de reinicio espera a que caduque la última señal antes de reutilizar la base. En Linux se solicita el cierre normal de la API. El rechazo de HTTP remoto se comprueba sobre una interfaz real disponible; se omite esa prueba si el equipo no tiene ninguna.
 
-Las pruebas del navegador se ejecutan en Linux en CI; las de .NET también en Windows. El análisis automático no sustituye una auditoría completa de accesibilidad ni una prueba con cada teléfono. Para relacionar pruebas y comportamiento, consulta [defensa](../../docs/defensa.md#evidencia-y-límites-de-las-pruebas).
+Las pruebas del navegador se ejecutan en Linux en CI; las de .NET también en Windows. El análisis automático no sustituye una auditoría completa de accesibilidad ni una prueba con cada teléfono. Para relacionar pruebas y comportamiento, consulta [la guía de pruebas](../../docs/pruebas.md).

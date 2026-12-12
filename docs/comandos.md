@@ -4,6 +4,8 @@ Este es el único documento con instrucciones de terminal. Elige el bloque que n
 
 La explicación de los perfiles está en [ejecución](ejecucion.md), la confianza entre dispositivos en [red local](red-local.md), y los permisos en [acceso y roles](acceso-y-roles.md).
 
+[Arranque](#compilar-y-arrancar) · [Primera cuenta](#primer-administrador) · [Robots](#clientes-robot) · [Certificados](#certificados-y-red) · [Pruebas](#comprobaciones) · [Git](#trabajo-con-git)
+
 ## Compilar y arrancar
 
 Comprueba que tienes el SDK .NET 10 y compila también el cliente que la API puede lanzar:
@@ -40,7 +42,7 @@ dotnet run --project src/Switchyard.Api --configuration Release --no-build --lau
 dotnet run --project src/Switchyard.Api --configuration Release --no-build --launch-profile Switchyard.Api -- --LocalRobots:AutoStart=true
 ```
 
-Para ensayar con otra base y puertos sin tocar las habituales:
+Para probar con otra base y puertos sin tocar las habituales:
 
 ```sh
 dotnet run --project src/Switchyard.Api --configuration Release --no-build --launch-profile Switchyard.Demo -- --Database:Path=data/ensayo.db --urls="http://localhost:5180;https://0.0.0.0:7180"
@@ -228,14 +230,14 @@ git diff --stat
 
 ## Trabajo con Git
 
-Primero crea la issue y acuerda el responsable en GitHub. Este ejemplo usa **66** únicamente como referencia de esta revisión: para una nueva tarea cambia el número y la descripción por los de su issue real. Antes de cambiar de rama, revisa y conserva cualquier trabajo pendiente.
+Primero crea la issue y acuerda el responsable en GitHub. La rama de esta guía corresponde a la [issue #86](https://github.com/switchyard-project/switchyard/issues/86). Para otro cambio, sustituye el número y la descripción por los de su propia issue. Antes de cambiar de rama, revisa y conserva cualquier trabajo pendiente.
 
 ```sh
 git status --short
 git fetch origin
 git switch develop
 git pull --ff-only origin develop
-git switch -c docs/66-project-defense-guide
+git switch -c docs/86-visual-project-guide
 ```
 
 Después de revisar los cambios, selecciona archivos explícitos. El ejemplo de commit describe documentación; adapta tipo, ámbito y mensaje al cambio real:
@@ -244,11 +246,11 @@ Después de revisar los cambios, selecciona archivos explícitos. El ejemplo de 
 git add README.md docs AGENTS.md tests/browser/README.md
 git diff --cached --check
 git diff --cached --stat
-git commit -m "docs(project): consolidate documentation for the technical defense [refs #66]"
-git push -u origin docs/66-project-defense-guide
+git commit -m "docs(project): guide readers through a simulated delivery [refs #86]"
+git push -u origin docs/86-visual-project-guide
 ```
 
-Crea la PR en GitHub con base **develop**, referencia a la issue en el título, descripción del resultado y comprobaciones, y pide revisión al compañero. No cierres la issue porque exista un commit. Una vez integrada y verificada la PR, cerrad la issue y borrad la rama de trabajo desde GitHub. Conservad main y develop. El acuerdo completo está en [flujo de trabajo](flujo-de-trabajo.md).
+Crea el PR en GitHub con base **develop**, referencia a la issue en el título, descripción del resultado y comprobaciones, y pide revisión al compañero. No cierres la issue porque exista un commit. Tras integrar y verificar el cambio en develop, cierra la issue. Sigue el acuerdo del equipo para la promoción y la retirada de ramas. El acuerdo completo está en [flujo de trabajo](flujo-de-trabajo.md).
 
 ## Recursos visuales
 
@@ -258,3 +260,7 @@ Solo para quien mantenga la identidad gráfica: si tienes `rsvg-convert`, los SV
 rsvg-convert -w 1024 -h 1024 docs/assets/switchyard-symbol.svg -o docs/assets/switchyard-symbol.png
 rsvg-convert -w 1024 -h 1024 docs/assets/switchyard-avatar.svg -o docs/assets/switchyard-avatar.png
 ```
+
+---
+
+[← Índice de la guía](README.md) · [Inicio del proyecto](../README.md)

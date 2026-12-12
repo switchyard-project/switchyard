@@ -45,12 +45,8 @@ Cada cambio de comportamiento incluye comprobaciones proporcionadas al riesgo. P
 
 Antes del PR ejecutamos las comprobaciones de [comandos](comandos.md#comprobaciones), revisamos el diff y documentamos resultados y límites. Las advertencias de compilación se tratan como errores y `.editorconfig` mantiene el formato común.
 
-Cada cambio actualiza la guía temática correspondiente en [el índice](README.md), incluyendo:
+Actualiza la [guía del tema](README.md) con el comportamiento que cambia, sus límites y una forma de comprobarlo. Si afecta a una petición, indica el mensaje, la respuesta y qué se guarda. Enlaza la prueba y explica por qué se eligió esa solución. Las instrucciones de terminal se mantienen en [comandos](comandos.md).
 
-1. Qué hace, qué queda fuera y cómo demostrarla.
-2. Contrato HTTP y estado almacenado, si aplica.
-3. Recorrido de una petición y mapa de clases y métodos.
-4. Decisiones, alternativas descartadas y límites.
-5. Pruebas y preguntas que puedan surgir en la exposición.
+---
 
-La documentación debe permitir razonar sobre el código. Si ninguno de los dos puede explicar una parte, debemos revisarla antes de integrar.
+[← Índice de la guía](README.md) · [Inicio del proyecto](../README.md)

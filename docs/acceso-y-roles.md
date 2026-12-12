@@ -36,7 +36,12 @@ Cambiar nombre, rol o almacenes conserva la sesión, pero las siguientes peticio
 
 Para una instalación vacía se configura un administrador inicial mediante Bootstrap. Solo actúa si aún no hay usuarios; no modifica cuentas existentes. Las instrucciones de terminal están en [comandos](comandos.md#primer-administrador), y la operación normal en [puesta en marcha](ejecucion.md).
 
-## Cómo funciona por dentro
+## Cómo se reconoce a una persona
+
+La autenticación comprueba quién eres. La autorización decide qué puedes hacer en un almacén concreto. Por ejemplo, un gestor puede entrar en el panel y aun así recibir un rechazo al abrir un almacén que no tiene asignado.
+
+<details>
+<summary><strong>Detalle técnico · Inicio de sesión, cookies y validación de permisos</strong></summary>
 
 ```mermaid
 sequenceDiagram
@@ -61,14 +66,22 @@ sequenceDiagram
 
 [AccessFilter.OnActionExecutionAsync](../src/Switchyard.Api/Security/AccessFilter.cs) distingue máquina/persona, controlador, acción y recursos. Las rutas anónimas están declaradas explícitamente. Para el resto comprueba ID del robot o almacenes de los argumentos; la lista de almacenes también se filtra. Leer la URL no es suficiente: una asignación contiene además otro ID en el cuerpo.
 
+</details>
+
 ## Credenciales de robot
 
-En la ficha, Conexión externa permite emitir una credencial externa. Se muestra una sola vez; emitir otra invalida la anterior. Si hay un hijo local vivo, hay que desconectarlo antes. El cliente recibe el secreto por una variable de entorno, no por una URL ni desde un fichero compartido en Git.
+En la ficha del robot, abre **Conexión externa** para generar una credencial. Se muestra una sola vez y emitir otra invalida la anterior. Si el cliente local sigue activo, desconéctalo primero. El cliente recibe el secreto por una variable de entorno, no por una URL ni desde un fichero compartido en Git.
 
 `IssueRobotToken` genera 32 bytes aleatorios, devuelve su representación hexadecimal y conserva un hash SHA-256. `RobotAuthenticationHandler` busca ese hash y construye la identidad de máquina. No se usa un JWT ni una contraseña humana para el robot.
 
 Revocar retira acceso y el cliente de este repositorio termina al recibir 401. Un tercero podría mantener su proceso vivo, pero no seguir autenticándose con esa credencial. La API no controla el sistema operativo remoto. [Ciclo de vida](clientes-y-flota.md) y [arranque del cliente](comandos.md#clientes-robot).
 
-## Límites que debemos explicar
+## Qué cambia al retirar el acceso
 
-La revocación afecta a nuevas comprobaciones de identidad; no cancela toda operación ya autorizada. HTTPS protege el transporte, no sustituye permisos ni antifalsificación. No hay MFA, invitaciones, recuperación por correo ni administración de claves de producción. La conservación de claves de protección de datos, certificados y copias necesita una decisión de despliegue; no debe confundirse una demo con operación empresarial validada.
+Al retirar el acceso, la API rechazará las siguientes peticiones. Una operación que ya había autorizado puede terminar. HTTPS protege los mensajes durante el viaje y los permisos limitan las acciones de cada cuenta.
+
+La aplicación no incluye un segundo factor de acceso, invitaciones ni recuperación por correo. Para instalarla de forma permanente hay que decidir dónde guardar las claves y los certificados y cómo hacer copias de seguridad.
+
+---
+
+[← Índice de la guía](README.md) · [Inicio del proyecto](../README.md)

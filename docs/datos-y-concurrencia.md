@@ -2,6 +2,22 @@
 
 El recurso compartido principal es el **estado del almacén en SQLite**. Varias peticiones pueden intentar asignar la misma tarea, colocar robots en la misma celda o cambiar el plano mientras otro cliente pide avanzar. El navegador no puede resolver esos conflictos por su cuenta.
 
+## Dos decisiones distintas
+
+En el plano de ejemplo, Atlas sale de (1, 1) y tiene que recoger en (1, 6). Puede avanzar cinco veces hacia la derecha. Si otro robot ocupa (1, 3), la misma línea recta ya no sirve.
+
+| Pregunta | Qué hace el servidor |
+| --- | --- |
+| ¿Por dónde podría ir? | Lee el plano en un momento concreto y calcula una previsión para el mapa. |
+| ¿Dónde puede colocarse ahora? | Vuelve a consultar las posiciones y confirma un único paso junto con el estado de la tarea. |
+
+La diferencia importa cuando dos robots se acercan al mismo hueco. Los dos pueden verlo libre en una previsión. Solo uno puede ocuparlo en la base de datos.
+
+[Ver el camino más corto](#bfs-cómo-encuentra-el-camino) · [Comparar rutas en paralelo](#asincronía-concurrencia-y-paralelismo) · [Qué pasa si se pierde la respuesta](#repetir-una-petición-tras-perder-la-respuesta)
+
+<details>
+<summary><strong>Referencia de SQLite · Tablas, relaciones y restricciones</strong></summary>
+
 ## Esquema de persistencia
 
 ```mermaid
@@ -21,7 +37,7 @@ erDiagram
     robots o|--o{ warehouse_events : protagoniza
 ```
 
-Este sí es un esquema de las tablas actuales, diferente del [modelo conceptual](dominio-y-casos-de-uso.md). `warehouse_events.task_id` guarda una referencia informativa sin clave foránea a tareas; el diagrama no inventa esa restricción. `demo_configuration` es un marcador opcional de preparación de ejemplos, no una entidad del negocio.
+El esquema recoge las relaciones principales. `warehouse_events.task_id` guarda una referencia informativa sin clave foránea. `demo_configuration` indica si se han preparado los ejemplos.
 
 | Tabla | Información relevante y regla |
 | --- | --- |
@@ -36,6 +52,8 @@ Este sí es un esquema de las tablas actuales, diferente del [modelo conceptual]
 | `robot_credentials` | Hash de la credencial actual de cada robot. El token emitido no se almacena en claro. |
 
 Fuentes: [DatabaseInitializer](../src/Switchyard.Api/Data/DatabaseInitializer.cs) y [OperationsSchema](../src/Switchyard.Api/Data/OperationsSchema.cs). Los repositorios habilitan claves foráneas. El inicializador las desactiva en su conexión de migración por compatibilidad con columnas antiguas y ejecuta `foreign_key_check` antes de confirmar. No equivale a desactivarlas durante la operación normal.
+
+</details>
 
 ## Estado de una tarea
 
@@ -74,9 +92,9 @@ Imagina dos peticiones: ambas consultan que la tarea está libre y luego ambas i
 
 [TransportTaskRepository.Assign](../src/Switchyard.Api/Data/TransportTaskRepository.cs) expresa las condiciones en el propio UPDATE: pendiente o idénticamente asignada, mismo almacén y ningún otro trabajo activo del robot. `RETURNING` permite devolver el estado resultante; cero filas significa que las condiciones no se cumplen. El índice único parcial refuerza la regla en almacenamiento.
 
-`Claim` y [TaskMovementRepository.Advance](../src/Switchyard.Api/Data/TaskMovementRepository.cs) comienzan una transacción de escritura no diferida antes de leer lo necesario para decidir. En SQLite las escrituras se serializan. Otro escritor espera o puede agotar el tiempo de espera; no afirmamos que haya escrituras simultáneas sin límites.
+`Claim` y [TaskMovementRepository.Advance](../src/Switchyard.Api/Data/TaskMovementRepository.cs) comienzan una transacción de escritura no diferida antes de leer lo necesario para decidir. En SQLite las escrituras se serializan. Otro escritor espera o puede agotar el tiempo de espera; la base solo admite un escritor a la vez.
 
-El modo WAL permite convivencia entre lectores y un escritor. `ReadSnapshot` utiliza una transacción de lectura para que zonas, robots y tareas correspondan a una instantánea coherente. No lleva una conexión SQLite a los trabajadores paralelos. La BFS del **movimiento** sí ocurre dentro de la transacción de escritura para decidir y aplicar sobre el mismo estado; esa elección también alarga el tiempo que ocupa el escritor.
+SQLite usa un registro separado de cambios (WAL). Así los lectores pueden consultar datos mientras un escritor trabaja. `ReadSnapshot` utiliza una transacción de lectura para que zonas, robots y tareas correspondan a una instantánea coherente. No lleva una conexión SQLite a los trabajadores paralelos. La BFS del **movimiento** sí ocurre dentro de la transacción de escritura para decidir y aplicar sobre el mismo estado; esa elección también alarga el tiempo que ocupa el escritor.
 
 ## Repetir una petición tras perder la respuesta
 
@@ -95,7 +113,9 @@ Idempotencia significa conservar el efecto al repetir, no necesariamente obtener
 
 ## BFS: cómo encuentra el camino
 
-[GridPath.Search](../src/Switchyard.Api/Data/GridPath.cs) usa una **cola FIFO** para explorar por distancia y un `HashSet` para no visitar dos veces una celda. Examina norte, este, sur y oeste; no hay diagonales y todos los pasos cuestan lo mismo. Por eso el primer objetivo alcanzado tiene el menor número de pasos sobre ese mapa.
+La búsqueda en anchura (BFS) mira primero las celdas a un paso, después las que están a dos, y así sucesivamente hasta encontrar el objetivo. Si todos los pasos cuestan lo mismo, el primer camino que llega es uno de los más cortos. Si el suelo tuviera costes distintos, habría que reconsiderar el algoritmo, por ejemplo con Dijkstra.
+
+[GridPath.Search](../src/Switchyard.Api/Data/GridPath.cs) usa una **cola** que atiende primero las celdas que entraron antes (FIFO) para explorar por distancia y un `HashSet` para no visitar dos veces una celda. Examina norte, este, sur y oeste; no hay diagonales y todos los pasos cuestan lo mismo. Por eso el primer objetivo alcanzado tiene el menor número de pasos sobre ese mapa.
 
 `FindNext` devuelve el siguiente paso; `FindNearest` busca el objetivo más próximo que satisface una condición; `FindPath` reconstruye el camino mediante un diccionario de predecesores. La complejidad de una búsqueda es O(V + E); en esta cuadrícula de cuatro vecinos equivale a O(filas × columnas), con memoria del mismo orden en el peor caso.
 
@@ -122,7 +142,7 @@ flowchart TD
     A --> JSON["Respuesta para dibujar"]
 ```
 
-No se utiliza paralelismo con cero o una ruta candidata, ni cuando se pide cálculo secuencial. `calculationMilliseconds` mide el bloque de cálculo, no el HTTP completo ni la lectura de la base. Comparar una llamada fría con otra caliente no demuestra una mejora general: repetid escenarios equivalentes y comprobad primero que las rutas coinciden. El coste de crear trabajo paralelo puede superar el ahorro en mapas pequeños.
+No se utiliza paralelismo con cero o una ruta candidata, ni cuando se pide cálculo secuencial. `calculationMilliseconds` mide el bloque de cálculo, no el HTTP completo ni la lectura de la base. Comparar una llamada fría con otra caliente no demuestra una mejora general: repite escenarios equivalentes y comprueba primero que las rutas coinciden. El coste de crear trabajo paralelo puede superar el ahorro en mapas pequeños.
 
 ## Fallos y límites
 
@@ -130,7 +150,7 @@ Al desconectar un robot se conserva su tarea y posición. La aplicación puede r
 
 Un cierre ordenado permite guardar señales de salida; una caída brusca depende de nuevas peticiones y del umbral de comunicación. Tampoco hay transacción distribuida entre cliente y servidor: la recuperación se apoya en estado persistente, operaciones repetibles cuando están diseñadas para ello y nuevas consultas.
 
-Pruebas que permiten discutir estas garantías: [TaskAssignmentTests](../tests/Switchyard.Tests/TaskAssignmentTests.cs), [TaskMovementTests](../tests/Switchyard.Tests/TaskMovementTests.cs), [ShortestAssignmentTests](../tests/Switchyard.Tests/ShortestAssignmentTests.cs), [ParallelRouteTests](../tests/Switchyard.Tests/ParallelRouteTests.cs) y [RobotLifecycleTests](../tests/Switchyard.Tests/RobotLifecycleTests.cs). Hay que leer qué afirma cada prueba; su éxito no certifica todos los escenarios posibles.
+Puedes comprobar estas reglas en [TaskAssignmentTests](../tests/Switchyard.Tests/TaskAssignmentTests.cs), [TaskMovementTests](../tests/Switchyard.Tests/TaskMovementTests.cs), [ShortestAssignmentTests](../tests/Switchyard.Tests/ShortestAssignmentTests.cs), [ParallelRouteTests](../tests/Switchyard.Tests/ParallelRouteTests.cs) y [RobotLifecycleTests](../tests/Switchyard.Tests/RobotLifecycleTests.cs). Hay que leer qué afirma cada prueba; su éxito no certifica todos los escenarios posibles.
 
 ## Cambios de dimensiones y borrados
 
@@ -143,3 +163,7 @@ Las tablas `retired_warehouse_ids` y `retired_robot_ids` guardan únicamente los
 ## Alta con asignación directa
 
 Con `manualRobotId`, el repositorio comienza una transacción de escritura antes del INSERT. Reutiliza `Assign` para comprobar el almacén, la disponibilidad y el modo manual. El mismo UPDATE activa el trigger de asignación. Si falla, la transacción revierte también el INSERT. Un cliente automático que consulte a la vez encontrará el estado anterior o la tarea ya asignada.
+
+---
+
+[← Índice de la guía](README.md) · [Inicio del proyecto](../README.md)
