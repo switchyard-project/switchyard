@@ -14,7 +14,7 @@
 
 Switchyard toma su nombre de un patio ferroviario: un lugar donde se organizan recorridos, cambios de vía y esperas. La identidad traslada esa idea a un almacén de robots.
 
-![Switchyard · Cada robot, a su destino. Una flota, en sintonía.](assets/switchyard-banner.svg)
+![Switchyard · Cada robot, a su destino.](assets/switchyard-banner.svg)
 
 ## Símbolo y estilo
 
@@ -24,7 +24,7 @@ La voz del proyecto debe ser directa y cercana. Explicaremos primero qué sucede
 
 ## Navegación de la guía
 
-La portada muestra un robot que lleva una caja sobre un plano. En las páginas interiores, la ruta y el símbolo de Switchyard se mantienen en la cabecera. El color del icono identifica la sección. El texto de cada enlace indica adónde lleva.
+La portada utiliza el mismo símbolo, el nombre en minúsculas y el lema breve que aparecen en la barra superior del panel. En las páginas interiores, la ruta y el símbolo de Switchyard se mantienen en la cabecera. El color del icono identifica la sección. El texto de cada enlace indica adónde lleva.
 
 | Sección | Color | Ejemplo |
 | --- | --- | --- |
