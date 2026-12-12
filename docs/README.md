@@ -1,34 +1,59 @@
-# Entender Switchyard
+<p align="center">
+  <img src="assets/headers/overview.svg" alt="Switchyard · Guía del proyecto" width="100%">
+</p>
 
-Esta guía describe el sistema que existe hoy. No hace falta recorrer el historial de entregas para entender una funcionalidad. Los documentos antiguos se han consolidado; Git y las issues conservan su evolución.
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="36"></a>
+  <img src="assets/nav/guide.svg" alt="Guía" height="36">
+  <a href="ejecucion.md"><img src="assets/nav/start.svg" alt="Primera entrega" height="36"></a>
+  <a href="api.md"><img src="assets/nav/api.svg" alt="API REST" height="36"></a>
+  <a href="glosario.md"><img src="assets/nav/glossary.svg" alt="Glosario" height="36"></a>
+</p>
 
-## Orden de lectura
+# Guía de Switchyard
 
-| Paso | Documento | Al terminar deberías poder… |
-| --- | --- | --- |
-| 1 | [Dominio y casos de uso](dominio-y-casos-de-uso.md) | Explicar el problema, los actores y las reglas sin hablar todavía de clases C#. |
-| 2 | [Arquitectura](arquitectura.md) | Dibujar dónde se ejecuta cada parte y cómo se comunica. |
-| 3 | [Recorrido del código](recorrido-del-codigo.md) | Seguir una acción desde la web hasta SQLite y de vuelta, con puntos de interrupción. |
-| 4 | [API y mensajes](api.md) | Encontrar una ruta, su contrato y quién puede invocarla. |
-| 5 | [Datos, concurrencia y paralelismo](datos-y-concurrencia.md) | Identificar recursos compartidos, transacciones, BFS y trabajo paralelo. |
-| 6 | [Clientes y flota](clientes-y-flota.md) | Explicar quién mueve un robot y qué ocurre al desconectar o reiniciar. |
-| 7 | [Interfaz web](interfaz.md) | Localizar el editor, los minimapas, el refresco, los avisos y los temas. |
-| 8 | [Defensa y ejercicios](defensa.md) | Demostrar una afirmación con código y una prueba, y reconocer los límites. |
+Imagina que acaba de llegar una caja a **Recepción**. Hay que llevarla a **Expedición** y tres robots esperan en sus puntos de carga. ¿Cuál irá a buscarla? ¿Qué hará si encuentra un pasillo ocupado?
 
-Cada recorrido enlaza archivos reales. Los nombres de métodos son mejores puntos de búsqueda que números de línea que cambiarán en la próxima entrega. Cuando un profesor señale un bloque desconocido, aplica el procedimiento de [lectura de código](defensa.md#explicar-un-bloque-que-no-habías-preparado).
+![Panel de Actividad con los tres robots del almacén de ejemplo y la ruta de una tarea en curso.](assets/warehouse-activity.png)
 
-## Uso y colaboración
+La flecha señala el objetivo actual. Primero apunta a la recogida. Cuando el robot llega, cambia a la entrega. Cada vez que el cliente pide avanzar, el servidor comprueba qué celdas siguen libres.
 
-- [Puesta en marcha](ejecucion.md): Visual Studio, perfiles, escenario de exposición y problemas habituales.
-- [Acceso y roles](acceso-y-roles.md): permisos, cuentas de ejemplo y funcionamiento de la autenticación.
-- [Red local](red-local.md): nombres, certificados y acceso desde otro dispositivo.
-- [Comandos](comandos.md): **único documento con instrucciones de terminal**, incluidas compilación, ejecución, pruebas, usuarios y Git.
-- [Flujo de trabajo](flujo-de-trabajo.md), [criterios de código](criterios-de-codigo.md) e [identidad visual](identidad-visual.md).
+## Para empezar
 
-## Cómo usar los modelos
+1. **[Haz una entrega](ejecucion.md)** con el almacén de ejemplo. Solo necesitas .NET 10 y un navegador.
+2. **[Explora el panel](interfaz.md)** para distinguir el plano que puedes editar del que muestra el movimiento.
+3. **[Organiza el almacén](dominio-y-casos-de-uso.md)** y descubre qué ocurre si dos personas intentan cambiar la misma tarea.
 
-Distinguimos tres cosas: el **dominio** habla de almacenes y tareas; los **casos de uso** describen lo que una persona o cliente consigue; el **diseño** explica qué componentes lo realizan. Una tabla de SQLite no sustituye al modelo del dominio y una lista de botones no sustituye a los casos de uso.
+## Para entender una entrega
 
-Tomamos esa organización del [temario de Ingeniería del Software](https://github.com/mmasias/idsw1) y del [caso práctico pySigHor/RUP](https://github.com/mmasias/pySigHor/tree/main/RUP). Es una adaptación para explicar Switchyard, no una afirmación de haber seguido todas las fases de RUP ni una aprobación del profesor. Los diagramas son Mermaid, editables en estos mismos documentos y visibles en GitHub.
+| Pregunta | Dónde encontrar la respuesta |
+| --- | --- |
+| ¿Qué puede hacer cada persona? | [Cuentas, roles y permisos](acceso-y-roles.md) |
+| ¿Quién pone en marcha al robot y cómo se recupera una tarea? | [Clientes y flota](clientes-y-flota.md) |
+| Si cierro la pestaña, ¿qué sigue funcionando? | [Procesos y arquitectura](arquitectura.md) |
+| ¿Qué mensajes envían el navegador y el robot? | [API y ejemplos con Swagger](api.md) |
+| ¿Cómo se evita que dos robots ocupen la misma celda? | [Datos, rutas y concurrencia](datos-y-concurrencia.md) |
+| ¿Qué significan las siglas y los nombres del código? | [Glosario](glosario.md) |
 
-La base de esta reorganización es `develop` en `50e19e8`, con el ciclo de vida de robots de la issue #64 integrado. Las futuras entregas deben actualizar la guía correspondiente y sus pruebas, en lugar de crear otra explicación paralela de la misma funcionalidad.
+## Para trabajar en el proyecto
+
+- **Instalación.** [Comandos](comandos.md) y [acceso desde otro dispositivo](red-local.md).
+- **Desarrollo.** [Sigue una acción por el código](recorrido-del-codigo.md) y [comprueba su resultado](pruebas.md).
+- **Colaboración.** [Flujo de trabajo](flujo-de-trabajo.md), [criterios de código](criterios-de-codigo.md) e [identidad visual](identidad-visual.md).
+
+## Hasta dónde llega la simulación
+
+Una celda representa un metro cuadrado. El sistema guarda posiciones, tareas y entregas. No lleva el inventario de las cajas ni calcula el porcentaje de batería. Si dos robots se cierran el paso, pueden quedarse esperando. Las rutas del mapa ayudan a prever el movimiento, pero no reservan los pasillos.
+
+---
+
+<p align="center">
+  <a href="interfaz.md"><img src="assets/nav/panel.svg" alt="Panel web" height="36"></a>
+  <a href="arquitectura.md"><img src="assets/nav/architecture.svg" alt="Arquitectura" height="36"></a>
+  <a href="comandos.md"><img src="assets/nav/terminal.svg" alt="Comandos" height="36"></a>
+</p>
+
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="31"></a>
+  <a href="#"><img src="assets/nav/top.svg" alt="Subir" height="31"></a>
+</p>

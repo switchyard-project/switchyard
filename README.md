@@ -1,57 +1,47 @@
 <p align="center">
-  <img src="docs/assets/switchyard-banner.svg" alt="Switchyard. Cada robot, a su destino. Una flota, en sintonía." width="100%">
+  <img src="docs/assets/switchyard-banner.svg" alt="Switchyard · Cada robot, a su destino." width="100%">
 </p>
 
-**Switchyard coordina robots independientes en un almacén simulado.** Cada robot es un proceso .NET que pide trabajo y solicita movimientos a una API REST. El servidor decide qué puede hacer y SQLite conserva lo que ocurre.
+# Coordinación de robots en almacenes
 
-Es nuestro proyecto de Sistemas Distribuidos y Programación en Paralelo. Lo desarrollamos Marcos y Carlos con una idea sencilla: construir algo que funcione, entenderlo y poder explicar sus decisiones con el código delante.
+**Switchyard** reúne en un panel web el plano del almacén, la flota de robots y las órdenes de transporte. De un vistazo puedes ver qué robots están libres, cuáles tienen trabajo y qué entregas siguen pendientes.
 
-## Qué puedes hacer
+Para llevar una caja de **Recepción** a **Expedición**, marca los dos puntos en el plano. Elige un robot o deja que Switchyard busque el que tenga la ruta libre más corta hasta la recogida. Sigue el trayecto en **Actividad** y consulta en **Historial** qué robot completó la entrega y a qué hora.
 
-- Crear almacenes y dibujar estanterías, bahías y puntos de carga sobre una cuadrícula de metros.
-- Registrar robots con nombre propio, colocarlos y gestionar sus clientes locales o externos.
-- Crear tareas eligiendo recogida y entrega en el plano; asignarlas manualmente o dejar el reparto al servidor.
-- Ver movimientos, rutas previstas y avisos, y consultar las entregas terminadas.
-- Trabajar como administrador, gestor de determinados almacenes o empleado.
-- Acceder desde otros dispositivos mediante HTTPS, después de preparar la confianza del certificado.
+| Para&nbsp;empezar | Qué encontrarás |
+| :--- | :--- |
+| <a href="docs/ejecucion.md"><img src="docs/assets/nav/start.svg" alt="Primera entrega" height="38"></a> | Crea una tarea en el almacén de ejemplo y sigue a Atlas. |
+| <a href="docs/README.md"><img src="docs/assets/nav/guide.svg" alt="Guía" height="38"></a> | Elige un recorrido según lo que quieras aprender. |
 
-![Vista operativa del almacén de Switchyard.](docs/assets/warehouse-activity.png)
+<details>
+<summary><strong>Ver el panel de Actividad</strong></summary>
 
-*Actividad es de consulta. El editor está en Diseño; las entregas terminadas, en Historial. La interfaz tiene modos claro y oscuro.*
+![Atlas avanza entre las estanterías hacia Expedición. A la derecha aparecen los robots disponibles y los últimos avisos.](docs/assets/warehouse-activity.png)
 
-## Cómo funciona
+</details>
 
-```mermaid
-flowchart LR
-    Persona["Persona · navegador"] <-->|"HTTP local / HTTPS en red"| API["API ASP.NET Core"]
-    R1["Cliente robot .NET · proceso 1"] <-->|"REST y JSON"| API
-    R2["Cliente robot .NET · proceso 2"] <-->|"REST y JSON"| API
-    API <--> DB[("SQLite · estado persistente")]
-```
+## Explora la documentación
 
-La web muestra y solicita acciones; el movimiento lo pide cada cliente robot. La API calcula un paso y lo confirma junto con el estado de la tarea. Las rutas que dibuja el mapa son previsiones y pueden calcularse en paralelo: **no son reservas de espacio**.
+| En&nbsp;el&nbsp;almacén | Cómo usar Switchyard |
+| :--- | :--- |
+| <a href="docs/interfaz.md"><img src="docs/assets/nav/panel.svg" alt="Panel web" height="38"></a> | Lee el mapa, localiza un robot y consulta sus avisos. |
+| <a href="docs/dominio-y-casos-de-uso.md"><img src="docs/assets/nav/warehouse.svg" alt="Almacén" height="38"></a> | Conoce las zonas del plano y las reglas de asignación. |
+| <a href="docs/clientes-y-flota.md"><img src="docs/assets/nav/robots.svg" alt="Robots" height="38"></a> | Registra un robot, conéctalo y reanuda una entrega interrumpida. |
+| <a href="docs/acceso-y-roles.md"><img src="docs/assets/nav/access.svg" alt="Permisos" height="38"></a> | Compara los permisos de administradores, gestores y empleados. |
+| <a href="docs/red-local.md"><img src="docs/assets/nav/network.svg" alt="Red local" height="38"></a> | Abre el panel desde otro dispositivo de tu red. |
 
-La aplicación usa .NET 10, ASP.NET Core, SQLite y HTML/CSS/JavaScript. No necesita robots físicos ni un servidor aparte para la web.
+| Sobre&nbsp;el&nbsp;sistema | Cómo funciona por dentro |
+| :--- | :--- |
+| <a href="docs/arquitectura.md"><img src="docs/assets/nav/architecture.svg" alt="Arquitectura" height="38"></a> | Descubre qué hacen el navegador, el servidor y los robots. |
+| <a href="docs/api.md"><img src="docs/assets/nav/api.svg" alt="API REST" height="38"></a> | Prueba una petición en Swagger e interpreta la respuesta. |
+| <a href="docs/datos-y-concurrencia.md"><img src="docs/assets/nav/data.svg" alt="Concurrencia" height="38"></a> | Comprueba qué ocurre si dos robots quieren ocupar la misma celda. |
+| <a href="docs/recorrido-del-codigo.md"><img src="docs/assets/nav/code.svg" alt="Código" height="38"></a> | Sigue una acción desde el botón del panel hasta SQLite. |
+| <a href="docs/glosario.md"><img src="docs/assets/nav/glossary.svg" alt="Glosario" height="38"></a> | Relaciona los términos del almacén con sus nombres en el código. |
 
-## Empezar y entender el proyecto
-
-| Quiero… | Empieza aquí |
-| --- | --- |
-| Abrirlo en Visual Studio o preparar la exposición | [Puesta en marcha](docs/ejecucion.md) |
-| Ver y probar los GET, POST, PUT y DELETE con Swagger | [Práctica de API desde el navegador](docs/api.md#swagger-y-una-práctica-sin-terminal) |
-| Encontrar los comandos de terminal | [Comandos](docs/comandos.md) |
-| Entenderlo desde cero | [Guía del proyecto](docs/README.md) |
-| Seguir un registro con puntos de interrupción | [Recorrido del código](docs/recorrido-del-codigo.md#registrar-un-robot) |
-| Prepararme para las preguntas del profesor | [Defensa y ejercicios](docs/defensa.md) |
-| Conocer las cuentas y permisos | [Acceso y roles](docs/acceso-y-roles.md) |
-| Entrar desde un segundo equipo o teléfono | [Red local](docs/red-local.md) |
-
-El perfil **Switchyard.Api** trabaja con tus datos. **Switchyard.Demo** prepara un almacén y tres robots en una base separada. La demostración es opcional: usa las mismas funciones que cualquier otro almacén y no restablece los cambios al reiniciar.
-
-## Alcance real
-
-Ya hay exclusión sobre escrituras y ocupación de celdas, detección de ausencia y reanudación del trabajo del mismo robot. Siguen pendientes las reservas temporales, la resolución de interbloqueos, la reasignación tras fallos y la alta disponibilidad del servidor. Tampoco se modelan existencias de mercancía ni una batería porcentual. Es una simulación funcional, no un controlador certificado de maquinaria.
-
-Cada entrega se desarrolla en una rama con issue, commits referenciados y PR revisado por el compañero. [Así trabajamos](docs/flujo-de-trabajo.md).
-
-La identidad de Switchyard —su desvío, la menta y los planos redondeados— se explica en [identidad visual](docs/identidad-visual.md). Puedes reutilizar el [isotipo](docs/assets/switchyard-avatar.png) en la presentación.
+| En&nbsp;el&nbsp;proyecto | Cómo trabajar con el repositorio |
+| :--- | :--- |
+| <a href="docs/comandos.md"><img src="docs/assets/nav/terminal.svg" alt="Comandos" height="38"></a> | Crea el primer administrador e inicia Switchyard sin Visual Studio. |
+| <a href="docs/pruebas.md"><img src="docs/assets/nav/tests.svg" alt="Pruebas" height="38"></a> | Comprueba la recuperación de tareas y el cálculo de rutas. |
+| <a href="docs/criterios-de-codigo.md"><img src="docs/assets/nav/standards.svg" alt="Criterios" height="38"></a> | Consulta cómo se organiza el código y cómo se tratan los errores. |
+| <a href="docs/flujo-de-trabajo.md"><img src="docs/assets/nav/team.svg" alt="Colaboración" height="38"></a> | Sigue un cambio desde la propuesta hasta la revisión y la integración. |
+| <a href="docs/identidad-visual.md"><img src="docs/assets/nav/identity.svg" alt="Identidad" height="38"></a> | Consulta los colores, el logotipo y los iconos de Switchyard. |

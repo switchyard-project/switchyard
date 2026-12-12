@@ -1,14 +1,30 @@
+<p align="center">
+  <img src="assets/headers/system.svg" alt="Switchyard · El sistema" width="100%">
+</p>
+
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="36"></a>
+  <a href="README.md"><img src="assets/nav/guide.svg" alt="Guía" height="36"></a>
+  <a href="ejecucion.md"><img src="assets/nav/start.svg" alt="Primera entrega" height="36"></a>
+  <a href="api.md"><img src="assets/nav/api.svg" alt="API REST" height="36"></a>
+  <a href="glosario.md"><img src="assets/nav/glossary.svg" alt="Glosario" height="36"></a>
+</p>
+
 # Seguir una acción con el código delante
 
-Una buena explicación une **entrada, validación, cambio de estado y respuesta**. No basta con encontrar una clase cuyo nombre se parezca a la funcionalidad.
+Empieza por una acción que puedas repetir. Por ejemplo, al registrar **Reparto norte**, comprueba qué envía el navegador, quién valida el nombre y en qué momento aparece una fila en la base de datos.
+
+[Registro](#registrar-un-robot) · [Tareas](#crear-asignar-y-completar-una-tarea) · [Permisos](#inicio-de-sesión-y-cambio-de-permisos) · [Plano](#dibujar-editar-o-borrar-una-zona) · [Conexión](#conectar-o-desconectar-desde-una-ficha) · [Rutas](#consultar-actividad-y-paralelismo)
+
+Si llegas a un método desconocido, localiza primero qué proceso lo ejecuta y quién lo llama. Mira qué recibe, qué modifica y qué devuelve cuando algo falla. Después busca [una prueba que reproduzca ese caso](pruebas.md).
 
 ## Preparar el depurador
 
-Inicia **Switchyard.Api** con depuración en Visual Studio. Para JavaScript usa las herramientas del navegador: **Sources/Depurador** para parar y **Network/Red** para ver peticiones. Son dos depuradores porque son dos procesos distintos. Para entrar en `AutomaticWorker`, adjunta el depurador al proceso **Switchyard.Robot** correspondiente, o inicia ese proyecto como segundo proceso con su configuración local. No esperes que depurar la API pare automáticamente el cliente.
+Inicia **Switchyard.Api** con depuración en Visual Studio. Para JavaScript usa las herramientas del navegador: **Sources/Depurador** para parar y **Network/Red** para ver peticiones. Son dos depuradores porque son dos procesos distintos. Para entrar en `AutomaticWorker`, adjunta el depurador al proceso **Switchyard.Robot** correspondiente, o inicia ese proyecto como segundo proceso con su configuración local. Mientras la API está en pausa, los clientes independientes pueden seguir intentando contactar con ella.
 
-Trabaja con la base de ejemplos o una base de ensayo. Un breakpoint en una transacción de escritura puede bloquear otras operaciones; el cliente HTTP puede agotar sus diez segundos y el monitor puede interpretar la pausa como pérdida de comunicación. Para estudiar una ruta con calma, deja un solo robot y desactiva los breakpoints que no uses.
+Trabaja con la base de ejemplos o una base de ensayo. Un punto de interrupción en una transacción de escritura puede bloquear otras operaciones; el cliente HTTP puede agotar sus diez segundos y el monitor puede interpretar la pausa como pérdida de comunicación. Para estudiar una ruta con calma, deja un solo robot y desactiva los puntos de interrupción que no uses.
 
-Localiza métodos por nombre y pon la parada en la instrucción indicada. No dependas de una línea fija.
+Busca los métodos por nombre. Si inicias el cliente desde Visual Studio como segundo proyecto, prepara el identificador, la dirección del servidor y la credencial en tu configuración local.
 
 ## Registrar un robot
 
@@ -37,7 +53,7 @@ sequenceDiagram
     W-->>P: Mostrar ficha
 ```
 
-| Orden | Punto de interrupción | Qué mirar y explicar |
+| Orden | Punto de interrupción | Qué observar |
 | --- | --- | --- |
 | 1 | [collection-panel.js](../src/Switchyard.Api/wwwroot/collection-panel.js), `submit`, antes de `create(data)` | `FormData`, `isSubmitting`, prevención del envío HTML normal y de dobles pulsaciones. |
 | 2 | [dashboard.js](../src/Switchyard.Api/wwwroot/dashboard.js), callback `create`; después [robot-api.js](../src/Switchyard.Api/wwwroot/robot-api.js), `registerRobot` | Nombre y `warehouse.id`. La interfaz envía nombre; no inventa el ID. |
@@ -83,7 +99,7 @@ Si no hay camino, no se avanza a ciegas: se devuelve `blocked`. Hay un caso suti
 
 | Punto | Datos que interesa observar |
 | --- | --- |
-| [login.js](../src/Switchyard.Api/wwwroot/login.js), envío del formulario | Correo, petición CSRF previa y tratamiento de errores; no mostrar la contraseña en la exposición. |
+| [login.js](../src/Switchyard.Api/wwwroot/login.js), envío del formulario | Correo, petición CSRF previa y tratamiento de errores; evita registrar contraseñas en los diagnósticos. |
 | [AuthController.cs](../src/Switchyard.Api/Controllers/AuthController.cs), `Login` | Datos recibidos, resultado de `Verify` y creación de la cookie con `SignInAsync`. |
 | [AccountRepository.cs](../src/Switchyard.Api/Security/AccountRepository.cs), `Verify` | Búsqueda por correo y comprobación con `PasswordHasher`; no compara contraseñas en texto claro. |
 | [SecuritySetup.cs](../src/Switchyard.Api/Security/SecuritySetup.cs), `OnValidatePrincipal` | Estado activo y versión de cuenta; rol refrescado desde almacenamiento. |
@@ -97,7 +113,7 @@ Prueba con dos navegadores: un administrador retira un almacén al gestor y el s
 
 El recorrido es [warehouse-map.js](../src/Switchyard.Api/wwwroot/warehouse-map.js) → [warehouse-dashboard.js](../src/Switchyard.Api/wwwroot/warehouse-dashboard.js) → [warehouse-api.js](../src/Switchyard.Api/wwwroot/warehouse-api.js) → [WarehousesController.cs](../src/Switchyard.Api/Controllers/WarehousesController.cs) → [WarehouseRepository.cs](../src/Switchyard.Api/Data/WarehouseRepository.cs).
 
-Para dibujar, para en `pointerdown`, `pointerup`, `rectangleBetween` de [warehouse-geometry.js](../src/Switchyard.Api/wwwroot/warehouse-geometry.js) y en el callback `create` del formulario. Arrastrar cambia un borrador; **guardar** manda la petición. El formulario y el dibujo comparten ese rectángulo.
+Al dibujar, detén la ejecución en `pointerdown`, `pointerup`, `rectangleBetween` de [warehouse-geometry.js](../src/Switchyard.Api/wwwroot/warehouse-geometry.js) y en el callback `create` del formulario. Arrastrar cambia un borrador; **guardar** manda la petición. El formulario y el dibujo comparten ese rectángulo.
 
 Para crear o editar, sigue `CreateZone/UpdateZone` hasta `SaveZone`. Mira la condición de límites, el solapamiento, los robots cubiertos y los puntos de tareas sin terminar. Para borrar, sigue `DeleteZone`: una zona que contiene recogida o destino pendiente no se borra. Renombrar una zona no equivale a mover sus límites.
 
@@ -107,7 +123,7 @@ La validación local ofrece una respuesta rápida, pero otra persona puede modif
 
 En [robot-card.js](../src/Switchyard.Api/wwwroot/robot-card.js), para en el manejador del botón y en `perform`. Sigue `RobotsController.Connect/Disconnect/Restart` hasta [LocalRobotFleet.cs](../src/Switchyard.Api/LocalRobotFleet.cs).
 
-En `StartRobot`, observa `_gate`, la posición, `ClientKind`, la dirección obtenida del servidor y `Process.Start`. El proceso nuevo comienza en **otro Program.cs**, el de Robot; no hay una llamada directa a `AutomaticWorker` desde la API. No enseñes el token del entorno en la presentación.
+En `StartRobot`, observa `_gate`, la posición, `ClientKind`, la dirección obtenida del servidor y `Process.Start`. El proceso nuevo comienza en **otro Program.cs**, el de Robot; no hay una llamada directa a `AutomaticWorker` desde la API. Mantén la credencial fuera de los registros y las capturas.
 
 Al desconectar el cliente local, sigue `StopRobot`, `SuspendRobot` y `StopProcess`. Para revocar una credencial externa, sigue `RevokeCredential` y `RevokeExternalCredential`. El servidor comprueba el tipo de cliente bajo el bloqueo de la flota antes de suspender el acceso. Ambas operaciones conservan la tarea y la posición. `RecordExit` compara el objeto de proceso para no marcar como desconectado un reemplazo por una notificación atrasada.
 
@@ -125,3 +141,18 @@ No esperes ver movimiento al ejecutar `CalculateRoute`: solo devuelve previsione
 2. `requestJson` envía una única petición con la cookie y el token CSRF. `AccessFilter` restringe los almacenes al administrador y las operaciones de robot a la gestión del almacén correspondiente.
 3. `WarehousesController` delega en `WarehouseRepository`. `RobotsController` delega el nombre en `RobotRepository` y el borrado en `LocalRobotFleet`, que coordina los procesos y la escritura en SQLite.
 4. Tras la confirmación, el panel actualiza la lista. Las reglas de límites, referencias y transacciones se describen en [datos y concurrencia](datos-y-concurrencia.md#cambios-de-dimensiones-y-borrados).
+
+---
+
+<p align="center">
+  <a href="arquitectura.md"><img src="assets/nav/architecture.svg" alt="Arquitectura" height="36"></a>
+  <a href="api.md"><img src="assets/nav/api.svg" alt="API REST" height="36"></a>
+  <a href="datos-y-concurrencia.md"><img src="assets/nav/data.svg" alt="Concurrencia" height="36"></a>
+  <a href="glosario.md"><img src="assets/nav/glossary.svg" alt="Glosario" height="36"></a>
+</p>
+
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="31"></a>
+  <a href="README.md"><img src="assets/nav/guide.svg" alt="Guía" height="31"></a>
+  <a href="#"><img src="assets/nav/top.svg" alt="Subir" height="31"></a>
+</p>

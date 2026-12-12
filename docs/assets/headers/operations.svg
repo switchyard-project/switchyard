@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="116" viewBox="0 0 1200 116" role="img" aria-labelledby="title">
+  <title id="title">Switchyard · El almacén</title>
+  <defs>
+    <pattern id="grid" width="104" height="56" patternUnits="userSpaceOnUse">
+      <path d="M0 0L104 56M104 0L0 56" stroke="#304755" stroke-width="1" fill="none"/>
+      <circle cx="52" cy="28" r="2" fill="#466371"/>
+    </pattern>
+    <clipPath id="frame"><rect width="1200" height="116" rx="17"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="116" fill="#101820"/>
+    <path d="M732 0h468v116H732Z" fill="url(#grid)" opacity=".64"/>
+    <g fill="none" stroke="#63E6BE" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M780 84 884 28 988 84 1092 28 1210 92" stroke-width="15" opacity=".14"/>
+      <path d="M780 84 884 28 988 84 1092 28 1210 92" stroke-width="3"/>
+      <path d="m988 84 104 56M884 28l-78-42" stroke-width="3" stroke-dasharray="6 9"/>
+      <g fill="#101820" stroke-width="4">
+        <circle cx="780" cy="84" r="7"/><circle cx="884" cy="28" r="7"/><circle cx="1092" cy="28" r="7"/>
+      </g>
+    </g>
+    <g transform="translate(965 61)">
+      <rect width="46" height="46" rx="13" fill="#63E6BE"/>
+      <rect x="7" y="12" width="32" height="21" rx="8" fill="#101820"/>
+      <path d="M17 21v3m12-3v3" stroke="#63E6BE" stroke-width="5" stroke-linecap="round"/>
+    </g>
+  </g>
+  <g transform="translate(32 30) scale(0.875)" fill="#101820">
+    <rect width="64" height="64" rx="16" fill="#63E6BE"/>
+    <path d="M23 45V19M23 37L41 19" fill="none" stroke="#101820" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="23" cy="45" r="4"/><circle cx="23" cy="19" r="4"/><circle cx="41" cy="19" r="4"/>
+  </g>
+  <text x="109" y="72" font-family="Segoe UI, Arial, sans-serif" font-size="41" letter-spacing="-1.7" fill="#F4F7FB" font-weight="700">Switchyard</text>
+  <path d="M350 37v42" stroke="#455B68" stroke-width="2"/>
+  <text x="380" y="70" font-family="Segoe UI, Arial, sans-serif" font-size="32" fill="#63E6BE" font-weight="600">El almacén</text>
+</svg>

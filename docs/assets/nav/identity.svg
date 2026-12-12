@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="176" height="50" viewBox="0 0 176 50" role="img" aria-labelledby="title">
+  <title id="title">Identidad</title>
+  <rect x=".75" y=".75" width="174.5" height="48.5" rx="11" fill="#152631" stroke="#38505D" stroke-width="1.5"/>
+  <g transform="translate(15 13)" color="#FFBF69" fill="none" stroke="#FFBF69" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 18V6m0 9 9-9"/><circle cx="8" cy="18" r="2" fill="currentColor"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="17" cy="6" r="2" fill="currentColor"/>
+  </g>
+  <text x="50" y="31" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="600" fill="#F4F7FB">Identidad</text>
+</svg>

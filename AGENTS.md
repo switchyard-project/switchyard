@@ -6,6 +6,6 @@ La documentación vigente empieza en [docs/README.md](docs/README.md). Para loca
 
 Los acuerdos del equipo se recogen en [flujo de trabajo](docs/flujo-de-trabajo.md) y [criterios de código](docs/criterios-de-codigo.md). Los títulos de commits y PR enlazan la issue real. La documentación y las explicaciones van en español; el código, en inglés.
 
-Todos los comandos de terminal se centralizan en [docs/comandos.md](docs/comandos.md). Las guías explican comportamiento, recorridos y decisiones sin repetir comandos. La antigua carpeta de entregas numeradas se ha consolidado por temas; su evolución permanece en Git.
+Todos los comandos de terminal se centralizan en [docs/comandos.md](docs/comandos.md). Las guías explican comportamiento, recorridos y decisiones sin repetir comandos. Las [pruebas](docs/pruebas.md) relacionan las operaciones del panel con las comprobaciones del código.
 
-Conservar datos y cambios ajenos, contrastar las afirmaciones con el código actual y explicar las comprobaciones realizadas y sus límites. Una revisión de IA no sustituye a la revisión humana del compañero ni acredita comprensión del proyecto.
+Conservar datos y cambios ajenos, contrastar las afirmaciones con el código actual y explicar las comprobaciones realizadas y sus límites. La revisión humana del compañero sigue siendo necesaria antes de integrar un cambio.
