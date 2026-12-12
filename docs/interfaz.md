@@ -17,7 +17,7 @@ La API sirve archivos estáticos desde [wwwroot](../src/Switchyard.Api/wwwroot).
 
 [warehouse-context.js](../src/Switchyard.Api/wwwroot/warehouse-context.js), `loadWarehouseContext`, valida el parámetro `warehouse` y consulta el almacén. Mantiene sus enlaces y sitúa su nombre por encima de las pestañas. El parámetro mantiene contexto, no concede autorización.
 
-Las cinco secciones comparten la misma cabecera. La flecha vuelve a Almacenes. Junto al selector de tema se agrupan las acciones de sesión, incluida la entrada a Usuarios para el administrador. El nombre del almacén aparece sobre el título de la sección y la pestaña activa se identifica también con `aria-current`.
+Las cinco secciones comparten la misma cabecera. La flecha vuelve a Almacenes. Junto al selector de tema se agrupan las acciones de sesión, incluida la entrada a Usuarios para el administrador. El nombre del almacén aparece sobre el título de la sección y la pestaña activa se identifica también con `aria-current`. En pantallas estrechas el tamaño del título se ajusta al ancho disponible para mantener alineadas las pestañas entre secciones.
 
 ## Transporte y actualización
 
