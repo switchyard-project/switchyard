@@ -51,8 +51,6 @@ El isotipo es el símbolo de la marca sin el nombre. Mantiene el desvío de la c
 
 El avatar tiene margen suficiente para que una plataforma lo recorte en círculo sin cortar el símbolo. Mantén la proporción cuadrada, no lo estires ni añadas texto dentro del icono. La versión transparente usa color noche: colócala sobre superficies claras.
 
-La regeneración opcional de PNG se explica en [comandos](comandos.md#recursos-visuales). Los originales SVG se conservan.
-
 ## Paleta
 
 ![Paleta de colores de Switchyard](assets/switchyard-palette.svg)

@@ -18,12 +18,12 @@ Vas a llevar una carga de **Recepción** a **Expedición**. El almacén de ejemp
 
 Necesitas el **SDK de .NET 10** y un navegador. La aplicación incluye el panel y la base de datos. Elige cómo arrancarla.
 
-- **Desde la terminal**, sigue [compilar y arrancar](comandos.md#compilar-y-arrancar) y elige el perfil `Switchyard.Demo`.
+- **Desde la terminal**, sigue [los pasos de inicio](comandos.md#iniciar-la-aplicación) y elige el perfil `Switchyard.Demo`.
 - **Desde Visual Studio**, abre `Switchyard.sln`, establece `Switchyard.Api` como proyecto de inicio y compila la solución. Elige el perfil `Switchyard.Demo` e inicia con Ctrl+F5. Usa F5 si quieres depurar.
 
 Abre [el panel local](http://localhost:5080), entra con la [cuenta de gestor de ejemplo](acceso-y-roles.md#cuentas-de-demostración) y pulsa **Abrir almacén**. En **Actividad** espera a que aparezcan los tres robots conectados.
 
-> El perfil de ejemplo conserva tus cambios. Si alguien ya ha movido las zonas o desconectado un robot, comprueba el plano antes de seguir. Puedes usar [otra base de datos](comandos.md#compilar-y-arrancar) para empezar de cero sin perder nada.
+> El perfil de ejemplo conserva tus cambios. Si alguien ya ha movido las zonas o desconectado un robot, comprueba el plano antes de seguir.
 
 ## Crea una tarea
 
@@ -73,7 +73,7 @@ La base relativa se resuelve desde el directorio de contenido del servidor; al i
 | `LocalRobots:AutoStart` | Intentar iniciar los locales habilitados al arrancar en Development. Independiente de los ejemplos. |
 | `Kestrel:Certificates:Default:Path` / `Password` | Certificado propio, si el entorno necesita uno distinto al de desarrollo. |
 
-Las variables de entorno equivalentes, los secretos de desarrollo y las variantes de arranque están en [comandos](comandos.md). No hay credenciales de empresa en los perfiles compartidos.
+Para crear la primera cuenta, guarda los datos del [administrador en User Secrets](comandos.md#primer-administrador). No hay credenciales de empresa en los perfiles compartidos.
 
 ## Qué se conserva al actualizar
 

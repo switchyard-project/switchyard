@@ -40,7 +40,7 @@ Para llevar una caja de **Recepción** a **Expedición**, marca los dos puntos e
 
 | En&nbsp;el&nbsp;proyecto | Cómo trabajar con el repositorio |
 | :--- | :--- |
-| <a href="docs/comandos.md"><img src="docs/assets/nav/terminal.svg" alt="Comandos" height="38"></a> | Compila la aplicación, arranca el servidor y ejecuta las pruebas. |
+| <a href="docs/comandos.md"><img src="docs/assets/nav/terminal.svg" alt="Comandos" height="38"></a> | Crea el primer administrador e inicia Switchyard sin Visual Studio. |
 | <a href="docs/pruebas.md"><img src="docs/assets/nav/tests.svg" alt="Pruebas" height="38"></a> | Comprueba la recuperación de tareas y el cálculo de rutas. |
 | <a href="docs/criterios-de-codigo.md"><img src="docs/assets/nav/standards.svg" alt="Criterios" height="38"></a> | Consulta cómo se organiza el código y cómo se tratan los errores. |
 | <a href="docs/flujo-de-trabajo.md"><img src="docs/assets/nav/team.svg" alt="Colaboración" height="38"></a> | Sigue un cambio desde la propuesta hasta la revisión y la integración. |

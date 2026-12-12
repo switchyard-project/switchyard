@@ -13,7 +13,7 @@
 
 La suite usa Chromium, Playwright y axe. Prepara una API y bases temporales, inicia clientes .NET para los escenarios que lo requieren y cierra sus procesos al terminar. No debe apuntar a la base de trabajo del equipo.
 
-Los requisitos y comandos de instalación/ejecución están centralizados en [comandos](../../docs/comandos.md#comprobaciones). Node se necesita para estas pruebas de desarrollo, no para servir la aplicación.
+Las pruebas de navegador requieren Node.js 24 y Chromium. La aplicación puede ejecutarse sin Node.js.
 
 [warehouse-editor.test.cjs](warehouse-editor.test.cjs) cubre arrastre en distintas direcciones, cancelación, teclado, foco durante refrescos, pantalla estrecha, temas, contraste, errores de red, conflictos al guardar, navegación, roles, tareas y avisos. Comprueba además el objetivo de las rutas al pasar de recogida a entrega, la ausencia de flechas en rutas bloqueadas, la correspondencia de colores, los nombres largos y el foco redondeado de los minimapas. También utiliza clientes .NET reales para asignación manual, movimiento, retorno a carga, parada/reinicio/reanudación y revocación externa.
 

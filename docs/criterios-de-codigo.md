@@ -55,7 +55,7 @@ Las pruebas de concurrencia deben comprobar resultados observables: por ejemplo,
 
 Cada cambio de comportamiento incluye comprobaciones proporcionadas al riesgo. Para HTTP y persistencia preferimos probar el recorrido completo con una base temporal real; para respuestas erróneas del servidor podemos sustituir el transporte del cliente. No escribimos pruebas que solo comprueben que un constructor asigna sus propiedades.
 
-Antes del PR ejecutamos las comprobaciones de [comandos](comandos.md#comprobaciones), revisamos el diff y documentamos resultados y límites. Las advertencias de compilación se tratan como errores y `.editorconfig` mantiene el formato común.
+Antes del PR ejecutamos las [pruebas pertinentes](pruebas.md), revisamos el diff y documentamos resultados y límites. Las advertencias de compilación se tratan como errores y `.editorconfig` mantiene el formato común.
 
 Actualiza la [guía del tema](README.md) con el comportamiento que cambia, sus límites y una forma de comprobarlo. Si afecta a una petición, indica el mensaje, la respuesta y qué se guarda. Enlaza la prueba y explica por qué se eligió esa solución. Las instrucciones de terminal se mantienen en [comandos](comandos.md).
 

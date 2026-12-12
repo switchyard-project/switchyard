@@ -25,7 +25,7 @@ flowchart LR
     class P amber
 ```
 
-El historial sirve para saber qué se hizo y por qué; la documentación explica cómo funciona la versión actual. Los comandos están en [comandos](comandos.md#trabajo-con-git).
+El historial sirve para saber qué se hizo y por qué; la documentación explica cómo funciona la versión actual.
 
 ## Responsables
 
@@ -77,7 +77,7 @@ El [workflow](../.github/workflows/dotnet.yml) comprueba compilación, tests y f
 
 Actualizar la guía por tema en [el índice](README.md), no añadir otra crónica numerada que la contradiga. Un cambio relevante debe dejar claro qué hace, cómo seguirlo en código, qué prueba lo comprueba y qué queda fuera. La historia de decisiones anteriores permanece en Git y en las issues.
 
-Para una entrega documental, comprobar enlaces, anclas, diagramas, nombres de métodos, rutas y coherencia de ejemplos. Para código, usar la compilación, formato y pruebas correspondientes. Las instrucciones operativas se encuentran en [comandos](comandos.md#comprobaciones).
+Para una entrega documental, comprobar enlaces, anclas, diagramas, nombres de métodos, rutas y coherencia de ejemplos. Para código, usar la compilación, formato y pruebas correspondientes.
 
 ---
 

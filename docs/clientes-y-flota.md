@@ -35,7 +35,7 @@ Mientras está en marcha, cada cliente pide su tarea, intenta dar un paso y espe
 <details>
 <summary><strong>Detalle técnico · El cliente HTTP y sus reintentos</strong></summary>
 
-[Program.cs del robot](../src/Switchyard.Robot/Program.cs) valida el modo, ID, URL y credencial del entorno; crea un `HttpClient` reutilizable con diez segundos de espera y sin redirecciones automáticas. Rechaza HTTP fuera del bucle local. Los argumentos concretos están únicamente en [comandos](comandos.md#clientes-robot).
+[Program.cs del robot](../src/Switchyard.Robot/Program.cs) valida el modo, ID, URL y credencial del entorno; crea un `HttpClient` reutilizable con diez segundos de espera y sin redirecciones automáticas. Rechaza HTTP fuera del bucle local.
 
 [RobotApiClient.cs](../src/Switchyard.Robot/RobotApiClient.cs) concentra la serialización JSON, rutas, HTTP y validación de respuestas. `EnsureSuccessStatusCode` comprueba el estado HTTP; después se comprueba que el contenido corresponde al robot, tarea o paso esperado. Las respuestas HTTP se liberan con `using`.
 

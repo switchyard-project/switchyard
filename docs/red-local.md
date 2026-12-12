@@ -23,13 +23,13 @@ La escucha `0.0.0.0:7080` incluye las interfaces IPv4; esa dirección no se escr
 
 ## Preparación inicial
 
-1. Prepara el certificado de desarrollo del servidor con las instrucciones de [comandos](comandos.md#certificados-y-red). Confiar en él en el servidor no lo hace confiable en un teléfono.
+1. Prepara el certificado de desarrollo del servidor. Confiar en él en el servidor no lo hace confiable en un teléfono.
 2. Elige un nombre/IP estable para la LAN. Si usas un certificado de desarrollo nuevo de .NET 10, revisa los nombres admitidos por el certificado (SAN). El certificado puede cubrir nombres bajo `*.dev.internal`. Comprueba qué nombres admite el tuyo. Configura, por ejemplo, `switchyard.dev.internal` en el DNS de tu red apuntando al servidor. En un segundo ordenador también se puede usar su archivo hosts.
 3. Otra opción es un certificado propio que incluya el nombre o IP de LAN. Guárdalo fuera del repositorio y configura su ruta y contraseña de forma local. El almacén de secretos de Desarrollo evita versionarlo, pero no está cifrado como una caja fuerte.
 4. Establece la confianza necesaria en cada dispositivo según su sistema. Comparte solo la parte pública del certificado o la autoridad correspondiente; la clave privada se queda en el servidor.
 5. Permite el puerto 7080 en el cortafuegos para la red prevista. No hace falta abrir el 5080, reenviar puertos del router ni publicar la aplicación en Internet. El aislamiento de invitados de una Wi-Fi puede impedir la conexión.
 
-Los [nombres de los certificados de desarrollo](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-dev-certs) no cubren cualquier IP por el hecho de usar .NET. Aceptar un nombre incorrecto o desactivar la validación TLS no es una solución. Los comandos para exportar la parte pública o configurar un PFX están en [certificados y red](comandos.md#certificados-y-red).
+Los [nombres de los certificados de desarrollo](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-dev-certs) no cubren cualquier IP por el hecho de usar .NET. Aceptar un nombre incorrecto o desactivar la validación TLS no es una solución.
 
 ## Uso diario
 

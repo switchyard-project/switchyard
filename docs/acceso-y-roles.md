@@ -46,7 +46,7 @@ Entra como administrador, abre Usuarios, indica nombre, correo, contraseña inic
 
 Cambiar nombre, rol o almacenes conserva la sesión, pero las siguientes peticiones usan los nuevos permisos. La web actualiza controles en sus consultas de sesión. Cambiar contraseña o estado activo revoca las sesiones anteriores. Salir revoca todas las sesiones de la cuenta, no solo la pestaña actual.
 
-Para una instalación vacía se configura un administrador inicial mediante Bootstrap. Solo actúa si aún no hay usuarios; no modifica cuentas existentes. Las instrucciones de terminal están en [comandos](comandos.md#primer-administrador), y la operación normal en [puesta en marcha](ejecucion.md).
+Si todavía no hay usuarios, [configura el primer administrador con User Secrets](comandos.md#primer-administrador).
 
 ## Cómo se reconoce a una persona
 
@@ -86,7 +86,7 @@ En la ficha del robot, abre **Conexión externa** para generar una credencial. S
 
 `IssueRobotToken` genera 32 bytes aleatorios, devuelve su representación hexadecimal y conserva un hash SHA-256. `RobotAuthenticationHandler` busca ese hash y construye la identidad de máquina. No se usa un JWT ni una contraseña humana para el robot.
 
-Revocar retira acceso y el cliente de este repositorio termina al recibir 401. Un tercero podría mantener su proceso vivo, pero no seguir autenticándose con esa credencial. La API no controla el sistema operativo remoto. [Ciclo de vida](clientes-y-flota.md) y [arranque del cliente](comandos.md#clientes-robot).
+Revocar retira acceso y el cliente de este repositorio termina al recibir 401. Un tercero podría mantener su proceso vivo, pero no seguir autenticándose con esa credencial. La API no controla el sistema operativo remoto. [Ciclo de vida del cliente](clientes-y-flota.md).
 
 ## Qué cambia al retirar el acceso
 

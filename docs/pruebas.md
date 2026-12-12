@@ -72,7 +72,7 @@ El tiempo mide el cálculo de las rutas. Quedan fuera la consulta de datos y el 
 
 [TestApiFactory](../tests/Switchyard.Tests/TestApiFactory.cs) prepara un servidor de prueba y datos temporales. Muchas peticiones se resuelven en memoria. Las pruebas de HTTPS, de procesos locales y de Chromium también abren conexiones reales. Para confirmar que un teléfono llega al servidor por tu red, hay que [probar ese dispositivo](red-local.md).
 
-[Cómo ejecutar las comprobaciones](comandos.md#comprobaciones) · [Cómo leer un fallo en el código](recorrido-del-codigo.md)
+[Cómo leer un fallo en el código](recorrido-del-codigo.md)
 
 ---
 

@@ -24,7 +24,7 @@ Inicia **Switchyard.Api** con depuración en Visual Studio. Para JavaScript usa 
 
 Trabaja con la base de ejemplos o una base de ensayo. Un punto de interrupción en una transacción de escritura puede bloquear otras operaciones; el cliente HTTP puede agotar sus diez segundos y el monitor puede interpretar la pausa como pérdida de comunicación. Para estudiar una ruta con calma, deja un solo robot y desactiva los puntos de interrupción que no uses.
 
-Busca los métodos por nombre. Si inicias el cliente desde Visual Studio como segundo proyecto, prepara el identificador, la dirección del servidor y la credencial en tu configuración local. Consulta los [argumentos del cliente](comandos.md#clientes-robot).
+Busca los métodos por nombre. Si inicias el cliente desde Visual Studio como segundo proyecto, prepara el identificador, la dirección del servidor y la credencial en tu configuración local.
 
 ## Registrar un robot
 
