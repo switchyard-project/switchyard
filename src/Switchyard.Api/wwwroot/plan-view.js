@@ -40,24 +40,62 @@ function zoneLabelLines(name, width, fontSize = labelFont) {
     return [...lines, line];
 }
 
-// Choose the widest free run of cells so text never covers a robot, route or destination.
+// Find room for the name and symbol together, without covering markers or routes.
 function zoneLabelSpace(zone, occupied) {
-    let best = null, hasMarker = false;
-    for (let row = zone.startRow; row < zone.startRow + zone.rows; row++) {
-        let length = 0;
-        for (let column = zone.startColumn; column < zone.startColumn + zone.columns; column++) {
+    const endRow = zone.startRow + zone.rows, endColumn = zone.startColumn + zone.columns;
+    let single = null, double = null, hasMarker = false;
+    for (let row = zone.startRow; row < endRow; row++) {
+        let width = 0, pairedWidth = 0;
+        for (let column = zone.startColumn; column < endColumn; column++) {
             if (occupied.has(`${row},${column}`)) {
                 hasMarker = true;
-                length = 0;
+                width = pairedWidth = 0;
                 continue;
             }
-            length++;
-            if (!best || length > best.length) {
-                best = { row, start: column - length + 1, length };
-            }
+            width++;
+            pairedWidth = row + 1 < endRow && !occupied.has(`${row + 1},${column}`) ? pairedWidth + 1 : 0;
+            if (width > (single?.columns ?? 0))
+                single = { row, column: column - width + 1, rows: 1, columns: width };
+            if (pairedWidth > (double?.columns ?? 0))
+                double = { row, column: column - pairedWidth + 1, rows: 2, columns: pairedWidth };
         }
     }
-    return best && { ...best, canRotate: !hasMarker && zone.rows > zone.columns };
+    if (!hasMarker) return { row: zone.startRow, column: zone.startColumn, rows: zone.rows, columns: zone.columns };
+    if (double && zoneLabelLines(zone.name, double.columns * cellSize - 12)) return double;
+    return single;
+}
+
+function drawZoneLabel(labels, zone, space) {
+    const width = space.columns * cellSize, height = space.rows * cellSize;
+    const x = (space.column - 1) * cellSize + width / 2;
+    const y = (space.row - 1) * cellSize + height / 2;
+    const group = element("g", { "data-kind": zone.kind, style: `--label-background: var(--${zone.kind}-fill)` });
+    const compact = space.rows === 1;
+    const font = compact ? 10.5 : labelFont;
+    let lines = zoneLabelLines(zone.name, width - 12, font);
+    if (compact && (space.columns === 1 || lines?.length > 1)) lines = null;
+
+    // A tall shelf can fit a rotated name above an upright symbol.
+    const vertical = !lines && height > width && zoneLabelLines(zone.name, height - 40)?.length === 1;
+    let iconY = y;
+    if (vertical) {
+        group.append(element("text", { transform: `translate(${x} ${y - 15}) rotate(-90)`,
+            y: 4, style: `font-size: ${font}px` }, zone.name));
+        iconY = y + labelMeasure.measureText(zone.name).width / 2 + 5;
+    } else if (lines) {
+        const name = element("text", { "dominant-baseline": "central", style: `font-size: ${font}px` });
+        const top = y - (compact ? 7.5 : 12) - (lines.length - 1) * 8;
+        lines.forEach((line, i) => name.append(element("tspan", { x, y: top + i * 16 }, i ? " " + line : line)));
+        group.append(name);
+        iconY = y + (compact ? 7.5 : lines.length * 8 + 4);
+    }
+    const size = compact && lines ? 12.5 : 21;
+    const symbol = zoneTypes[zone.kind].symbol;
+    labelMeasure.font = `600 ${size}px system-ui`;
+    const metrics = labelMeasure.measureText(symbol);
+    const baseline = iconY + (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
+    group.append(element("text", { class: "zone-icon", x, y: baseline, style: `font-size: ${size}px` }, symbol));
+    labels.append(group);
 }
 
 function updateZoneKey(container, zones) {
@@ -138,7 +176,7 @@ export function drawPlan(container, warehouse, zones, robots = [], routes = [], 
     const markedCells = [...robots.map(robot => robot.position), selected,
         ...routes.flatMap(route => [...(route.cells ?? []), route.target])];
     const occupied = new Set(markedCells.filter(Boolean).map(cell => `${cell.row},${cell.column}`));
-    for (const [index, zone] of zones.entries()) {
+    for (const zone of zones) {
         const x = (zone.startColumn - 1) * cellSize + 3, y = (zone.startRow - 1) * cellSize + 3;
         decoration.append(element("rect", { x, y, width: zone.columns * cellSize - 6, height: zone.rows * cellSize - 6, rx: 8, class: zone.kind }));
         if (zone.kind === "shelf") {
@@ -149,26 +187,7 @@ export function drawPlan(container, warehouse, zones, robots = [], routes = [], 
             }
         }
         const space = zoneLabelSpace(zone, occupied);
-        if (!space) continue;
-        const centerX = (space.start - 1 + space.length / 2) * cellSize;
-        let centerY = (space.row - .5) * cellSize;
-        const text = element("text", { style: `--label-background: var(--${zone.kind}-fill); font-size: ${labelFont}px` });
-        let lines = zoneLabelLines(zone.name, space.length * cellSize - 12);
-        if (!lines && space.canRotate) {
-            lines = zoneLabelLines(zone.name, zone.rows * cellSize - 12);
-            if (lines) {
-                centerY = y + (zone.rows * cellSize - 6) / 2;
-                text.setAttribute("transform", `rotate(-90 ${centerX} ${centerY})`);
-            }
-        }
-        if (!lines) {
-            lines = zoneLabelLines(zone.name, space.length * cellSize - 8, 11.5);
-            if (lines) text.style.fontSize = "11.5px";
-            else lines = [String(index + 1)];
-        }
-        const firstY = centerY - (lines.length - 1) * 7 + 4;
-        lines.forEach((line, i) => text.append(element("tspan", { x: centerX, y: firstY + i * 14 }, line)));
-        labels.append(text);
+        if (space) drawZoneLabel(labels, zone, space);
     }
     let drawnRoutes = 0;
     const paths = element("g", { class: "route-layer" });

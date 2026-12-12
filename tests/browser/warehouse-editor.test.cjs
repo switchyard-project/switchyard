@@ -675,7 +675,7 @@ test('marks actual route targets, changes from pickup to delivery and keeps robo
         ['18,18 54,18 90,18', '18,90 54,90 90,90']);
 
     assert.equal(await page.locator('#live-map .route-target').count(), 2);
-    const labelBounds = await page.locator('#live-map .zone-labels text').first().boundingBox();
+    const labelBounds = await page.locator('#live-map .zone-icon').first().boundingBox();
     const targetBounds = await page.locator('#live-map .route-target').first().boundingBox();
     assert.ok(labelBounds.x >= targetBounds.x + targetBounds.width, 'The dock label uses the cell beside the route target');
     assert.deepEqual(await page.locator('#live-map .route-arrow').evaluateAll(arrows => arrows.map(arrow => arrow.getAttribute('transform'))),
@@ -1256,7 +1256,7 @@ test('fits a rectangular plan and identifies narrow zones with their full names'
     await map.waitFor();
     await page.getByText('Nombres de las zonas', { exact: true }).click();
     await page.locator('.plan-zone-key li').filter({ hasText: name }).waitFor();
-    assert.equal(await map.locator('.zone-labels text').first().textContent(), '1');
+    assert.deepEqual(await map.locator('.zone-labels text').allTextContents(), ['▣']);
     for (const width of [1440, 390]) {
         await page.setViewportSize({ width, height: 900 });
         const bounds = await map.boundingBox();
@@ -1269,4 +1269,32 @@ test('fits a rectangular plan and identifies narrow zones with their full names'
     await entry.click();
     assert.equal(await page.locator('#detail-name').textContent(), name);
     assert.equal(await entry.locator('strong').evaluate(node => node.scrollWidth <= node.clientWidth), true);
+});
+
+test('shows only icons in small zones and places full names above icons when space allows', async t => {
+    const { page, warehouse } = await fixture(t);
+    for (const [kind, name, startRow, rows, columns] of [
+        ['dock', 'A', 1, 1, 1],
+        ['charging', 'Cargador de emergencia', 2, 1, 2],
+        ['shelf', 'Estantería central', 3, 3, 4],
+        ['dock', 'Salida', 6, 1, 3],
+        ['charging', 'Carga', 7, 4, 1]
+    ]) await post(`/api/warehouses/${warehouse.id}/zones`, { name, kind, startRow, startColumn: 1, rows, columns });
+    await page.goto(`${baseUrl}/warehouse.html?warehouse=${warehouse.id}`);
+    const groups = page.locator('#live-map .zone-labels g');
+    await groups.first().waitFor();
+    for (const [kind, symbol] of [['dock', '▣'], ['charging', 'ϟ'], ['shelf', '▤']]) {
+        const icons = await page.locator(`#live-map [data-kind="${kind}"] .zone-icon`).allTextContents();
+        assert.ok(icons.length && icons.every(icon => icon === symbol));
+    }
+    for (const name of ['Estantería central', 'Salida', 'Carga']) {
+        const group = groups.filter({ hasText: name });
+        const [label, icon] = await group.locator('text').evaluateAll(nodes => nodes.map(node => {
+            const box = node.getBoundingClientRect();
+            return { center: box.y + box.height / 2, height: box.height };
+        }));
+        assert.ok(label.center + label.height / 2 < icon.center, name);
+    }
+    assert.equal(await groups.locator('text:not(.zone-icon)').count(), 3);
+    assert.equal(await groups.locator('.zone-icon').count(), 5);
 });
