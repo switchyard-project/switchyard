@@ -1,6 +1,6 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
+const { execFileSync, spawn } = require('node:child_process');
 const { once } = require('node:events');
 const { mkdtemp, rm } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
@@ -58,9 +58,18 @@ before(async () => {
     };
 });
 
+async function stopTestApi(api, exited) {
+    if (api.exitCode === null && api.signalCode === null) {
+        // Node terminates the parent abruptly on Windows. Include its local robot processes.
+        if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(api.pid), '/T', '/F'], { windowsHide: true });
+        else api.kill('SIGTERM');
+    }
+    await exited;
+}
+
 after(async () => {
     await browser?.close();
-    if (server && server.exitCode === null) { server.kill('SIGTERM'); await serverExit; }
+    if (server) await stopTestApi(server, serverExit);
     if (directory) await rm(directory, { recursive: true, force: true });
 });
 
@@ -771,7 +780,7 @@ test('sample data, warehouse connections and automatic startup work independentl
             await new Promise(resolve => setTimeout(resolve, 100));
         }
     }
-    t.after(async () => { if (demo.exitCode === null) demo.kill(); await exited; });
+    t.after(() => stopTestApi(demo, exited));
     await startApi(true, false);
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     t.after(() => context.close());
@@ -786,13 +795,13 @@ test('sample data, warehouse connections and automatic startup work independentl
     await page.waitForURL(demoUrl + '/');
     await page.getByRole('link', { name: 'Abrir almacén', exact: true }).click();
     await page.locator('#activity-summary').filter({ hasText: '3 robots · 0 conectados' }).waitFor();
-    assert.doesNotMatch(output, /en espera de tareas/);
+    assert.doesNotMatch(output, /Cliente local iniciado para/);
     await page.getByRole('link', { name: 'Robots', exact: true }).click();
     await page.getByRole('button', { name: 'Conectar clientes locales', exact: true }).click();
     await page.locator('#connections-message').filter({ hasText: 'Conexiones solicitadas' }).waitFor();
     await page.getByRole('link', { name: 'Actividad', exact: true }).click();
     await page.locator('#activity-summary').filter({ hasText: '3 robots · 3 conectados' }).waitFor({ timeout: 15000 });
-    assert.match(output, /en espera de tareas/);
+    assert.equal((output.match(/Cliente local iniciado para/g) ?? []).length, 3);
     await page.getByRole('link', { name: 'Tareas', exact: true }).click();
     await chooseCell(page, 'pickup', 2, 1); await chooseCell(page, 'destination', 2, 2);
     await page.getByRole('button', { name: 'Crear tarea', exact: true }).click();
@@ -836,13 +845,15 @@ test('sample data, warehouse connections and automatic startup work independentl
             body: JSON.stringify({ name: 'Cliente de otro equipo', warehouseId: ownId }) });
         if (!external.ok) throw new Error(await external.text());
     }, { demoId: warehouseId, ownId: ownWarehouseId });
-    demo.kill(); await exited;
+    await stopTestApi(demo, exited);
+    // Forced shutdown cannot persist offline signals. Let the 15-second heartbeat window expire.
+    if (process.platform === 'win32') await new Promise(resolve => setTimeout(resolve, 16000));
     await startApi(false, true);
     await page.goto(`${demoUrl}/warehouse.html?warehouse=${warehouseId}`);
     await page.locator('#activity-summary').filter({ hasText: '3 robots · 2 conectados' }).waitFor({ timeout: 15000 });
     await page.goto(`${demoUrl}/warehouse.html?warehouse=${ownWarehouseId}`);
     await page.locator('#activity-summary').filter({ hasText: '2 robots · 1 conectados' }).waitFor({ timeout: 15000 });
-    assert.equal((output.match(/en espera de tareas/g) ?? []).length, 3);
+    assert.equal((output.match(/Cliente local iniciado para/g) ?? []).length, 3);
     assert.deepEqual(errors, []);
 });
 
@@ -935,7 +946,7 @@ test('changes robot mode from the web and a real manual client executes the task
     const completed = await fetch(`${baseUrl}/api/tasks/${task.id}`).then(response => response.json());
     assert.equal(completed.status, 'completed');
     assert.equal(completed.robotId, robot.id);
-    assert.equal(workerOutput.split(`Robot ${robot.id} en espera`).length - 1, 1, 'Only one local client should start');
+    assert.equal(workerOutput.split(`Cliente local iniciado para ${robot.id}.`).length - 1, 1, 'Only one local client should start');
     await page.goto(`${baseUrl}/robots.html?warehouse=${warehouse.id}`);
     await page.getByRole('combobox', { name: 'Modo de Entrega manual' }).selectOption('automatic');
     await page.locator('.robot-row .form-message[data-state="success"]').waitFor();
