@@ -13,6 +13,12 @@
 *.db-wal
 .env
 .env.*
+*.pfx
+*.p12
+*.key
 TestResults/
 **/TestResults/
 *.trx
+
+# Optional browser test dependencies
+tests/browser/node_modules/

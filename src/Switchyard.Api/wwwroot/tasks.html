@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <script src="/theme.js"></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101820">
+    <meta name="description" content="Crea tareas de transporte y sigue sus asignaciones y entregas en Switchyard.">
+    <title>Tareas · Switchyard</title>
+    <link rel="icon" href="/assets/switchyard-avatar.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/tasks-dashboard.js"></script>
+    <link rel="stylesheet" href="/theme.css">
+    <link rel="stylesheet" href="/operations.css">
+</head>
+<body>
+    <a class="skip-link" href="#main">Saltar al contenido</a>
+    <header class="topbar">
+        <a class="back-link" href="/" aria-label="Volver a almacenes" title="Volver a almacenes">←</a>
+        <a class="brand" href="/" aria-label="Switchyard, inicio">
+            <img src="/assets/switchyard-avatar.svg" width="40" height="40" alt="">
+            <span>switchyard<span class="brand-caption">CADA ROBOT, A SU DESTINO.</span></span>
+        </a>
+        <button id="theme-toggle" class="theme-toggle" type="button" hidden>Modo oscuro</button>
+    </header>
+
+    <main id="main" class="workspace warehouse-workspace">
+        <div class="page-heading">
+            <p class="warehouse-context" id="warehouse-name">Cargando almacén…</p>
+            <h1>Órdenes de transporte</h1>
+        </div>
+        <nav class="section-nav" aria-label="Secciones del almacén">
+            <a data-warehouse-link href="/warehouse.html">Actividad</a>
+            <a data-warehouse-link href="/robots.html">Robots</a>
+            <a data-warehouse-link href="/tasks.html" aria-current="page">Tareas</a>
+            <a data-warehouse-link href="/history.html">Historial</a>
+            <a data-warehouse-link data-permission="manage" hidden href="/design.html">Diseño</a>
+        </nav>
+        <p id="context-error" class="list-error" role="alert" hidden></p>
+        <p id="assignment-guidance" class="scope-note" role="status" hidden></p>
+
+        <div class="dashboard-grid">
+            <section class="register-panel" aria-labelledby="create-heading">
+
+                <h2 id="create-heading">Crear tarea</h2>
+                <p>Indica dónde empieza la entrega y a dónde debe llegar.</p>
+                <form id="task-form">
+                    <p class="field-help">Pulsa cada opción y elige su celda en el plano.</p>
+                    <button class="cell-choice" data-location="pickup" type="button" disabled>Elegir recogida en el plano</button>
+                    <button class="cell-choice" data-location="destination" type="button" disabled>Elegir destino en el plano</button>
+                    <div id="creation-assignment" data-permission="manage">
+                        <label for="assignment-method">Método de asignación</label>
+                        <select id="assignment-method" name="method">
+                            <option value="automatic">Asignación automática</option>
+                            <option value="manual">Asignación manual</option>
+                        </select>
+                        <div id="direct-choice" hidden>
+                            <label for="direct-robot">Robot manual</label>
+                            <select id="direct-robot" name="manualRobotId" aria-describedby="direct-guidance"></select>
+                        </div>
+                        <p id="direct-guidance" class="field-help" role="status"></p>
+                    </div>
+                    <button class="secondary-button" id="cancel-edit" type="button" hidden>Cancelar edición</button>
+                    <button id="create-button" class="primary-button" type="submit" disabled>Crear tarea</button>
+                    <p id="form-message" class="form-message" role="status" aria-live="polite" aria-atomic="true"></p>
+                </form>
+                <div class="registration-note">
+                    <span aria-hidden="true">+</span>
+                    <p>Un robot automático libre puede recoger la tarea. También puedes asignarla manualmente mientras siga pendiente.</p>
+                </div>
+            </section>
+
+            <section class="registry-panel" aria-labelledby="tasks-heading">
+                <div class="registry-heading">
+                    <div>
+                        <h2 id="tasks-heading">Recogidas y entregas <span class="heading-count" id="task-count">—</span></h2>
+                        <p>Trabajo pendiente y en curso. Las entregas terminadas están en Historial.</p>
+                    </div>
+                    <button id="refresh-button" class="secondary-button" type="button" disabled>Actualizar</button>
+                </div>
+                <div class="sync-bar">
+                    <span id="connection-message" role="status">Consultando el servidor…</span>
+                    <span id="last-updated">Sin consulta completada</span>
+                </div>
+                <p id="list-error" class="list-error" role="alert" hidden></p>
+                <div id="loading-state" class="empty-state"><p>Cargando las tareas…</p></div>
+                <div id="empty-state" class="empty-state" hidden>
+                    <img src="/assets/switchyard-avatar.svg" width="64" height="64" alt="">
+                    <h3>Sin tareas pendientes ni en curso</h3>
+                    <p>Crea una tarea con su recogida y destino. Aquí podrás seguir su estado.</p>
+                </div>
+                <div id="task-list" role="list" aria-label="Tareas del servidor"></div>
+                <p class="list-footnote">Consulta automática cada 5 s con la pestaña visible. Ordenadas por identificador, de la primera a la última.</p>
+            </section>
+        </div>
+
+        <section class="assignment-panel" aria-labelledby="assignment-heading">
+            <span class="eyebrow">ELIGE QUIÉN HACE LA ENTREGA</span>
+            <h2 id="assignment-heading">Asignar una tarea</h2>
+            <p>Selecciona una tarea pendiente y un robot sin otra tarea activa en este almacén.</p>
+            <form id="assignment-form" class="assignment-form">
+                <div><label for="assignment-task">Tarea pendiente</label><select id="assignment-task" name="taskId" required disabled><option value="">Cargando tareas…</option></select></div>
+                <div><label for="assignment-robot">Robot disponible</label><select id="assignment-robot" name="robotId" required disabled><option value="">Cargando robots…</option></select></div>
+                <button class="secondary-button" type="submit" disabled>Asignar tarea</button>
+            </form>
+            <p id="assignment-message" role="status" aria-live="polite"></p>
+            <p class="list-footnote">Disponible indica que el robot está libre según las tareas activas. El cliente recoge su asignación en la próxima consulta, tanto en modo manual como automático. Sin comunicación, quedará esperando.</p>
+        </section>
+
+        <aside class="scope-note" aria-label="Seguimiento de las tareas">
+            <span class="scope-label">SEGUIMIENTO DE LA ENTREGA</span>
+            <p><strong>El robot debe estar colocado y conectado para realizar la entrega.</strong> Puedes seguir su recorrido en Actividad. La tarea se completa cuando llega al destino después de recoger la carga.</p>
+        </aside>
+        <noscript><p class="list-error">Necesitas activar JavaScript para crear tareas y consultar la lista.</p></noscript>
+    </main>
+    <footer class="footer"><span>SWITCHYARD</span><p>Una flota, en sintonía.</p></footer>
+
+    <template id="task-template">
+        <article class="task-row" role="listitem">
+            <div class="task-title"><h3></h3><span class="task-status"></span></div>
+            <dl class="task-route">
+                <div><dt>Recogida</dt><dd class="task-pickup"></dd></div>
+                <div><dt>Destino</dt><dd class="task-destination"></dd></div>
+            </dl>
+            <p class="task-assignment">Robot: <span class="task-robot"></span></p>
+        </article>
+    </template>
+</body>
+</html>

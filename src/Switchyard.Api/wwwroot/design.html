@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <script src="/theme.js"></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101820">
+    <meta name="description" content="Dibuja las zonas de tu almacén y consulta sus medidas en Switchyard.">
+    <title>Diseño · Switchyard</title>
+    <link rel="icon" href="/assets/switchyard-avatar.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/warehouse-editor.css">
+    <script type="module" src="/warehouse-dashboard.js"></script>
+    <link rel="stylesheet" href="/theme.css">
+    <link rel="stylesheet" href="/operations.css">
+</head>
+<body>
+    <a class="skip-link" href="#main">Saltar al contenido</a>
+    <header class="topbar">
+        <a class="back-link" href="/" aria-label="Volver a almacenes" title="Volver a almacenes">←</a>
+        <a class="brand" href="/" aria-label="Switchyard, inicio">
+            <img src="/assets/switchyard-avatar.svg" width="40" height="40" alt="">
+            <span>switchyard<span class="brand-caption">CADA ROBOT, A SU DESTINO.</span></span>
+        </a>
+        <button id="theme-toggle" class="theme-toggle" type="button" hidden>Modo oscuro</button>
+    </header>
+    <main id="main" class="workspace warehouse-workspace editor-workspace">
+        <div class="page-heading">
+            <p class="warehouse-context" id="warehouse-name">Cargando almacén…</p>
+            <h1>Diseño del almacén</h1>
+        </div>
+        <nav class="section-nav" aria-label="Secciones del almacén">
+            <a data-warehouse-link href="/warehouse.html">Actividad</a>
+            <a data-warehouse-link href="/robots.html">Robots</a>
+            <a data-warehouse-link href="/tasks.html">Tareas</a>
+            <a data-warehouse-link href="/history.html">Historial</a>
+            <a data-warehouse-link data-permission="manage" hidden href="/design.html" aria-current="page">Diseño</a>
+        </nav>
+        <p id="context-error" class="list-error" role="alert" hidden></p>
+        <div class="editor-layout">
+            <section class="plan-panel" aria-labelledby="list-heading">
+                <div class="plan-heading">
+                    <div><h2 id="list-heading">Plano y zonas</h2><p id="dimensions" class="map-instructions"></p></div>
+                    <span id="zone-count" class="zone-count">— zonas</span>
+                </div>
+                <div class="map-toolbar" role="group" aria-label="Herramientas del plano">
+                    <button id="draw-mode" type="button" aria-pressed="false" disabled>Dibujar zona</button>
+                    <button id="explore-mode" type="button" aria-pressed="true" disabled>Explorar</button>
+                    <button id="cancel-draft" type="button" disabled>Cancelar borrador</button>
+                </div>
+                <p id="map-instructions" class="map-instructions">Carga el plano para empezar.</p>
+                <div id="map-scroll" class="map-scroll" tabindex="0" role="region" aria-label="Plano del almacén" aria-describedby="map-instructions">
+                    <div id="warehouse-map" class="warehouse-map" role="group" aria-label="Zonas del almacén"></div>
+                </div>
+                <div class="map-legend" aria-label="Tipos de zona">
+                    <span class="shelf"><b aria-hidden="true">▤</b> Estantería</span>
+                    <span class="dock"><b aria-hidden="true">▣</b> Bahía</span>
+                    <span class="charging"><b aria-hidden="true">ϟ</b> Carga</span>
+                    <span class="passage"><b aria-hidden="true">□</b> Espacio libre</span>
+                    <span class="robot-legend"><b aria-hidden="true">R</b> Robot</span>
+                </div>
+                <ul id="map-robot-list" class="map-robot-list" aria-label="Posiciones de los robots" hidden></ul>
+                <p id="position-load-error" class="list-error" role="status" hidden>Las posiciones de los robots pueden estar desactualizadas.</p>
+                <p id="drawing-message" class="drawing-message" role="status" aria-live="polite"></p>
+                <div class="plan-sync">
+                    <span id="connection-message" role="status">Consultando…</span>
+                    <button id="refresh-button" type="button" disabled>Actualizar</button>
+                </div>
+                <p id="last-updated" class="plan-timestamp">Sin consulta completada</p>
+                <p id="list-error" class="list-error" role="alert" hidden></p>
+                <div id="loading-state" class="empty-state">Cargando las zonas…</div>
+            </section>
+            <aside class="editor-sidebar" aria-label="Características y nueva zona">
+                <section id="zone-details" class="zone-details" aria-live="polite" aria-labelledby="detail-name" hidden>
+                    <div class="detail-top"><span id="detail-symbol" aria-hidden="true"></span><span class="eyebrow">ZONA SELECCIONADA</span><button id="close-details" type="button" aria-label="Cerrar ficha">×</button></div>
+                    <h2 id="detail-name"></h2>
+                    <p id="detail-kind" class="detail-kind"></p>
+                    <dl>
+                        <div><dt>Dimensiones en planta</dt><dd id="detail-size"></dd></div>
+                        <div><dt>Superficie</dt><dd id="detail-area"></dd></div>
+                        <div><dt>Posición en la cuadrícula</dt><dd id="detail-position"></dd></div>
+                    </dl>
+                    <div class="actions"><button id="edit-zone" type="button">Editar zona</button><button id="delete-zone" class="danger-button" type="button">Borrar zona</button></div><p class="detail-note">Sus medidas no incluyen la altura física.</p>
+                </section>
+                <section class="zone-form-panel" aria-labelledby="create-heading">
+
+                    <h2 id="create-heading">Nueva zona</h2>
+                    <p>Dibuja sobre el plano o escribe sus medidas. Después, guarda.</p>
+                    <form id="zone-form">
+                        <div class="form-field"><label for="kind">¿Qué vas a colocar?</label><select id="kind" name="kind" disabled><option value="shelf">Estantería</option><option value="dock">Bahía</option><option value="charging">Punto de carga</option></select></div>
+                        <div class="form-field"><label for="name">Nombre de la zona</label><input id="name" name="name" required maxlength="60" pattern=".*\S.*" placeholder="Ej. Estantería A" disabled></div>
+                        <div class="coordinate-fields">
+                            <div class="form-field"><label for="columns">Ancho (m)</label><input id="columns" name="columns" type="number" required min="1" max="50" value="1" step="1" aria-describedby="measure-help" disabled></div>
+                            <div class="form-field"><label for="rows">Largo (m)</label><input id="rows" name="rows" type="number" required min="1" max="50" value="1" step="1" aria-describedby="measure-help" disabled></div>
+                        </div>
+                        <p id="measure-help" class="measure-help">Medidas en planta, en metros enteros. Cada celda mide 1 × 1 m.</p>
+                        <details class="position-fields" open>
+                            <summary>Posición en el plano</summary>
+                            <div class="coordinate-fields">
+                                <div class="form-field"><label for="startRow">Fila inicial</label><input id="startRow" name="startRow" type="number" required min="1" max="50" value="1" disabled></div>
+                                <div class="form-field"><label for="startColumn">Columna inicial</label><input id="startColumn" name="startColumn" type="number" required min="1" max="50" value="1" disabled></div>
+                            </div>
+                            <p class="measure-help">Desde 1, arriba a la izquierda. El arrastre rellena estos campos.</p>
+                        </details>
+                        <button class="primary-button" type="submit" disabled>Guardar zona</button>
+                        <p id="form-message" class="form-message" role="status" aria-live="polite"></p>
+                    </form>
+                </section>
+            </aside>
+        </div>
+        <section class="saved-zones" aria-labelledby="saved-heading">
+            <div><h2 id="saved-heading">Zonas del almacén</h2><p>Selecciona una zona aquí o en el plano para ver sus características.</p></div>
+            <p id="empty-state" hidden>Aún no hay zonas. Prueba a dibujar la primera.</p>
+            <div id="zone-list" class="zone-list"></div>
+        </section>
+        <aside class="scope-note"><span class="scope-label">DISTRIBUCIÓN</span><p>El plano guarda la distribución. Selecciona una zona para editarla o borrarla. La API comprueba que las estanterías no cubran robots ni puntos de tareas vigentes.</p></aside>
+        <noscript><p class="list-error">Activa JavaScript para usar el editor de almacenes.</p></noscript>
+    </main>
+    <footer class="footer"><span>SWITCHYARD</span><p>Una flota, en sintonía.</p></footer>
+</body>
+</html>

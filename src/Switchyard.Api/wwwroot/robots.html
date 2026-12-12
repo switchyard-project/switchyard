@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <script src="/theme.js"></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101820">
+    <meta name="description" content="Registra robots y consulta las altas de tu almacén en Switchyard.">
+    <title>Robots · Switchyard</title>
+    <link rel="icon" href="/assets/switchyard-avatar.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/warehouse-editor.css">
+    <script type="module" src="/dashboard.js"></script>
+    <link rel="stylesheet" href="/theme.css">
+    <link rel="stylesheet" href="/operations.css">
+</head>
+<body>
+    <a class="skip-link" href="#main">Saltar al contenido</a>
+    <header class="topbar">
+        <a class="back-link" href="/" aria-label="Volver a almacenes" title="Volver a almacenes">←</a>
+        <a class="brand" href="/" aria-label="Switchyard, inicio">
+            <img src="/assets/switchyard-avatar.svg" width="40" height="40" alt="">
+            <span>switchyard<span class="brand-caption">CADA ROBOT, A SU DESTINO.</span></span>
+        </a>
+        <button id="theme-toggle" class="theme-toggle" type="button" hidden>Modo oscuro</button>
+    </header>
+
+    <main id="main" class="workspace warehouse-workspace">
+        <div class="page-heading">
+            <p class="warehouse-context" id="warehouse-name">Cargando almacén…</p>
+            <h1>Gestión de flota</h1>
+        </div>
+        <nav class="section-nav" aria-label="Secciones del almacén">
+            <a data-warehouse-link href="/warehouse.html">Actividad</a>
+            <a data-warehouse-link href="/robots.html" aria-current="page">Robots</a>
+            <a data-warehouse-link href="/tasks.html">Tareas</a>
+            <a data-warehouse-link href="/history.html">Historial</a>
+            <a data-warehouse-link data-permission="manage" hidden href="/design.html">Diseño</a>
+        </nav>
+        <p id="context-error" class="list-error" role="alert" hidden></p>
+
+
+        <div class="dashboard-grid">
+            <section class="register-panel" aria-labelledby="register-heading">
+
+                <h2 id="register-heading">Registrar robot</h2>
+                <p>Ponle un nombre fácil de reconocer. El identificador se genera automáticamente.</p>
+                <form id="register-form">
+                    <label for="robot-name">Nombre del robot</label>
+                    <input id="robot-name" name="name" placeholder="Ej. Atlas" required maxlength="60"
+                        pattern=".*\S.*" autocomplete="off"
+                        spellcheck="false" aria-describedby="name-help" disabled>
+                    <p id="name-help" class="field-help">De 1 a 60 caracteres. Puede incluir espacios, tildes y minúsculas.</p>
+                    <button id="register-button" class="primary-button" type="submit" disabled>Registrar robot</button>
+                    <p id="form-message" class="form-message" role="status" aria-live="polite" aria-atomic="true"></p>
+                </form>
+                <div class="registration-note">
+                    <span aria-hidden="true">+</span>
+                    <p>El alta queda guardada, aunque cierres esta página o reinicies el servidor.</p>
+                </div>
+            </section>
+
+            <section class="registry-panel" aria-labelledby="registry-heading">
+                <div class="registry-heading">
+                    <div>
+                        <h2 id="registry-heading">Robots registrados <span class="heading-count" id="robot-count">—</span></h2>
+
+                        <div class="actions">
+                            <button id="refresh-button" class="secondary-button" type="button" disabled>Actualizar</button>
+                            <button id="connect-robots" class="secondary-button" type="button" data-permission="manage" disabled>Conectar clientes locales</button>
+                        </div>
+                        <p id="connections-message" class="form-message" role="status" aria-live="polite"></p>
+                    </div>
+                </div>
+                <div class="sync-bar">
+                    <span id="connection-message" role="status">Consultando el servidor…</span>
+                    <span id="last-updated">Sin consulta completada</span>
+                </div>
+                <p id="list-error" class="list-error" role="alert" hidden></p>
+                <div id="loading-state" class="empty-state"><p>Cargando los registros…</p></div>
+                <div id="empty-state" class="empty-state" hidden>
+                    <img src="/assets/switchyard-avatar.svg" width="64" height="64" alt="">
+                    <h3>Sin robots registrados</h3>
+                    <p>Los robots registrados en este almacén aparecerán aquí.</p>
+                </div>
+                <div id="robot-list" class="robot-list" role="list" aria-label="Registros del servidor"></div>
+                <p class="list-footnote">Consulta automática cada 5 s con la pestaña visible. Las fechas se muestran en la hora de tu dispositivo.</p>
+            </section>
+        </div>
+
+
+
+        <aside class="scope-note" aria-label="Alcance del panel">
+            <span class="scope-label">CONEXIÓN</span>
+            <p><strong>Registrado no significa conectado.</strong> La ficha indica si el cliente ha comunicado en los últimos 15 segundos. La primera conexión local requiere una estación de carga. Después puedes desconectar y reiniciar el cliente conservando su tarea y posición. El lanzador está disponible en Desarrollo; los clientes externos se ejecutan en sus propios equipos y aquí puedes revocar su acceso.</p>
+        </aside>
+        <noscript><p class="list-error">Necesitas activar JavaScript para registrar robots y consultar la lista.</p></noscript>
+    </main>
+    <footer class="footer"><span>SWITCHYARD</span><p>Una flota, en sintonía.</p></footer>
+
+    <template id="robot-template">
+        <article class="robot-row" role="listitem">
+            <img class="robot-avatar" src="/assets/robot.svg" width="64" height="64" alt="">
+            <div class="robot-details"><h3></h3><p>Alta: <time></time></p><p class="robot-position"></p><p class="robot-mode"></p><p class="robot-task"></p></div>
+            <span class="record-label">Registrado</span>
+            <div class="robot-actions" data-permission="manage">
+                <label>Asignación de tareas<select class="robot-control-mode">
+                    <option value="automatic">Automático</option><option value="manual">Manual</option>
+                </select></label>
+                <button type="button" class="secondary-button" data-action="place">Colocar en el plano</button>
+                <button type="button" class="secondary-button" data-action="connect">Conectar robot</button>
+                <button type="button" class="secondary-button" data-action="disconnect">Desconectar robot</button>
+                <button type="button" class="secondary-button" data-action="restart">Reiniciar cliente local</button>
+            </div>
+            <p class="form-message" role="status"></p>
+            <details data-permission="manage" class="external"><summary>Conexión externa</summary>
+                <p>La conexión externa permite ejecutar el cliente del robot desde otro dispositivo. Para autenticarse ante el servidor, el cliente necesita una credencial válida.</p>
+                <h4>Instrucciones de conexión</h4>
+                <p class="machine-id"></p>
+                <p>En el otro dispositivo, configura SWITCHYARD_ROBOT_TOKEN con la credencial e inicia el cliente .NET con el ID del robot y la URL HTTPS del servidor. <a href="https://github.com/switchyard-project/switchyard/blob/develop/docs/comandos.md#clientes-robot">Comandos de conexión para el cliente</a></p>
+                <button type="button" class="secondary-button" data-action="credential">Generar credencial</button>
+                <button type="button" class="danger-button" data-action="revoke">Revocar credencial</button>
+            </details>
+            <details data-permission="manage"><summary>Gestión del registro</summary>
+                <button type="button" class="secondary-button" data-action="edit">Editar robot</button>
+                <button type="button" class="danger-button" data-action="delete">Eliminar robot</button>
+            </details>
+        </article>
+    </template>
+</body>
+</html>

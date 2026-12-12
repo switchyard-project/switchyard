@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="176" height="50" viewBox="0 0 176 50" role="img" aria-labelledby="title">
+  <title id="title">Permisos</title>
+  <rect x=".75" y=".75" width="174.5" height="48.5" rx="11" fill="#152631" stroke="#38505D" stroke-width="1.5"/>
+  <g transform="translate(15 13)" color="#63E6BE" fill="none" stroke="#63E6BE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 2 3.5 5.5V11q0 7 8.5 11 8.5-4 8.5-11V5.5L12 2Zm-4 10 2.7 2.7 5.5-6"/>
+  </g>
+  <text x="50" y="31" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="600" fill="#F4F7FB">Permisos</text>
+</svg>

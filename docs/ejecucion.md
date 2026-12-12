@@ -1,135 +1,113 @@
-# Ejecutar Switchyard
+<p align="center">
+  <img src="assets/headers/overview.svg" alt="Switchyard · Guía de Switchyard" width="100%">
+</p>
 
-Puedes dar de alta robots y consultar sus registros desde el panel web o el cliente de consola .NET. El cliente hace una petición HTTP y termina; todavía no simula movimientos ni mantiene una conexión de actividad.
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="36"></a>
+  <a href="README.md"><img src="assets/nav/guide.svg" alt="Guía" height="36"></a>
+  <img src="assets/nav/start.svg" alt="Primera entrega" height="36">
+  <a href="api.md"><img src="assets/nav/api.svg" alt="API REST" height="36"></a>
+  <a href="glosario.md"><img src="assets/nav/glossary.svg" alt="Glosario" height="36"></a>
+</p>
 
-## Requisitos
+# Tu primera entrega
 
-- SDK de **.NET 10**. Puedes comprobarlo con `dotnet --list-sdks`.
-- Acceso a NuGet para la primera restauración de paquetes.
-- Una terminal para la API y otra para el cliente, situadas en la raíz del repositorio.
+Vas a llevar una carga de **Recepción** a **Expedición**. El almacén de ejemplo ya tiene estanterías, tres puntos de carga y tres robots. Puedes seguir el recorrido desde el navegador.
 
-No hace falta instalar un servidor de base de datos: SQLite guarda los datos en un archivo local del servidor. Los proyectos usan el SDK y pueden ejecutarse desde la terminal en macOS, Windows y Linux.
+## Abre el almacén
 
-`global.json` solicita la familia de SDK 10.0 y permite las bandas de características posteriores de esa misma versión (`latestFeature`). No selecciona versiones preliminares. `Directory.Build.props` fija `net10.0`, los tipos anulables y las advertencias como errores para todos los proyectos.
+Necesitas el **SDK de .NET 10** y un navegador. La aplicación incluye el panel y la base de datos. Elige cómo arrancarla.
 
-Los apuntes del tema 01 presentan Visual Studio como herramienta obligatoria del curso. El funcionamiento por terminal está comprobado; confirmar si el profesor exige además usar ese IDE en la entrega es una cuestión académica pendiente. Incluimos una solución `.sln` para poder abrir los proyectos en un entorno compatible con .NET 10.
+- **Desde la terminal**, sigue [los pasos de inicio](comandos.md#iniciar-la-aplicación) y elige el perfil `Switchyard.Demo`.
+- **Desde Visual Studio**, abre `Switchyard.sln`, establece `Switchyard.Api` como proyecto de inicio y compila la solución. Elige el perfil `Switchyard.Demo` e inicia con Ctrl+F5. Usa F5 si quieres depurar.
 
-## 1. Compilar
+Abre [el panel local](http://localhost:5080), entra con la [cuenta de gestor de ejemplo](acceso-y-roles.md#cuentas-de-demostración) y pulsa **Abrir almacén**. En **Actividad** espera a que aparezcan los tres robots conectados.
 
-Desde la raíz:
+> El perfil de ejemplo conserva tus cambios. Si alguien ya ha movido las zonas o desconectado un robot, comprueba el plano antes de seguir.
 
-```bash
-dotnet build Switchyard.sln --configuration Release
-```
+## Crea una tarea
 
-El comando restaura los paquetes necesarios y compila los cuatro proyectos. Las dependencias directas están versionadas en los `.csproj`; los archivos de compilación quedan fuera de Git.
+En **Tareas**, pulsa cada punto para abrir el plano. Las filas se cuentan de arriba abajo y las columnas de izquierda a derecha. Ambas empiezan en 1.
 
-## 2. Arrancar el servidor
+| Punto | Zona | Fila | Columna |
+| --- | --- | ---: | ---: |
+| Recogida | Recepción | 1 | 6 |
+| Entrega | Expedición | 11 | 6 |
 
-```bash
-dotnet run --project src/Switchyard.Api --configuration Release --no-build -- --urls http://localhost:5080
-```
+<p align="center">
+  <img src="assets/transport-order.png" alt="Formulario de Tareas con Recepción (1, 6), Expedición (11, 6) y asignación automática." width="278">
+</p>
 
-Deja esta terminal abierta. La API crea automáticamente el directorio de datos y la tabla si todavía no existen. Abre <http://localhost:5080> en el navegador: verás el panel y, en una base nueva, su estado sin registros. El JSON sigue disponible en <http://localhost:5080/api/robots>.
+Deja **Asignación automática** y pulsa **Crear tarea** una sola vez. Si el panel tarda en responder, actualiza la lista antes de volver a crearla.
 
-El primer `--` separa las opciones de `dotnet run` de los argumentos de la aplicación. `--no-build` reutiliza lo compilado en el paso anterior; si cambias el código, vuelve a compilar.
+## Sigue el recorrido
 
-## 3. Dar de alta un robot
+Vuelve a **Actividad**. En un plano recién preparado, Atlas está a cinco pasos de la recogida y Boreal a seis. Si los tres están libres y conectados, Atlas es el más cercano. Puede recibir la tarea aunque otro robot haya preguntado primero por trabajo.
 
-Desde el panel, escribe `R01` en **Identificador del robot** y pulsa **Registrar robot**. La confirmación indica que el alta está guardada. La lista vuelve a consultar el servidor después de un alta correcta.
+[**Ver el recorrido en el mapa**](README.md) · [Cómo se elige el camino](datos-y-concurrencia.md#bfs-cómo-encuentra-el-camino)
 
-Para demostrar que ambos clientes comparten los datos, deja el panel visible y registra `R02` desde la consola. Aparecerá en una próxima consulta automática, aproximadamente cada cinco segundos si el servidor responde normalmente. **Actualizar** permite consultar antes. Las consultas no se solapan y se omiten mientras hay un alta en curso o la pestaña está oculta; al volver a ella se solicita una actualización.
+1. Pulsa **Atlas** para ver su posición y su objetivo. La flecha apunta primero a Recepción.
+2. Una vez recogida la carga, el objetivo pasa a Expedición. El servidor comprueba cada paso por si cambia el camino.
+3. Al completar la entrega, abre **Historial**. Si el robot queda libre, puede volver a un punto de carga.
 
-Si el servidor falla, se conservan los últimos registros recibidos y aparece un aviso. La hora de la última consulta correcta permite reconocer una vista desactualizada. Si todavía no hubo una consulta correcta, no se muestra un cero que pueda confundirse con una base vacía.
+![Historial de la entrega de Recepción a Expedición con el robot y la hora de finalización.](assets/delivery-history.png)
 
-### Desde el cliente .NET
+## Dos perfiles, las mismas funciones
 
-En otra terminal:
+| Perfil | Datos y comportamiento inicial |
+| --- | --- |
+| Switchyard.Api | Base habitual `data/switchyard.db`, sin ejemplos ni robots lanzados por defecto. Necesita [configurar el primer administrador](comandos.md#primer-administrador) si no hay usuarios. |
+| Switchyard.Demo | Base `data/demo.db`, preparación opcional de almacén y cuentas de ejemplo, y arranque local activado expresamente. |
 
-```bash
-dotnet run --project src/Switchyard.Robot --configuration Release --no-build -- R02 http://localhost:5080
-```
+Ambos ofrecen HTTP local en 5080 y HTTPS en todas las interfaces IPv4 en 7080. Para otro dispositivo hay que preparar la [red y confianza del certificado](red-local.md). Para usar ambos perfiles a la vez, asigna puertos distintos a uno de ellos.
 
-Verás una confirmación con el identificador y la fecha de alta UTC. El cliente termina con código de salida `0`. Usa otro identificador para registrar más robots. Si omites la URL, se utiliza `http://localhost:5080`.
+La base relativa se resuelve desde el directorio de contenido del servidor; al iniciar el proyecto API de la forma habitual queda bajo `src/Switchyard.Api/data`. Si publicas o ejecutas desde otro contexto, comprueba esa raíz. No confundas una base distinta con pérdida de datos.
 
-Un identificador debe tener entre 1 y 32 caracteres: letras ASCII mayúsculas, números, guiones o guiones bajos. El primer carácter debe ser una letra o un número. `R01` y `ROBOT-02_A` son válidos; `r01`, un espacio o `-R01` no lo son. El servidor valida el dato; no lo transforma silenciosamente.
+## Configuración que conviene conocer
 
-El cliente acepta la dirección raíz del servidor, como `http://localhost:5080`, sin rutas, parámetros, fragmentos ni credenciales dentro de la URL.
+| Clave | Qué decide |
+| --- | --- |
+| `Database:Path` | Archivo persistente. Cambiarlo elige otra base, no mueve la anterior. |
+| `Bootstrap:AdminEmail` / `Bootstrap:AdminPassword` | Primera cuenta, solo si aún no hay usuarios. Una configuración parcial o inválida falla con explicación. |
+| `Demo:Enabled` | Preparar ejemplos una vez, solo en Development. |
+| `LocalRobots:AutoStart` | Intentar iniciar los locales habilitados al arrancar en Development. Independiente de los ejemplos. |
+| `Kestrel:Certificates:Default:Path` / `Password` | Certificado propio, si el entorno necesita uno distinto al de desarrollo. |
 
-## 4. Consultar y comprobar la persistencia
+Para crear la primera cuenta, guarda los datos del [administrador en User Secrets](comandos.md#primer-administrador). No hay credenciales de empresa en los perfiles compartidos.
 
-Abre estas direcciones en el navegador:
+## Qué se conserva al actualizar
 
-- <http://localhost:5080/api/robots>: todos los robots, ordenados por identificador.
-- <http://localhost:5080/api/robots/R01>: el registro de `R01`.
+Almacenes, zonas, robots, tareas, cuentas y eventos permanecen en SQLite. El inicializador migra sin vaciar los datos y la preparación de ejemplos respeta el marcador anterior. Una base antigua puede contener ejemplos aunque el perfil normal ya no los prepare; desactivar la demo no los elimina.
 
-Para demostrar que el estado no está solo en memoria:
+Los registros anteriores a los almacenes se vinculan al almacén de respaldo 1; una base nueva no lo crea implícitamente. Los robots anteriores al tipo de cliente se consideran externos para no apropiarse de procesos de otros equipos. Si quieres gestionarlos localmente, prepáralos desde sus fichas. El arranque conjunto solo toma locales habilitados y no deshace paradas voluntarias.
 
-1. Guarda o anota el identificador y la fecha que devuelve la consulta.
-2. Detén la API con `Ctrl+C` en su terminal.
-3. Arráncala de nuevo con **el mismo comando y archivo de datos**.
-4. Consulta `R01`: conserva su identificador y fecha originales.
+## Si algo no sale como esperabas
 
-Con `dotnet run --project src/Switchyard.Api`, la ruta predeterminada es `src/Switchyard.Api/data/switchyard.db`. Las rutas relativas se resuelven desde el directorio de contenido del servidor, no desde el cliente. SQLite puede crear también archivos auxiliares `-wal` y `-shm`; Git los ignora.
+| Síntoma | Qué comprobar |
+| --- | --- |
+| No abre la página | API iniciada, puerto y dirección correctos, certificado disponible y ausencia de otra instancia ocupando el puerto. |
+| No hay almacenes | Puede ser una instalación normal nueva. Entrar como administrador y crear el primero, o elegir la base de ejemplos. |
+| No entra una cuenta de demo | Perfil, base, entorno y si la cuenta fue editada o desactivada. Reiniciar no restablece contraseñas. |
+| Conectar no está disponible | Permiso, Development, cliente compilado y dirección interna utilizable. Un externo conectado se gestiona primero en su equipo o revocando su acceso. |
+| Falta carga inicial | La primera preparación local necesita una zona de carga; las reanudaciones locales conservan su posición. |
+| Hay tarea pero no movimiento | Cliente vivo, asignación, modo, posición y camino libre. Una tarea asignada espera a su robot. |
+| Sale 401 / 403 | Identidad inválida / falta de permiso. Una credencial revocada no se arregla refrescando el mapa. |
+| La depuración parece bloquear todo | Una pausa dentro de una transacción retiene el escritor; otros clientes pueden agotar su espera. |
+| Una lista muestra datos viejos | Mensaje de conexión, pestaña visible y respuesta HTTP. La web conserva el último resultado cuando falla una consulta. |
+| Falla desde otro dispositivo | Nombre del certificado, confianza del dispositivo, HTTPS, DNS y cortafuegos de la LAN. [Guía de red](red-local.md). |
 
-Si publicas la API o la ejecutas desde otro directorio, configura una ruta absoluta para mantener clara la ubicación de los datos.
+**Siguiente paso** · [Explora Diseño, Actividad y los minimapas](interfaz.md)
 
-## 5. Mostrar los errores previstos
+---
 
-| Acción | Resultado |
-| :--- | :--- |
-| Registrar otra vez `R01` | HTTP `409`; el cliente explica que ya existe y termina con salida `1`. La fecha original no cambia. |
-| Registrar `r01` | HTTP `400`; el cliente explica el formato admitido. No se guarda. |
-| Consultar un identificador inexistente | HTTP `404`. |
-| Arrancar el cliente sin la API | Mensaje de conexión fallida y salida `1`. |
-| Pasar una URL incorrecta | Mensaje de uso y salida `1`, antes de hacer la petición. |
-| No recibir respuesta en 10 segundos | El cliente informa del tiempo de espera y termina con salida `1`. |
+<p align="center">
+  <a href="interfaz.md"><img src="assets/nav/panel.svg" alt="Panel web" height="36"></a>
+  <a href="arquitectura.md"><img src="assets/nav/architecture.svg" alt="Arquitectura" height="36"></a>
+  <a href="comandos.md"><img src="assets/nav/terminal.svg" alt="Comandos" height="36"></a>
+</p>
 
-Un error de red o un tiempo de espera no prueba que el servidor no haya guardado el registro. Antes de repetir el alta, consulta el identificador cuando la API vuelva a estar disponible. No hay reintentos automáticos.
-
-## Configuración y otro equipo
-
-Para usar un archivo distinto, por ejemplo en una demostración aislada:
-
-```bash
-dotnet run --project src/Switchyard.Api --configuration Release --no-build -- --urls http://localhost:5080 --Database:Path data/demo.db
-```
-
-También puede configurarse la variable de entorno `Database__Path`; las opciones de línea de comandos tienen prioridad sobre `appsettings.json` y las variables de entorno. Para empezar una demo limpia, usa un nombre de archivo nuevo. No hace falta borrar tus registros anteriores.
-
-Para separar cliente y servidor en dos equipos de una red de prácticas, inicia la API así:
-
-```bash
-dotnet run --project src/Switchyard.Api --configuration Release --no-build -- --urls http://0.0.0.0:5080
-```
-
-En el cliente sustituye `localhost` por la IP o el nombre del equipo servidor, y comprueba que el puerto sea accesible. Para probar el panel en un móvil, conecta ambos dispositivos a la misma red y abre `http://IP-DEL-SERVIDOR:5080` en su navegador, sustituyendo ese nombre por la IP real. No necesitas instalar .NET en el teléfono. La IP del servidor debe ser accesible desde esa red; algunas redes de invitados aíslan los dispositivos. `0.0.0.0` es una dirección de escucha, no el destino que debes pasar al cliente. Cada proceso cliente solo necesita la API; no accede al archivo SQLite.
-
-Esta entrega usa HTTP para la demo local y no implementa autenticación. El identificador no es una contraseña ni prueba la identidad de un robot. El despliegue con acceso público y sus controles de seguridad quedan fuera de este incremento.
-
-## Pruebas y formato
-
-```bash
-dotnet test Switchyard.sln --configuration Release --no-build
-dotnet format Switchyard.sln --verify-no-changes --no-restore
-```
-
-Ejecuta primero la compilación si todavía no la has hecho o si has cambiado código. Las pruebas crean archivos SQLite temporales propios, no necesitan una API arrancada y no utilizan la base de la demo. El workflow [`.github/workflows/dotnet.yml`](../.github/workflows/dotnet.yml) ejecuta restauración, compilación, pruebas y revisión de formato en Linux y Windows para los PR hacia `main` y los cambios integrados en esa rama. Su resultado debe consultarse en cada PR; tener el workflow no configura por sí solo un check obligatorio.
-
-## Comprobar la interfaz
-
-La [segunda funcionalidad](funcionalidades/02-panel-web.md) detalla los escenarios de navegador: teclado, alta desde consola, duplicados, fallo de red y recuperación. Las pruebas .NET comprueban que se sirven los recursos del panel; no ejecutan su JavaScript. La CI actual cubre esas pruebas .NET. La comprobación visual y de interacción se realiza además en navegador y se documenta en el PR.
-
-El frontend no necesita una compilación propia ni dependencias de Node para ejecutarse. `dotnet publish src/Switchyard.Api --configuration Release` incluye `wwwroot` en la publicación; los datos permanecen fuera de esa carpeta pública.
-
-## Si algo no arranca
-
-| Síntoma | Qué revisar |
-| :--- | :--- |
-| `dotnet` no existe o no encuentra un SDK compatible | Instala el SDK 10.0; tener solo el runtime no permite compilar. |
-| El puerto 5080 está ocupado | Usa otro puerto en `--urls` y pasa la misma dirección al cliente. |
-| SQLite no puede abrir el archivo | Revisa la ruta y los permisos de escritura de su directorio. |
-| Aparece `409` al repetir la demo | El registro anterior sigue guardado. Usa otro identificador o un archivo nuevo. |
-| El cliente no conecta desde otro ordenador | `localhost` apunta al propio equipo; utiliza la dirección del servidor y comprueba su puerto. |
-
-El siguiente paso se elegirá en otra issue. Antes de avanzar, ambos deberíamos poder ejecutar y explicar este recorrido completo.
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="31"></a>
+  <a href="README.md"><img src="assets/nav/guide.svg" alt="Guía" height="31"></a>
+  <a href="#"><img src="assets/nav/top.svg" alt="Subir" height="31"></a>
+</p>

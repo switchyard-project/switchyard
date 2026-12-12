@@ -7,12 +7,15 @@ internal static class Program
 {
     private static async Task<int> Main(string[] args)
     {
-        if (args.Length is < 1 or > 2)
+        var mode = args.FirstOrDefault();
+        if (mode is not ("--auto" or "--work") || args.Length is < 2 or > 3)
         {
-            Console.Error.WriteLine("Uso: Switchyard.Robot <ID> [URL del servidor]");
-            Console.Error.WriteLine("Ejemplo: Switchyard.Robot R01 http://localhost:5080");
+            Console.Error.WriteLine("Da de alta el robot desde la web y genera su credencial.");
+            Console.Error.WriteLine("Uso: Switchyard.Robot --auto <ID> [URL del servidor]");
+            Console.Error.WriteLine("Entrega de texto con confirmación: Switchyard.Robot --work <ID> [URL del servidor]");
             return 1;
         }
+        args = args[1..];
 
         var serverAddress = args.Length == 2 ? args[1] : "http://localhost:5080";
         if (!Uri.TryCreate(serverAddress, UriKind.Absolute, out var serverUri)
@@ -26,27 +29,42 @@ internal static class Program
             return 1;
         }
 
-        using var httpClient = new HttpClient
+        if (serverUri.Scheme == Uri.UriSchemeHttp && !serverUri.IsLoopback)
+        {
+            Console.Error.WriteLine("Usa HTTPS para conectar por red. HTTP solo está permitido en el propio equipo.");
+            return 1;
+        }
+        using var handler = new HttpClientHandler { AllowAutoRedirect = false };
+        using var httpClient = new HttpClient(handler)
         {
             BaseAddress = serverUri,
             Timeout = TimeSpan.FromSeconds(10)
         };
+        var token = Environment.GetEnvironmentVariable("SWITCHYARD_ROBOT_TOKEN");
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            Console.Error.WriteLine("Configura SWITCHYARD_ROBOT_TOKEN con la credencial emitida en la ficha del robot.");
+            return 1;
+        }
+        httpClient.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
         var api = new RobotApiClient(httpClient);
 
         try
         {
-            var robot = await api.RegisterAsync(args[0]);
-            Console.WriteLine($"Robot {robot.Id} registrado en {serverUri}.");
-            Console.WriteLine($"Fecha de alta (UTC): {robot.RegisteredAt:O}");
-            return 0;
+            if (mode == "--auto")
+            {
+                return await RunAutomaticAsync(api, args[0]);
+            }
+
+            return await RunTaskAsync(api, args[0]);
         }
-        catch (HttpRequestException exception) when (exception.StatusCode == HttpStatusCode.Conflict)
+        catch (HttpRequestException exception) when (mode == "--auto" && exception.StatusCode == HttpStatusCode.NotFound)
         {
-            Console.Error.WriteLine($"El robot {args[0]} ya está registrado. Puedes consultar su registro en /api/robots/{args[0]}.");
+            Console.Error.WriteLine($"No se encontró el robot {args[0]}. Regístralo antes de esperar asignaciones.");
         }
-        catch (HttpRequestException exception) when (exception.StatusCode == HttpStatusCode.BadRequest)
+        catch (HttpRequestException exception) when (exception.StatusCode == HttpStatusCode.Unauthorized)
         {
-            Console.Error.WriteLine("La API ha rechazado el identificador. Usa 1–32 caracteres: A–Z, 0–9, guion o guion bajo, empezando por una letra o un número.");
+            Console.Error.WriteLine("La credencial ha sido retirada o ya no es válida. El cliente se detiene; solicita una nueva desde su ficha.");
         }
         catch (HttpRequestException exception)
         {
@@ -56,7 +74,8 @@ internal static class Program
         }
         catch (OperationCanceledException)
         {
-            Console.Error.WriteLine("La API no respondió dentro del tiempo de espera de 10 segundos. Consulta el registro antes de repetir el alta.");
+            Console.Error.WriteLine("La API no respondió dentro del tiempo de espera de 10 segundos.");
+            Console.Error.WriteLine("Si recibiste una tarea, consulta su estado antes de repetir la operación.");
         }
         catch (JsonException)
         {
@@ -64,5 +83,59 @@ internal static class Program
         }
 
         return 1;
+    }
+
+    private static async Task<int> RunAutomaticAsync(RobotApiClient api, string robotId)
+    {
+        using var cancellation = new CancellationTokenSource();
+        ConsoleCancelEventHandler cancel = (_, args) =>
+        {
+            args.Cancel = true;
+            cancellation.Cancel();
+        };
+
+        Console.CancelKeyPress += cancel;
+        try
+        {
+            await AutomaticWorker.RunAsync(api, robotId, cancellation.Token);
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            Console.WriteLine($"Robot {robotId} detenido.");
+        }
+        finally
+        {
+            Console.CancelKeyPress -= cancel;
+        }
+
+        return 0;
+    }
+
+    private static async Task<int> RunTaskAsync(RobotApiClient api, string robotId)
+    {
+        var task = await api.ClaimTaskAsync(robotId);
+        if (task is null)
+        {
+            Console.WriteLine("No hay tareas pendientes.");
+            return 0;
+        }
+
+        if (task.PickupCell is not null)
+        {
+            Console.Error.WriteLine($"Ejecuta el robot {robotId} con --auto para recorrer el plano.");
+            return 1;
+        }
+
+        Console.WriteLine($"Tarea {task.Id} asignada a {robotId}: recoger en {task.Pickup} y entregar en {task.Destination}.");
+        Console.WriteLine("Pulsa Intro para confirmar la entrega simulada.");
+        if (Console.ReadLine() is null)
+        {
+            Console.Error.WriteLine($"La tarea {task.Id} sigue asignada. Puedes retomarla al volver a pedir trabajo.");
+            return 1;
+        }
+
+        await api.CompleteTaskAsync(robotId, task.Id);
+        Console.WriteLine($"Tarea {task.Id} completada. Consulta su estado en /api/tasks/{task.Id}.");
+        return 0;
     }
 }

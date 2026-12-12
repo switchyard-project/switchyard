@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="176" height="50" viewBox="0 0 176 50" role="img" aria-labelledby="title">
+  <title id="title">Almacén</title>
+  <rect x=".75" y=".75" width="174.5" height="48.5" rx="11" fill="#152631" stroke="#38505D" stroke-width="1.5"/>
+  <g transform="translate(15 13)" color="#63E6BE" fill="none" stroke="#63E6BE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2 21V8l10-5 10 5v13h-4V11H6v10H2M6 21h12m-12-5h12m-6 0v5m-3-10v5m6-5v5M10 7h4"/>
+  </g>
+  <text x="50" y="31" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="600" fill="#F4F7FB">Almacén</text>
+</svg>

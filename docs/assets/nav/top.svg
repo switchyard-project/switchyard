@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="110" height="50" viewBox="0 0 110 50" role="img" aria-labelledby="title">
+  <title id="title">Subir</title>
+  <rect x=".75" y=".75" width="108.5" height="48.5" rx="11" fill="#152631" stroke="#38505D" stroke-width="1.5"/>
+  <g transform="translate(15 13)" color="#63E6BE" fill="none" stroke="#63E6BE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 3h16M5 13l7-7 7 7M12 6v15"/>
+  </g>
+  <text x="50" y="31" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="600" fill="#F4F7FB">Subir</text>
+</svg>

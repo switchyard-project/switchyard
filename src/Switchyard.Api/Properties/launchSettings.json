@@ -1,0 +1,27 @@
+{
+  "profiles": {
+    "Switchyard.Api": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": true,
+      "launchUrl": "http://localhost:5080",
+      "applicationUrl": "http://localhost:5080;https://0.0.0.0:7080",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    },
+    "Switchyard.Demo": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": true,
+      "launchUrl": "http://localhost:5080",
+      "applicationUrl": "http://localhost:5080;https://0.0.0.0:7080",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Demo__Enabled": "true",
+        "Database__Path": "data/demo.db",
+        "LocalRobots__AutoStart": "true"
+      }
+    }
+  }
+}

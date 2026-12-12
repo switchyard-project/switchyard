@@ -1,3 +1,15 @@
+<p align="center">
+  <img src="assets/headers/project.svg" alt="Switchyard · El proyecto" width="100%">
+</p>
+
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="36"></a>
+  <a href="README.md"><img src="assets/nav/guide.svg" alt="Guía" height="36"></a>
+  <a href="ejecucion.md"><img src="assets/nav/start.svg" alt="Primera entrega" height="36"></a>
+  <a href="api.md"><img src="assets/nav/api.svg" alt="API REST" height="36"></a>
+  <a href="glosario.md"><img src="assets/nav/glossary.svg" alt="Glosario" height="36"></a>
+</p>
+
 # Criterios para escribir el código
 
 Queremos código que podamos entender, modificar y explicar. Tomamos como guía principios de Clean Code: nombres expresivos, responsabilidades claras, funciones pequeñas, tratamiento explícito de errores y pruebas útiles. No se trata de añadir patrones por cumplir una lista.
@@ -14,7 +26,7 @@ Antes de programar, definimos en la issue qué podrá hacer el usuario al termin
 - Cada método hace una operación reconocible. Preferimos condiciones de salida claras y poca anidación.
 - Los comentarios explican motivos o límites que el código no revela; no narran cada instrucción.
 
-El controlador traduce peticiones y respuestas HTTP, el repositorio concentra SQL y el cliente HTTP concentra la comunicación. Cuando exista lógica de coordinación suficiente, se extraerá a sus propias clases. En el registro actual no añadimos una capa de servicios que solo reenviaría llamadas.
+El controlador traduce peticiones y respuestas HTTP, el repositorio concentra SQL y el cliente HTTP concentra la comunicación. La coordinación actual reside en repositorios y en el lanzador; se separará más solo si aparece una responsabilidad que lo justifique. No añadimos una capa de servicios que solo reenvíe llamadas.
 
 En el panel web usamos funciones y variables en `camelCase`, módulos JavaScript y textos de interfaz en español. Separamos comunicación HTTP y manipulación de la página. La validación del formulario mejora la experiencia; la API conserva la validación definitiva.
 
@@ -43,14 +55,21 @@ Las pruebas de concurrencia deben comprobar resultados observables: por ejemplo,
 
 Cada cambio de comportamiento incluye comprobaciones proporcionadas al riesgo. Para HTTP y persistencia preferimos probar el recorrido completo con una base temporal real; para respuestas erróneas del servidor podemos sustituir el transporte del cliente. No escribimos pruebas que solo comprueben que un constructor asigna sus propiedades.
 
-Antes del PR ejecutamos los comandos de [la guía de ejecución](ejecucion.md), revisamos el diff y documentamos resultados y límites. Las advertencias de compilación se tratan como errores y `.editorconfig` mantiene el formato común.
+Antes del PR ejecutamos las [pruebas pertinentes](pruebas.md), revisamos el diff y documentamos resultados y límites. Las advertencias de compilación se tratan como errores y `.editorconfig` mantiene el formato común.
 
-Cada funcionalidad tendrá un documento en `funcionalidades/` con:
+Actualiza la [guía del tema](README.md) con el comportamiento que cambia, sus límites y una forma de comprobarlo. Si afecta a una petición, indica el mensaje, la respuesta y qué se guarda. Enlaza la prueba y explica por qué se eligió esa solución. Las instrucciones de terminal se mantienen en [comandos](comandos.md).
 
-1. Qué hace, qué queda fuera y cómo demostrarla.
-2. Contrato HTTP y estado almacenado, si aplica.
-3. Recorrido de una petición y mapa de clases y métodos.
-4. Decisiones, alternativas descartadas y límites.
-5. Pruebas y preguntas que puedan surgir en la exposición.
+---
 
-La documentación debe permitir razonar sobre el código. Si ninguno de los dos puede explicar una parte, debemos revisarla antes de integrar.
+<p align="center">
+  <a href="comandos.md"><img src="assets/nav/terminal.svg" alt="Comandos" height="36"></a>
+  <a href="pruebas.md"><img src="assets/nav/tests.svg" alt="Pruebas" height="36"></a>
+  <a href="flujo-de-trabajo.md"><img src="assets/nav/team.svg" alt="Colaboración" height="36"></a>
+  <a href="identidad-visual.md"><img src="assets/nav/identity.svg" alt="Identidad" height="36"></a>
+</p>
+
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="31"></a>
+  <a href="README.md"><img src="assets/nav/guide.svg" alt="Guía" height="31"></a>
+  <a href="#"><img src="assets/nav/top.svg" alt="Subir" height="31"></a>
+</p>

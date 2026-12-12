@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+    <head>
+    <script src="/theme.js"></script>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content="#101820" />
+        <meta
+            name="description"
+            content="Gestiona las cuentas y los permisos del equipo de Switchyard."
+        />
+        <title>Usuarios · Switchyard</title>
+        <link
+            rel="icon"
+            href="/assets/switchyard-avatar.svg"
+            type="image/svg+xml"
+        />
+        <link rel="stylesheet" href="/styles.css" />
+        <script type="module" src="/users.js"></script>
+        <link rel="stylesheet" href="/theme.css">
+    <link rel="stylesheet" href="/operations.css">
+</head>
+    <body>
+        <a class="skip-link" href="#main">Saltar al contenido</a>
+        <header class="topbar">
+            <a class="back-link" href="/" aria-label="Volver a almacenes" title="Volver a almacenes">←</a>
+            <a class="brand" href="/" aria-label="Switchyard, inicio">
+                <img
+                    src="/assets/switchyard-avatar.svg"
+                    width="40"
+                    height="40"
+                    alt=""
+                />
+                <span
+                    >switchyard<span class="brand-caption"
+                        >CADA ROBOT, A SU DESTINO.</span
+                    ></span
+                >
+            </a>
+            <button id="theme-toggle" class="theme-toggle" type="button" hidden>Modo oscuro</button>
+    </header>
+
+    <main id="main" class="workspace admin-workspace">
+        <div class="page-heading">
+            <div>
+                <h1>Administración de usuarios</h1>
+                <p class="intro">Asigna a cada persona los almacenes en los que trabaja.</p>
+            </div>
+        </div>
+        <div class="dashboard-grid">
+            <section class="register-panel" aria-labelledby="user-form-title">
+                <span class="panel-tag">ACCESO AL EQUIPO</span>
+                <h2 id="user-form-title">Nueva cuenta</h2>
+                <form id="user-form">
+                    <div class="form-field">
+                        <label for="name">Nombre</label>
+                        <input name="name" id="name" required maxlength="60" autocomplete="name">
+                    </div>
+                    <div class="form-field">
+                        <label for="email">Correo</label>
+                        <input name="email" id="email" type="email" required maxlength="254" autocomplete="email">
+                    </div>
+                    <div class="form-field">
+                        <label for="password">Contraseña inicial o nueva</label>
+                        <input name="password" id="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" aria-describedby="password-help">
+                        <p id="password-help" class="field-help">Al menos 12 caracteres. Al editar, déjala vacía para conservarla.</p>
+                    </div>
+                    <div class="form-field">
+                        <label for="role">Rol</label>
+                        <select name="role" id="role">
+                            <option value="employee">Empleado</option>
+                            <option value="manager">Gestor de almacén</option>
+                            <option value="admin">Administrador informático</option>
+                        </select>
+                    </div>
+                    <fieldset id="user-warehouses" class="user-warehouses">
+                        <legend>Almacenes autorizados</legend>
+                    </fieldset>
+                    <label class="checkbox-label"><input type="checkbox" name="active" checked> Cuenta activa</label>
+                    <div class="actions">
+                        <button class="primary-button" type="submit">Guardar cuenta</button>
+                        <button class="secondary-button" type="button" id="new-user">Nueva cuenta</button>
+                    </div>
+                    <p id="user-message" class="form-message" role="status"></p>
+                </form>
+            </section>
+            <section class="registry-panel" aria-labelledby="team-heading">
+                <div class="registry-heading"><div><h2 id="team-heading">Equipo</h2>
+                    <p>Personas con acceso a Switchyard.</p></div></div>
+                <div id="users-list"></div>
+            </section>
+        </div>
+    </main>
+    <footer class="footer">
+            <span>SWITCHYARD</span>
+            <p>Una flota, en sintonía.</p>
+        </footer>
+    </body>
+</html>

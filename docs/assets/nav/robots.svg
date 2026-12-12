@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="176" height="50" viewBox="0 0 176 50" role="img" aria-labelledby="title">
+  <title id="title">Robots</title>
+  <rect x=".75" y=".75" width="174.5" height="48.5" rx="11" fill="#152631" stroke="#38505D" stroke-width="1.5"/>
+  <g transform="translate(15 13)" color="#63E6BE" fill="none" stroke="#63E6BE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 6V3m-2 0h4M2 11v4m20-4v4M8 19v2m8-2v2"/><rect x="4" y="6" width="16" height="13" rx="4"/><rect x="7" y="10" width="10" height="5" rx="2.5"/><path d="M10 12.5h.1m3.9 0h.1" stroke-width="2.3"/>
+  </g>
+  <text x="50" y="31" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="600" fill="#F4F7FB">Robots</text>
+</svg>

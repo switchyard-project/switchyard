@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="176" height="50" viewBox="0 0 176 50" role="img" aria-labelledby="title">
+  <title id="title">Colaboración</title>
+  <rect x=".75" y=".75" width="174.5" height="48.5" rx="11" fill="#152631" stroke="#38505D" stroke-width="1.5"/>
+  <g transform="translate(15 13)" color="#FFBF69" fill="none" stroke="#FFBF69" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 7v10M18 7c0 7-12 2-12 10"/><circle cx="6" cy="4.5" r="2.5"/><circle cx="18" cy="4.5" r="2.5"/><circle cx="6" cy="19.5" r="2.5"/>
+  </g>
+  <text x="50" y="31" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="600" fill="#F4F7FB">Colaboración</text>
+</svg>

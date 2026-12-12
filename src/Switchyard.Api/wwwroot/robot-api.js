@@ -1,60 +1,61 @@
+import { requestJson } from "./http-client.js";
+
 const robotsUrl = "/api/robots";
-const timeoutMilliseconds = 10000;
+const errorMessages = {
+    400: "Escribe un nombre entre 1 y 60 caracteres.",
+    409: "El identificador ya se ha utilizado o el almacén ha dejado de existir."
+};
 
-async function requestJson(options = {}) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), timeoutMilliseconds);
-
-    try {
-        const response = await fetch(robotsUrl, { ...options, cache: "no-store", signal: controller.signal });
-        if (response.status === 409) {
-            throw new Error("Ese identificador ya está registrado. Elige otro o consulta la lista.");
-        }
-        if (response.status === 400) {
-            throw new Error("Revisa el identificador: usa de 1 a 32 caracteres A–Z, 0–9, guion o guion bajo, empezando por una letra o un número.");
-        }
-        if (!response.ok) {
-            throw new Error(`El servidor respondió con un error (HTTP ${response.status}). Inténtalo de nuevo más tarde.`);
-        }
-        return await response.json();
-    } catch (error) {
-        if (error.name === "AbortError") {
-            throw new Error("El servidor no respondió en 10 segundos.");
-        }
-        if (error instanceof TypeError) {
-            throw new Error("No se pudo contactar con el servidor. Comprueba la conexión.");
-        }
-        if (error instanceof SyntaxError) {
-            throw new Error("La respuesta del servidor no se puede interpretar.");
-        }
-        throw error;
-    } finally {
-        clearTimeout(timeout);
-    }
+function isPosition(value) {
+    return value && [value.row, value.column].every(coordinate =>
+        Number.isInteger(coordinate) && coordinate >= 1 && coordinate <= 50);
 }
 
 function isRobot(value) {
     return value !== null && typeof value === "object"
         && typeof value.id === "string" && /^[A-Z0-9][A-Z0-9_-]{0,31}$/.test(value.id)
-        && typeof value.registeredAt === "string" && Number.isFinite(Date.parse(value.registeredAt));
+        && typeof value.registeredAt === "string" && Number.isFinite(Date.parse(value.registeredAt))
+        && (value.position == null || isPosition(value.position));
 }
 
-export async function getRobots() {
-    const robots = await requestJson();
-    if (!Array.isArray(robots) || !robots.every(isRobot)) {
+export async function getRobots(warehouseId = 1) {
+    const robots = await requestJson(`${robotsUrl}?warehouseId=${warehouseId}`, {}, errorMessages);
+    if (!Array.isArray(robots) || !robots.every(robot => isRobot(robot) && robot.warehouseId === warehouseId)) {
         throw new Error("La respuesta del servidor no contiene una lista de robots válida.");
     }
     return robots;
 }
 
-export async function registerRobot(id) {
-    const robot = await requestJson({
+export async function setRobotPosition(id, row, column) {
+    const position = await requestJson(`${robotsUrl}/${encodeURIComponent(id)}/position`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ row, column })
+    }, {
+        400: "Elige una fila y una columna dentro del almacén.",
+        404: "No se encontró ese robot. Actualiza la lista.",
+        409: "Esa celda está ocupada o el robot está conectado. Solo se recolocan robots desconectados."
+    });
+    if (!isPosition(position) || position.row !== row || position.column !== column) {
+        throw new Error("El servidor no devolvió la posición esperada.");
+    }
+    return position;
+}
+
+export async function registerRobot(name, warehouseId = 1) {
+    const robot = await requestJson(robotsUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id })
-    });
-    if (!isRobot(robot) || robot.id !== id) {
+        body: JSON.stringify({ name, warehouseId })
+    }, errorMessages);
+    if (!isRobot(robot) || robot.warehouseId !== warehouseId || robot.name !== name.trim()) {
         throw new Error("El servidor no devolvió el registro esperado.");
     }
     return robot;
+}
+
+export async function setRobotControlMode(id, controlMode) {
+    return requestJson(`${robotsUrl}/${encodeURIComponent(id)}/control-mode`, {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ controlMode })
+    }, { 400: "Elige modo manual o automático.", 404: "No se encontró ese robot. Actualiza la lista." });
 }

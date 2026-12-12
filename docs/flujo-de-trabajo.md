@@ -1,174 +1,95 @@
-# Cómo trabajamos en Switchyard
+<p align="center">
+  <img src="assets/headers/project.svg" alt="Switchyard · El proyecto" width="100%">
+</p>
 
-Queremos que cualquiera pueda abrir el repositorio y entender qué estamos haciendo, quién se encarga y por qué se tomó cada decisión. Esta guía es el acuerdo de trabajo del equipo y el punto de partida para nuevos colaboradores y asistentes de IA.
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="36"></a>
+  <a href="README.md"><img src="assets/nav/guide.svg" alt="Guía" height="36"></a>
+  <a href="ejecucion.md"><img src="assets/nav/start.svg" alt="Primera entrega" height="36"></a>
+  <a href="api.md"><img src="assets/nav/api.svg" alt="API REST" height="36"></a>
+  <a href="glosario.md"><img src="assets/nav/glossary.svg" alt="Glosario" height="36"></a>
+</p>
 
-El recorrido habitual será **issue → rama → commits → pull request → revisión → integración en `main`**. También se aplica a documentación, correcciones y configuración del repositorio.
+# Cómo trabajamos
 
-## Un equipo de dos
+Cada cambio empieza con una *issue* que describe el problema. Una rama separa el trabajo en curso y un *pull request* (PR) permite revisar el cambio antes de integrarlo.
 
-Cada tarea tendrá una persona responsable y la otra revisará el resultado. No fijamos que uno haga siempre el servidor y el otro la interfaz: ambos debemos entender la aplicación y poder defenderla delante del profesor.
-
-| Integrante | Cuenta de GitHub | Papel en cada tarea |
-| :--- | :--- | :--- |
-| Marcos | [@mglezz](https://github.com/mglezz) | Responsable o revisor, según la issue. |
-| Carlos | [@carlosvaldesbarquin](https://github.com/carlosvaldesbarquin) | Responsable o revisor, según la issue. |
-
-El reparto real vive en las **issues**, no en esta tabla. Usamos el campo **Assignees** para indicar quién responde de la tarea. Ambas cuentas tienen acceso al repositorio. No asignamos trabajo al compañero sin haberlo acordado; la revisión se solicita en el PR.
-
-## 1. Definir la tarea antes de empezar
-
-Antes de cambiar archivos, buscamos si ya existe una issue que cubra el trabajo. Si no existe, la creamos con la plantilla de tarea o de error disponible en GitHub.
-
-Una issue útil cuenta el problema, el resultado esperado, el alcance y cómo sabremos que está terminada. También indica responsable, revisor previsto y dependencias. Por ejemplo, «Registrar un robot a través de la API» es más fácil de implementar y revisar que «Hacer el backend».
-
-Los criterios de aceptación deben poder comprobarse. «La API funciona bien» es demasiado ambiguo; «Un cliente .NET registra su identificador y el servidor lo conserva en la base de datos» describe un resultado concreto.
-
-Para seguir el progreso usamos estas situaciones:
-
-| Situación | Cómo se reconoce |
-| :--- | :--- |
-| Pendiente | Issue abierta con alcance definido. |
-| En curso | Responsable asignado y rama enlazada en la descripción de la issue o mediante un PR en borrador. |
-| En revisión | PR listo para revisar y revisión solicitada al compañero. |
-| Bloqueada | La descripción de la issue explica el impedimento y qué hace falta para continuar. |
-| Terminada | Cambio integrado en `main`, criterios cumplidos e issue cerrada. |
-
-No hace falta un tablero para empezar. Si más adelante usamos GitHub Projects o etiquetas, deberán reflejar estas mismas situaciones.
-
-## 2. Trabajar en una rama por tarea
-
-`main` es la versión compartida y debe conservarse en un estado coherente. El trabajo nuevo sale de una copia actualizada de `main` y vuelve mediante un pull request. No necesitamos una rama `develop` ni ramas permanentes por persona.
-
-Nombramos las ramas así:
-
-```text
-<tipo>/<numero-de-issue>-<descripcion-breve>
+```mermaid
+flowchart LR
+  I["Issue"] --> R["Rama de tarea"] --> P["PR y revisión"] --> D["develop"] -->|Otro PR revisado| M["main"]
+    classDef mint fill:#63E6BE,color:#101820,stroke:#38505D,stroke-width:1.5px
+    classDef blue fill:#7CB8FF,color:#101820,stroke:#38505D,stroke-width:1.5px
+    classDef amber fill:#FFBF69,color:#101820,stroke:#38505D,stroke-width:1.5px
+    class D,M mint
+    class I,R blue
+    class P amber
 ```
 
-Usamos minúsculas, palabras en inglés y guiones, sin espacios ni tildes. Ejemplos **ficticios**, que deben sustituirse por issues reales:
+El historial sirve para saber qué se hizo y por qué; la documentación explica cómo funciona la versión actual.
 
-```text
-feat/12-register-robots
-fix/18-prevent-duplicate-reservations
-docs/23-document-demo-setup
-```
+## Responsables
 
-Con el árbol de trabajo limpio y la issue ya creada, el inicio sería:
+| Persona | Cuenta | Acuerdo |
+| --- | --- | --- |
+| Marcos | [mglezz](https://github.com/mglezz) | Responsable o revisor según la entrega. |
+| Carlos | [carlosvaldesbarquin](https://github.com/carlosvaldesbarquin) | Responsable o revisor según la entrega. |
 
-```bash
-git switch main
-git pull --ff-only origin main
-git switch -c feat/12-register-robots
-```
+La issue lleva el responsable real. No se asigna trabajo al compañero sin acordarlo y la aprobación del PR corresponde al compañero que revisa el cambio.
 
-Antes de cambiar de rama, revisamos `git status`. Si hay trabajo pendiente, lo conservamos y aclaramos a qué tarea pertenece; no lo borramos ni lo mezclamos con otra entrega. En una rama compartida, incorporamos los cambios de `origin/main` mediante merge para evitar reescribir los commits del compañero. No hacemos force push sobre `main` ni sobre ramas compartidas.
+## Una entrega revisable
 
-## 3. Escribir commits que cuenten el cambio
+1. Consultar el estado de la copia local y conservar cambios ajenos.
+2. Buscar o crear una issue concreta: problema, resultado esperado, alcance y criterios comprobables.
+3. Crear una rama desde develop actualizado. Su nombre tiene tipo, issue y descripción breve en inglés, por ejemplo `docs/86-visual-project-guide`.
+4. Hacer cambios coherentes, comprobarlos y revisar el diff.
+5. Publicar commits y PR hacia develop usando la plantilla del repositorio. Solicitar revisión del compañero y resolver sus observaciones.
+6. Integrar solo con revisión humana y autorización. Tras validar en develop, cerrar la issue indicando que aún no está publicada en main.
+7. Promocionar a main mediante otro PR revisado; después retirar ramas de tarea que no tengan dependencias.
 
-Usamos [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) y añadimos una regla propia: **cada commit de trabajo debe referenciar una issue real en el título**, con el sufijo `[refs #numero]`. Así la relación con la tarea se ve directamente en el historial, sin desplegar el mensaje. Una referencia únicamente en el cuerpo no cumple esta regla.
+No se hace force push sobre ramas compartidas ni se borran datos o trabajo ajeno. Las excepciones de las primeras entregas fueron históricas; no autorizan saltarse el flujo actual.
 
-Los mensajes de commit y los títulos de PR van en inglés, con una descripción breve en imperativo. Las issues, las explicaciones de los PR y la documentación van en español. Así mantenemos un historial consistente y una conversación cómoda para el equipo.
+## Títulos y referencias
 
-```text
-feat(api): register robots with persistent identifiers [refs #12]
+Usamos Conventional Commits en inglés y referencia real a la issue **en el título**, al final. Las explicaciones del PR van en español. Ejemplo de esta tarea:
 
-Store robot registrations so clients can reconnect with the same identity.
+> docs(project): guide readers through a simulated delivery [refs #86]
 
-```
+El tipo expresa intención: feat añade capacidad, fix corrige, docs documenta, test prueba, refactor reorganiza sin cambiar comportamiento. El ámbito indica el componente. Los cambios incompatibles usan el marcador de Conventional Commits y explican su migración.
 
-Si un cambio está relacionado con varias issues, indicamos sus números en el mismo sufijo, por ejemplo `[refs #12, #18]`. Los números de los ejemplos deben sustituirse por issues reales.
+En un PR de tarea hacia develop se usa `Refs: #86` para esta issue; en otras entregas se sustituye por su número. Las palabras de cierre automático se reservan para promociones a la rama predeterminada cuando la issue todavía esté abierta. Publicar una rama no equivale a integrar ni publicar en main.
 
-| Tipo | Cuándo usarlo |
-| :--- | :--- |
-| `feat` | Añadir una capacidad nueva. |
-| `fix` | Corregir un fallo. |
-| `docs` | Cambiar documentación o recursos explicativos. |
-| `refactor` | Reorganizar código sin cambiar su comportamiento. |
-| `test` | Añadir o ajustar pruebas. |
-| `perf` | Mejorar el rendimiento. |
-| `build` | Cambiar compilación o dependencias. |
-| `ci` | Cambiar automatizaciones de integración. |
-| `chore` | Mantenimiento que no encaje en los tipos anteriores. |
+## Dependencias entre entregas
 
-El ámbito entre paréntesis identifica la parte afectada, por ejemplo `api`, `robot`, `simulation`, `db` o `repo`. Un cambio incompatible usa `!` y un pie `BREAKING CHANGE:` que explique qué deben adaptar sus consumidores.
+Si una tarea necesita otra todavía pendiente, puede partir de su rama y abrir el PR hacia ella, explicándolo. Cuando la primera se integre, se incorpora origin/develop mediante merge y se cambia la base del segundo PR a develop. Se revisan de nuevo diff y CI. No se integra una tarea dependiente dentro de la rama del requisito como atajo.
 
-Cada commit debe agrupar un cambio que tenga sentido por sí mismo. Evitamos mensajes como `cambios`, `fix stuff` o `final final`, y no mezclamos una funcionalidad con una limpieza ajena a la tarea. Tampoco añadimos contraseñas, tokens, archivos locales de configuración privada ni resultados de compilación.
+## Qué revisamos
 
-Antes de confirmar, revisamos lo que vamos a incluir:
+- El comportamiento cumple lo acordado, incluidos errores y concurrencia relevantes.
+- Quien revisa puede seguir los cambios y entender las decisiones.
+- No hay secretos, archivos generados innecesarios ni trabajo sin relación.
+- Las pruebas pertinentes pasan; los resultados no ejecutados se identifican como pendientes.
+- La guía afectada describe el comportamiento final y los comandos están centralizados.
+- Si cambió comportamiento tras una aprobación, se pide nueva revisión.
 
-```bash
-git diff
-git add ruta/al/archivo
-git diff --cached
-git diff --cached --check
-git commit -m "feat(api): register robots with persistent identifiers [refs #12]"
-```
+El [workflow](../.github/workflows/dotnet.yml) comprueba compilación, tests y formato en Linux/Windows y navegador en Linux. Una guía no activa por sí sola la protección de ramas: hay que comprobar su configuración en GitHub. No damos por existente una protección solo porque la recomendemos.
 
-Las rutas y el número de estos ejemplos son orientativos. Seleccionamos los archivos de nuestra tarea; no incorporamos cambios del compañero por accidente. Conservamos la autoría real configurada en Git y no atribuimos revisiones ni contribuciones a personas que no las hayan realizado.
+## Mantener la documentación
 
-## 4. Abrir un pull request por entrega
+Actualizar la guía por tema en [el índice](README.md), no añadir otra crónica numerada que la contradiga. Un cambio relevante debe dejar claro qué hace, cómo seguirlo en código, qué prueba lo comprueba y qué queda fuera. La historia de decisiones anteriores permanece en Git y en las issues.
 
-Publicamos la rama y abrimos un PR hacia `main`. Si la implementación sigue en marcha, lo abrimos en borrador. Cada PR debe cubrir una tarea acotada; si una issue resulta demasiado grande, la dividimos en tareas menores enlazadas.
+Para una entrega documental, comprobar enlaces, anclas, diagramas, nombres de métodos, rutas y coherencia de ejemplos. Para código, usar la compilación, formato y pruebas correspondientes.
 
-```bash
-git push -u origin feat/12-register-robots
-```
+---
 
-El título sigue el formato de los commits, incluido el sufijo `[refs #numero]` con la issue de trabajo. El número de un PR no sustituye a la referencia a su issue. La descripción usa la plantilla del repositorio para explicar qué cambia, cómo se comprobó y qué limitaciones quedan. Los cambios visuales incluyen una captura o ilustración cuando ayude a revisarlos.
+<p align="center">
+  <a href="comandos.md"><img src="assets/nav/terminal.svg" alt="Comandos" height="36"></a>
+  <a href="pruebas.md"><img src="assets/nav/tests.svg" alt="Pruebas" height="36"></a>
+  <a href="criterios-de-codigo.md"><img src="assets/nav/standards.svg" alt="Criterios" height="36"></a>
+  <a href="identidad-visual.md"><img src="assets/nav/identity.svg" alt="Identidad" height="36"></a>
+</p>
 
-Usamos `Closes #12` en la descripción cuando el PR completa la issue. GitHub la cerrará al integrar el PR en la rama predeterminada, que aquí es `main`. Si solo aporta una parte, usamos `Refs: #12` y mantenemos la issue abierta. Reservamos las palabras de cierre para el PR, en lugar de cerrar tareas desde commits intermedios. [Referencia de GitHub](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue).
-
-No dejamos números de ejemplo ni apartados vacíos en un PR listo para revisar. Solicitamos la revisión del compañero y esperamos su aprobación antes de integrar. Una revisión automática o de IA puede ayudar, pero no sustituye esa revisión humana.
-
-## 5. Revisar e integrar
-
-Quien revisa comprueba el comportamiento y sus límites, además de leer el código. Prestará especial atención a solicitudes simultáneas, persistencia y desconexiones cuando el cambio afecte a esos aspectos.
-
-Para considerar una entrega terminada:
-
-- Cumple los criterios de aceptación de la issue.
-- Se han ejecutado las comprobaciones apropiadas y se indica su resultado real en el PR.
-- La documentación explica los cambios de uso o de arquitectura relevantes.
-- No contiene secretos, archivos generados innecesarios ni cambios ajenos.
-- El compañero ha aprobado la versión vigente y se han resuelto sus observaciones.
-- Los controles automatizados exigidos pasan, cuando existan.
-
-Si se modifica el comportamiento después de una aprobación, se solicita una nueva revisión. La integración habitual será **Squash and merge**: un commit por PR en `main`. Antes de confirmar el squash, revisamos que su título conserve `[refs #numero]` con la issue de trabajo. Si se acuerda una integración mediante merge, su commit también debe incluir ese sufijo en el título.
-
-Después de integrar, comprobamos que la issue se haya cerrado si correspondía, eliminamos la rama remota terminada y actualizamos nuestra copia local de `main`. No cerramos una tarea únicamente porque se haya subido una rama.
-
-## Validar sin inventar resultados
-
-Las comprobaciones dependen del cambio. En documentación revisamos enlaces, ejemplos y gráficos. Para el código actual ejecutamos:
-
-```bash
-dotnet build Switchyard.sln --configuration Release
-dotnet test Switchyard.sln --configuration Release --no-build
-dotnet format Switchyard.sln --verify-no-changes --no-restore
-```
-
-El [workflow de .NET](../.github/workflows/dotnet.yml) repite compilación, pruebas y formato en Linux y Windows al abrir un PR hacia `main` y al actualizar esa rama. Revisamos sus resultados antes de integrar. Los cambios en API o persistencia necesitan comprobar la integración; los de coordinación, los conflictos entre clientes. La [guía de ejecución](ejecucion.md) permite repetir la demo con procesos independientes.
-
-No escribimos «tests OK» si no se han ejecutado. Si algo no puede verificarse, indicamos qué falta y por qué. Las decisiones importantes de arquitectura se recogen en `docs/`, con su motivo y sus consecuencias, para que no dependan de recordar una conversación.
-
-## Contexto para asistentes de IA
-
-[AGENTS.md](../AGENTS.md) contiene las instrucciones de entrada para trabajar en este repositorio. Una IA debe leer esta guía, revisar el estado local y consultar la issue antes de empezar; respetar el alcance y la autoría; y dejar un resumen de lo cambiado, lo verificado y lo pendiente.
-
-La persona responsable sigue siendo responsable del resultado. Antes de integrar código generado, debemos poder explicar qué hace y por qué está ahí. Si falta contexto, se registra la duda y se evita presentar suposiciones como decisiones del equipo.
-
-## Qué está preparado y qué queda por configurar
-
-El repositorio incluye esta guía, `AGENTS.md`, plantillas de issues y PR, y un workflow de compilación, pruebas y formato. **Estos archivos orientan y comprueban el trabajo; por sí solos no bloquean pushes ni obligan a revisar.**
-
-Queda pendiente verificar o configurar en GitHub la protección de `main`: PR obligatorio, al menos una aprobación del compañero, resolución de conversaciones y revisión renovada tras cambios. Los checks de Linux y Windows deben seleccionarse como obligatorios en esa configuración para impedir integrar con fallos. No damos por activada ninguna de estas protecciones solo por incluir el workflow. [Referencia sobre ramas protegidas](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches).
-
-### Excepción de la entrega inicial
-
-El 25 de noviembre de 2026, el propietario autorizó expresamente subir la documentación inicial directamente a `main`, sin PR. El trabajo se sigue en la [issue #1](https://github.com/mglezz/switchyard/issues/1) y sus commits deben referenciarla. Esta excepción solo cubre esa entrega; no autoriza futuros cambios directos en `main`.
-
-### Corrección puntual de los títulos publicados
-
-Ese mismo día, el propietario pidió que las referencias aparecieran en los títulos y que se corrigieran los commits existentes. Se actualizaron los mensajes de las entregas #1 y #2 y del commit de integración del PR #3. Se conservaron los árboles de archivos, la autoría y la estructura de padres, con una copia local del historial anterior y una publicación condicionada a que las ramas remotas no hubieran avanzado.
-
-Cambiar el mensaje cambia el identificador del commit; una firma criptográfica del commit anterior no se puede trasladar al nuevo. Las copias locales basadas en el historial anterior deben sincronizarse con cuidado, conservando antes cualquier trabajo pendiente. Esta excepción no cambia la regla habitual de evitar reescrituras en `main` o ramas compartidas. La actualización de esta guía se sigue en la [issue #4](https://github.com/switchyard-project/switchyard/issues/4).
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="31"></a>
+  <a href="README.md"><img src="assets/nav/guide.svg" alt="Guía" height="31"></a>
+  <a href="#"><img src="assets/nav/top.svg" alt="Subir" height="31"></a>
+</p>

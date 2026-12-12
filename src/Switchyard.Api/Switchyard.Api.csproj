@@ -1,6 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup><UserSecretsId>switchyard-local-development</UserSecretsId></PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.12" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
     <ProjectReference Include="../Switchyard.Contracts/Switchyard.Contracts.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Switchyard.Robot/Switchyard.Robot.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <Target Name="CopyLocalRobot" AfterTargets="Build">
+    <ItemGroup><LocalRobotFile Include="../Switchyard.Robot/bin/$(Configuration)/net10.0/*.dll;../Switchyard.Robot/bin/$(Configuration)/net10.0/*.deps.json;../Switchyard.Robot/bin/$(Configuration)/net10.0/*.runtimeconfig.json" /></ItemGroup>
+    <Copy SourceFiles="@(LocalRobotFile)" DestinationFolder="$(OutDir)robots" SkipUnchangedFiles="true" />
+  </Target>
 </Project>

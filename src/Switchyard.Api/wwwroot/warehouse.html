@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <script src="/theme.js"></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101820">
+    <meta name="description" content="Consulta la actividad y los recorridos de los robots de tu almacén.">
+    <title>Actividad · Switchyard</title>
+    <link rel="icon" href="/assets/switchyard-avatar.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/warehouse-editor.css">
+    <script type="module" src="/activity.js"></script>
+    <link rel="stylesheet" href="/theme.css">
+    <link rel="stylesheet" href="/operations.css">
+</head>
+<body class="activity-page">
+    <a class="skip-link" href="#main">Saltar al contenido</a>
+    <header class="topbar">
+        <a class="back-link" href="/" aria-label="Volver a almacenes" title="Volver a almacenes">←</a>
+        <a class="brand" href="/" aria-label="Switchyard, inicio">
+            <img src="/assets/switchyard-avatar.svg" width="40" height="40" alt="">
+            <span>switchyard<span class="brand-caption">CADA ROBOT, A SU DESTINO.</span></span>
+        </a>
+        <button id="theme-toggle" class="theme-toggle" type="button" hidden>Modo oscuro</button>
+    </header>
+    <main id="main" class="workspace warehouse-workspace editor-workspace">
+        <div class="page-heading">
+            <p class="warehouse-context" id="warehouse-name">Cargando almacén…</p>
+            <h1>Centro de operaciones</h1>
+        </div>
+        <nav class="section-nav" aria-label="Secciones del almacén">
+            <a data-warehouse-link href="/warehouse.html" aria-current="page">Actividad</a>
+            <a data-warehouse-link href="/robots.html">Robots</a>
+            <a data-warehouse-link href="/tasks.html">Tareas</a>
+            <a data-warehouse-link href="/history.html">Historial</a>
+            <a data-warehouse-link data-permission="manage" hidden href="/design.html">Diseño</a>
+        </nav>
+        <p id="context-error" class="list-error" role="alert" hidden></p>
+        <p id="activity-summary" role="status">Consultando la flota…</p>
+        <div class="activity-layout">
+            <section class="plan-panel" id="map-frame" aria-labelledby="map-title">
+                <div class="plan-heading"><h2 id="map-title">Plano del almacén</h2>
+                    <div class="map-toolbar"><button id="refresh-button" type="button">Actualizar</button>
+                    <button id="expand-map" type="button" aria-pressed="false">Ampliar plano</button></div></div>
+                <div class="activity-map-content">
+                    <div id="live-map" class="live-map"></div>
+                    <article id="selected-robot" hidden>
+                        <h3></h3><p class="selected-status"></p><p class="selected-task"></p>
+                        <a class="secondary-button">Ver ficha en Robots</a>
+                    </article>
+                </div>
+                <div class="map-legend"><span class="shelf">▤ Estantería</span><span class="dock">▣ Bahía</span><span class="charging">ϟ Carga</span><span>1 celda = 1 × 1 m · Flecha: recorrido previsto · Marco: objetivo</span></div>
+                <p id="connection-message" role="status"></p><p id="loading-state">Cargando…</p><p id="list-error" class="list-error" role="alert" hidden></p>
+
+            </section>
+            <div class="activity-sidebar">
+                <section class="saved-zones"><h2>Robots del almacén</h2><div id="activity-robots"></div></section>
+                <section class="saved-zones"><h2>Últimos avisos</h2><ol id="event-list"></ol></section>
+            </div>
+        </div>
+        <dialog id="expanded-map" aria-label="Plano ampliado"></dialog>
+    </main>
+    <footer class="footer"><span>SWITCHYARD</span><p>Una flota, en sintonía.</p></footer>
+</body>
+</html>
