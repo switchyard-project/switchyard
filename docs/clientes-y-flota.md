@@ -1,3 +1,15 @@
+<p align="center">
+  <img src="assets/headers/operations.svg" alt="Switchyard · El almacén" width="100%">
+</p>
+
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="36"></a>
+  <a href="README.md"><img src="assets/nav/guide.svg" alt="Guía" height="36"></a>
+  <a href="ejecucion.md"><img src="assets/nav/start.svg" alt="Primera entrega" height="36"></a>
+  <a href="api.md"><img src="assets/nav/api.svg" alt="API REST" height="36"></a>
+  <a href="glosario.md"><img src="assets/nav/glossary.svg" alt="Glosario" height="36"></a>
+</p>
+
 # Cómo trabaja un robot
 
 En **Robots**, cada ficha reúne tres datos que conviene distinguir. El registro identifica al robot, la posición indica qué celda ocupa y el estado de comunicación indica si el servidor ha recibido señales recientes.
@@ -39,6 +51,12 @@ flowchart TD
     Texto --> Espera
     Carga --> Espera
     Espera --> Inicio
+    classDef mint fill:#63E6BE,color:#101820,stroke:#38505D,stroke-width:1.5px
+    classDef blue fill:#7CB8FF,color:#101820,stroke:#38505D,stroke-width:1.5px
+    classDef amber fill:#FFBF69,color:#101820,stroke:#38505D,stroke-width:1.5px
+    class Paso,Texto,Carga mint
+    class Inicio blue
+    class T,Espera amber
 ```
 
 Si se asignó manualmente, `Claim` devuelve primero esa tarea aunque el modo sea manual. Si no tiene trabajo y es automático, puede participar en el reparto. La solicitud puede asignar una tarea a **otro** robot mejor situado y responder sin tarea al solicitante.
@@ -130,4 +148,15 @@ En **Conexión externa**, un gestor puede generar o revocar una credencial. La r
 
 ---
 
-[← Índice de la guía](README.md) · [Inicio del proyecto](../README.md)
+<p align="center">
+  <a href="interfaz.md"><img src="assets/nav/panel.svg" alt="Panel web" height="36"></a>
+  <a href="dominio-y-casos-de-uso.md"><img src="assets/nav/warehouse.svg" alt="Almacén" height="36"></a>
+  <a href="acceso-y-roles.md"><img src="assets/nav/access.svg" alt="Permisos" height="36"></a>
+  <a href="red-local.md"><img src="assets/nav/network.svg" alt="Red local" height="36"></a>
+</p>
+
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="31"></a>
+  <a href="README.md"><img src="assets/nav/guide.svg" alt="Guía" height="31"></a>
+  <a href="#"><img src="assets/nav/top.svg" alt="Subir" height="31"></a>
+</p>

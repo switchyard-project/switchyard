@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="176" height="50" viewBox="0 0 176 50" role="img" aria-labelledby="title">
+  <title id="title">Glosario</title>
+  <rect x=".75" y=".75" width="174.5" height="48.5" rx="11" fill="#152631" stroke="#38505D" stroke-width="1.5"/>
+  <g transform="translate(15 13)" color="#7CB8FF" fill="none" stroke="#7CB8FF" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5 20V5a2 2 0 0 1 2-2h12v18H7a2 2 0 0 1 0-4h12M9 13l3-7 3 7m-5-2h4"/>
+  </g>
+  <text x="50" y="31" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="600" fill="#F4F7FB">Glosario</text>
+</svg>

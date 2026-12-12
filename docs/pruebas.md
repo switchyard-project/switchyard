@@ -1,3 +1,15 @@
+<p align="center">
+  <img src="assets/headers/project.svg" alt="Switchyard · El proyecto" width="100%">
+</p>
+
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="36"></a>
+  <a href="README.md"><img src="assets/nav/guide.svg" alt="Guía" height="36"></a>
+  <a href="ejecucion.md"><img src="assets/nav/start.svg" alt="Primera entrega" height="36"></a>
+  <a href="api.md"><img src="assets/nav/api.svg" alt="API REST" height="36"></a>
+  <a href="glosario.md"><img src="assets/nav/glossary.svg" alt="Glosario" height="36"></a>
+</p>
+
 # Cómo comprobar que todo encaja
 
 Una entrega terminada deja tres pistas. El robot ha pasado por la recogida, ha llegado al destino y la tarea aparece en Historial. Hay otras reglas que cuesta ver en pantalla, como qué ocurre si dos robots intentan entrar en la misma celda a la vez. Para eso sirven las pruebas de concurrencia.
@@ -23,6 +35,12 @@ flowchart TD
     B["Boreal pide avanzar"] --> C
     C -->|Sí| D["Guardar la nueva posición"]
     C -->|No| E["Buscar otro paso o esperar"]
+    classDef mint fill:#63E6BE,color:#101820,stroke:#38505D,stroke-width:1.5px
+    classDef blue fill:#7CB8FF,color:#101820,stroke:#38505D,stroke-width:1.5px
+    classDef amber fill:#FFBF69,color:#101820,stroke:#38505D,stroke-width:1.5px
+    class D mint
+    class A,B blue
+    class C,E amber
 ```
 
 En [TaskMovementTests](../tests/Switchyard.Tests/TaskMovementTests.cs), `ConcurrentMovesCannotEnterTheSameCell` cubre esa situación. La [transacción de movimiento](datos-y-concurrencia.md#por-qué-validar-y-escribir-juntos) permite que la segunda decisión tenga en cuenta la primera. El orden de llegada puede variar.
@@ -58,4 +76,15 @@ El tiempo mide el cálculo de las rutas. Quedan fuera la consulta de datos y el 
 
 ---
 
-[← Índice de la guía](README.md) · [Inicio del proyecto](../README.md)
+<p align="center">
+  <a href="comandos.md"><img src="assets/nav/terminal.svg" alt="Comandos" height="36"></a>
+  <a href="criterios-de-codigo.md"><img src="assets/nav/standards.svg" alt="Criterios" height="36"></a>
+  <a href="flujo-de-trabajo.md"><img src="assets/nav/team.svg" alt="Colaboración" height="36"></a>
+  <a href="identidad-visual.md"><img src="assets/nav/identity.svg" alt="Identidad" height="36"></a>
+</p>
+
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="31"></a>
+  <a href="README.md"><img src="assets/nav/guide.svg" alt="Guía" height="31"></a>
+  <a href="#"><img src="assets/nav/top.svg" alt="Subir" height="31"></a>
+</p>

@@ -1,3 +1,15 @@
+<p align="center">
+  <img src="assets/headers/project.svg" alt="Switchyard · El proyecto" width="100%">
+</p>
+
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="36"></a>
+  <a href="README.md"><img src="assets/nav/guide.svg" alt="Guía" height="36"></a>
+  <a href="ejecucion.md"><img src="assets/nav/start.svg" alt="Primera entrega" height="36"></a>
+  <a href="api.md"><img src="assets/nav/api.svg" alt="API REST" height="36"></a>
+  <a href="glosario.md"><img src="assets/nav/glossary.svg" alt="Glosario" height="36"></a>
+</p>
+
 # Identidad visual
 
 Switchyard toma su nombre de un patio ferroviario: un lugar donde se organizan recorridos, cambios de vía y esperas. La identidad traslada esa idea a un almacén de robots.
@@ -9,6 +21,18 @@ Switchyard toma su nombre de un patio ferroviario: un lugar donde se organizan r
 El símbolo es un desvío con tres terminales, dibujado con líneas redondeadas. Los gráficos utilizan cuadrículas, recorridos y etiquetas breves, como un plano de circulación.
 
 La voz del proyecto debe ser directa y cercana. Explicaremos primero qué sucede en el almacén y después cómo lo resuelve el código. Las capacidades previstas siempre se distinguirán de las implementadas.
+
+## Navegación de la guía
+
+La portada muestra un robot que lleva una caja sobre un plano. En las páginas interiores, la ruta y el símbolo de Switchyard se mantienen en la cabecera. El color del icono identifica la sección. El texto de cada enlace indica adónde lleva.
+
+| Sección | Color | Ejemplo |
+| --- | --- | --- |
+| El almacén | Menta | [![Robots](assets/nav/robots.svg)](clientes-y-flota.md) |
+| El sistema | Azul | [![Arquitectura](assets/nav/architecture.svg)](arquitectura.md) |
+| El proyecto | Ámbar | [![Pruebas](assets/nav/tests.svg)](pruebas.md) |
+
+Para añadir una guía, elige una [cabecera](assets/headers) y un [botón de navegación](assets/nav). Los iconos se dibujan en una cuadrícula de 24 × 24 con trazos de puntas redondeadas. Cada botón incluye el texto dentro del SVG y repite su nombre en el atributo `alt` de la imagen. Así se puede identificar el destino aunque no se cargue la imagen.
 
 ## Isotipo listo para usar
 
@@ -33,7 +57,7 @@ La regeneración opcional de PNG se explica en [comandos](comandos.md#recursos-v
 
 ![Paleta de colores de Switchyard](assets/switchyard-palette.svg)
 
-| Color | Hexadecimal | Uso propuesto |
+| Color | Hexadecimal | Uso |
 | :--- | :--- | :--- |
 | Noche | `#101820` | Fondo principal y texto sobre superficies claras. |
 | Papel | `#F4F7FB` | Texto principal sobre oscuro y superficies claras. |
@@ -59,4 +83,15 @@ Las páginas usan una paleta semántica compartida en `theme.css`. El modo claro
 
 ---
 
-[← Índice de la guía](README.md) · [Inicio del proyecto](../README.md)
+<p align="center">
+  <a href="comandos.md"><img src="assets/nav/terminal.svg" alt="Comandos" height="36"></a>
+  <a href="pruebas.md"><img src="assets/nav/tests.svg" alt="Pruebas" height="36"></a>
+  <a href="criterios-de-codigo.md"><img src="assets/nav/standards.svg" alt="Criterios" height="36"></a>
+  <a href="flujo-de-trabajo.md"><img src="assets/nav/team.svg" alt="Colaboración" height="36"></a>
+</p>
+
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="31"></a>
+  <a href="README.md"><img src="assets/nav/guide.svg" alt="Guía" height="31"></a>
+  <a href="#"><img src="assets/nav/top.svg" alt="Subir" height="31"></a>
+</p>

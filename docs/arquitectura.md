@@ -1,3 +1,15 @@
+<p align="center">
+  <img src="assets/headers/system.svg" alt="Switchyard · El sistema" width="100%">
+</p>
+
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="36"></a>
+  <a href="README.md"><img src="assets/nav/guide.svg" alt="Guía" height="36"></a>
+  <a href="ejecucion.md"><img src="assets/nav/start.svg" alt="Primera entrega" height="36"></a>
+  <a href="api.md"><img src="assets/nav/api.svg" alt="API REST" height="36"></a>
+  <a href="glosario.md"><img src="assets/nav/glossary.svg" alt="Glosario" height="36"></a>
+</p>
+
 # Quién decide el siguiente paso
 
 Si cierras la pestaña mientras Atlas lleva una carga, **el robot puede terminar la entrega**. El navegador sirve para dar órdenes y consultar el mapa. El programa que pide cada paso sigue funcionando mientras tenga conexión con el servidor.
@@ -10,6 +22,12 @@ flowchart LR
     R["Robot Atlas"] <-->|"Trabajo y pasos"| A
     B["Robot Boreal"] <-->|"Trabajo y pasos"| A
     A <-->|"Leer y guardar"| D[("SQLite")]
+    classDef mint fill:#63E6BE,color:#101820,stroke:#38505D,stroke-width:1.5px
+    classDef blue fill:#7CB8FF,color:#101820,stroke:#38505D,stroke-width:1.5px
+    classDef amber fill:#FFBF69,color:#101820,stroke:#38505D,stroke-width:1.5px
+    class A mint
+    class W,R,B blue
+    class D amber
 ```
 
 Cada robot es un **proceso independiente**. Se comunica por mensajes con la API incluso si ambos se ejecutan en el mismo ordenador. El botón **Conectar robot** inicia el cliente local en el equipo del servidor. También puedes iniciar un cliente externo en [otro equipo](red-local.md).
@@ -89,6 +107,12 @@ flowchart TD
     Binding --> Permiso["AccessFilter: identidad y almacén"]
     Permiso --> Controlador["Acción del controlador"]
     Controlador --> Repo["Repositorio y SQL"]
+    classDef mint fill:#63E6BE,color:#101820,stroke:#38505D,stroke-width:1.5px
+    classDef blue fill:#7CB8FF,color:#101820,stroke:#38505D,stroke-width:1.5px
+    classDef amber fill:#FFBF69,color:#101820,stroke:#38505D,stroke-width:1.5px
+    class Controlador,Repo mint
+    class HTTP,T,Archivo,Auth,Limite,CSRF,Binding blue
+    class Estatico,Permiso amber
 ```
 
 Es una vista del recorrido habitual, no una lista completa de todos los filtros internos de ASP.NET Core. Una petición puede terminar antes del controlador: transporte inseguro, sesión ausente, antifalsificación, JSON inválido o permisos. Por eso un punto de interrupción en `Register` no se alcanza necesariamente al recibir un 400 o 403.
@@ -101,4 +125,15 @@ El navegador puede descargar los archivos de la interfaz. Para acceder a los dat
 
 ---
 
-[← Índice de la guía](README.md) · [Inicio del proyecto](../README.md)
+<p align="center">
+  <a href="api.md"><img src="assets/nav/api.svg" alt="API REST" height="36"></a>
+  <a href="datos-y-concurrencia.md"><img src="assets/nav/data.svg" alt="Concurrencia" height="36"></a>
+  <a href="recorrido-del-codigo.md"><img src="assets/nav/code.svg" alt="Código" height="36"></a>
+  <a href="glosario.md"><img src="assets/nav/glossary.svg" alt="Glosario" height="36"></a>
+</p>
+
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="31"></a>
+  <a href="README.md"><img src="assets/nav/guide.svg" alt="Guía" height="31"></a>
+  <a href="#"><img src="assets/nav/top.svg" alt="Subir" height="31"></a>
+</p>

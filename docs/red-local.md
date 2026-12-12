@@ -1,3 +1,15 @@
+<p align="center">
+  <img src="assets/headers/operations.svg" alt="Switchyard · El almacén" width="100%">
+</p>
+
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="36"></a>
+  <a href="README.md"><img src="assets/nav/guide.svg" alt="Guía" height="36"></a>
+  <a href="ejecucion.md"><img src="assets/nav/start.svg" alt="Primera entrega" height="36"></a>
+  <a href="api.md"><img src="assets/nav/api.svg" alt="API REST" height="36"></a>
+  <a href="glosario.md"><img src="assets/nav/glossary.svg" alt="Glosario" height="36"></a>
+</p>
+
 # Acceder desde otro dispositivo
 
 Si abres el panel en un teléfono, `localhost` se refiere al propio teléfono. Para llegar a Switchyard necesitas la dirección del equipo que ejecuta la API y un certificado en el que confíe el dispositivo.
@@ -35,4 +47,15 @@ El cliente .NET valida certificados y rechaza HTTP remoto y redirecciones autom�
 
 ---
 
-[← Índice de la guía](README.md) · [Inicio del proyecto](../README.md)
+<p align="center">
+  <a href="interfaz.md"><img src="assets/nav/panel.svg" alt="Panel web" height="36"></a>
+  <a href="dominio-y-casos-de-uso.md"><img src="assets/nav/warehouse.svg" alt="Almacén" height="36"></a>
+  <a href="clientes-y-flota.md"><img src="assets/nav/robots.svg" alt="Robots" height="36"></a>
+  <a href="acceso-y-roles.md"><img src="assets/nav/access.svg" alt="Permisos" height="36"></a>
+</p>
+
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="31"></a>
+  <a href="README.md"><img src="assets/nav/guide.svg" alt="Guía" height="31"></a>
+  <a href="#"><img src="assets/nav/top.svg" alt="Subir" height="31"></a>
+</p>

@@ -1,3 +1,15 @@
+<p align="center">
+  <img src="assets/headers/project.svg" alt="Switchyard · El proyecto" width="100%">
+</p>
+
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="36"></a>
+  <a href="README.md"><img src="assets/nav/guide.svg" alt="Guía" height="36"></a>
+  <a href="ejecucion.md"><img src="assets/nav/start.svg" alt="Primera entrega" height="36"></a>
+  <a href="api.md"><img src="assets/nav/api.svg" alt="API REST" height="36"></a>
+  <a href="glosario.md"><img src="assets/nav/glossary.svg" alt="Glosario" height="36"></a>
+</p>
+
 # Criterios para escribir el código
 
 Queremos código que podamos entender, modificar y explicar. Tomamos como guía principios de Clean Code: nombres expresivos, responsabilidades claras, funciones pequeñas, tratamiento explícito de errores y pruebas útiles. No se trata de añadir patrones por cumplir una lista.
@@ -49,4 +61,15 @@ Actualiza la [guía del tema](README.md) con el comportamiento que cambia, sus l
 
 ---
 
-[← Índice de la guía](README.md) · [Inicio del proyecto](../README.md)
+<p align="center">
+  <a href="comandos.md"><img src="assets/nav/terminal.svg" alt="Comandos" height="36"></a>
+  <a href="pruebas.md"><img src="assets/nav/tests.svg" alt="Pruebas" height="36"></a>
+  <a href="flujo-de-trabajo.md"><img src="assets/nav/team.svg" alt="Colaboración" height="36"></a>
+  <a href="identidad-visual.md"><img src="assets/nav/identity.svg" alt="Identidad" height="36"></a>
+</p>
+
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="31"></a>
+  <a href="README.md"><img src="assets/nav/guide.svg" alt="Guía" height="31"></a>
+  <a href="#"><img src="assets/nav/top.svg" alt="Subir" height="31"></a>
+</p>

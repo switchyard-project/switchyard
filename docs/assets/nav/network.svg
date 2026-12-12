@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="176" height="50" viewBox="0 0 176 50" role="img" aria-labelledby="title">
+  <title id="title">Red local</title>
+  <rect x=".75" y=".75" width="174.5" height="48.5" rx="11" fill="#152631" stroke="#38505D" stroke-width="1.5"/>
+  <g transform="translate(15 13)" color="#63E6BE" fill="none" stroke="#63E6BE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 9v4M5 16v-3h14v3"/><rect x="8" y="2" width="8" height="7" rx="1.5"/><rect x="2" y="16" width="6" height="6" rx="1.4"/><rect x="16" y="16" width="6" height="6" rx="1.4"/>
+  </g>
+  <text x="50" y="31" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="600" fill="#F4F7FB">Red local</text>
+</svg>

@@ -1,3 +1,15 @@
+<p align="center">
+  <img src="assets/headers/operations.svg" alt="Switchyard · El almacén" width="100%">
+</p>
+
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="36"></a>
+  <a href="README.md"><img src="assets/nav/guide.svg" alt="Guía" height="36"></a>
+  <a href="ejecucion.md"><img src="assets/nav/start.svg" alt="Primera entrega" height="36"></a>
+  <a href="api.md"><img src="assets/nav/api.svg" alt="API REST" height="36"></a>
+  <a href="glosario.md"><img src="assets/nav/glossary.svg" alt="Glosario" height="36"></a>
+</p>
+
 # Quién puede hacer qué
 
 Cada persona entra con su cuenta y ve los almacenes que le corresponden. Cambiar una URL o quitar un botón oculto no concede permisos: la API vuelve a comprobar cada operación.
@@ -84,4 +96,15 @@ La aplicación no incluye un segundo factor de acceso, invitaciones ni recuperac
 
 ---
 
-[← Índice de la guía](README.md) · [Inicio del proyecto](../README.md)
+<p align="center">
+  <a href="interfaz.md"><img src="assets/nav/panel.svg" alt="Panel web" height="36"></a>
+  <a href="dominio-y-casos-de-uso.md"><img src="assets/nav/warehouse.svg" alt="Almacén" height="36"></a>
+  <a href="clientes-y-flota.md"><img src="assets/nav/robots.svg" alt="Robots" height="36"></a>
+  <a href="red-local.md"><img src="assets/nav/network.svg" alt="Red local" height="36"></a>
+</p>
+
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="31"></a>
+  <a href="README.md"><img src="assets/nav/guide.svg" alt="Guía" height="31"></a>
+  <a href="#"><img src="assets/nav/top.svg" alt="Subir" height="31"></a>
+</p>

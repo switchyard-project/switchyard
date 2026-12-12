@@ -1,3 +1,15 @@
+<p align="center">
+  <img src="assets/headers/operations.svg" alt="Switchyard · El almacén" width="100%">
+</p>
+
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="36"></a>
+  <a href="README.md"><img src="assets/nav/guide.svg" alt="Guía" height="36"></a>
+  <a href="ejecucion.md"><img src="assets/nav/start.svg" alt="Primera entrega" height="36"></a>
+  <a href="api.md"><img src="assets/nav/api.svg" alt="API REST" height="36"></a>
+  <a href="glosario.md"><img src="assets/nav/glossary.svg" alt="Glosario" height="36"></a>
+</p>
+
 # El almacén y sus tareas
 
 Una persona indica dónde recoger una carga y dónde dejarla. Switchyard guarda ese encargo como una **tarea**. En cuanto un robot la acepta o alguien se la asigna, queda reservada para él hasta que termine.
@@ -7,6 +19,12 @@ flowchart LR
    P["Pendiente"] -->|Asignar| A["Asignada"]
    A -->|Recoger| R["En camino al destino"]
    R -->|Entregar| H["Completada"]
+    classDef mint fill:#63E6BE,color:#101820,stroke:#38505D,stroke-width:1.5px
+    classDef blue fill:#7CB8FF,color:#101820,stroke:#38505D,stroke-width:1.5px
+    classDef amber fill:#FFBF69,color:#101820,stroke:#38505D,stroke-width:1.5px
+    class H mint
+    class A,R blue
+    class P amber
 ```
 
 El trayecto al destino sigue formando parte de la tarea asignada. Puedes comprobarlo en la ficha del robot, donde cambia el objetivo de recogida a entrega.
@@ -142,4 +160,15 @@ El administrador tiene acceso global por su rol. Las demás cuentas necesitan un
 
 ---
 
-[← Índice de la guía](README.md) · [Inicio del proyecto](../README.md)
+<p align="center">
+  <a href="interfaz.md"><img src="assets/nav/panel.svg" alt="Panel web" height="36"></a>
+  <a href="clientes-y-flota.md"><img src="assets/nav/robots.svg" alt="Robots" height="36"></a>
+  <a href="acceso-y-roles.md"><img src="assets/nav/access.svg" alt="Permisos" height="36"></a>
+  <a href="red-local.md"><img src="assets/nav/network.svg" alt="Red local" height="36"></a>
+</p>
+
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="31"></a>
+  <a href="README.md"><img src="assets/nav/guide.svg" alt="Guía" height="31"></a>
+  <a href="#"><img src="assets/nav/top.svg" alt="Subir" height="31"></a>
+</p>

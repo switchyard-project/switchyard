@@ -1,3 +1,15 @@
+<p align="center">
+  <img src="assets/headers/overview.svg" alt="Switchyard · Guía del proyecto" width="100%">
+</p>
+
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="36"></a>
+  <img src="assets/nav/guide.svg" alt="Guía" height="36">
+  <a href="ejecucion.md"><img src="assets/nav/start.svg" alt="Primera entrega" height="36"></a>
+  <a href="api.md"><img src="assets/nav/api.svg" alt="API REST" height="36"></a>
+  <a href="glosario.md"><img src="assets/nav/glossary.svg" alt="Glosario" height="36"></a>
+</p>
+
 # Guía de Switchyard
 
 Imagina que acaba de llegar una caja a **Recepción**. Hay que llevarla a **Expedición** y tres robots esperan en sus puntos de carga. ¿Cuál irá a buscarla? ¿Qué hará si encuentra un pasillo ocupado?
@@ -33,4 +45,15 @@ La flecha señala el objetivo actual. Primero apunta a la recogida. Cuando el ro
 
 Una celda representa un metro cuadrado. El sistema guarda posiciones, tareas y entregas. No lleva el inventario de las cajas ni calcula el porcentaje de batería. Si dos robots se cierran el paso, pueden quedarse esperando. Las rutas del mapa ayudan a prever el movimiento, pero no reservan los pasillos.
 
-[← Volver a Switchyard](../README.md)
+---
+
+<p align="center">
+  <a href="interfaz.md"><img src="assets/nav/panel.svg" alt="Panel web" height="36"></a>
+  <a href="arquitectura.md"><img src="assets/nav/architecture.svg" alt="Arquitectura" height="36"></a>
+  <a href="comandos.md"><img src="assets/nav/terminal.svg" alt="Comandos" height="36"></a>
+</p>
+
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="31"></a>
+  <a href="#"><img src="assets/nav/top.svg" alt="Subir" height="31"></a>
+</p>

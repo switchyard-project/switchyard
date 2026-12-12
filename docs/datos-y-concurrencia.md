@@ -1,3 +1,15 @@
+<p align="center">
+  <img src="assets/headers/system.svg" alt="Switchyard · El sistema" width="100%">
+</p>
+
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="36"></a>
+  <a href="README.md"><img src="assets/nav/guide.svg" alt="Guía" height="36"></a>
+  <a href="ejecucion.md"><img src="assets/nav/start.svg" alt="Primera entrega" height="36"></a>
+  <a href="api.md"><img src="assets/nav/api.svg" alt="API REST" height="36"></a>
+  <a href="glosario.md"><img src="assets/nav/glossary.svg" alt="Glosario" height="36"></a>
+</p>
+
 # Qué se guarda y cómo se comparte
 
 El recurso compartido principal es el **estado del almacén en SQLite**. Varias peticiones pueden intentar asignar la misma tarea, colocar robots en la misma celda o cambiar el plano mientras otro cliente pide avanzar. El navegador no puede resolver esos conflictos por su cuenta.
@@ -140,6 +152,12 @@ flowchart TD
     R2 --> A
     RN --> A
     A --> JSON["Respuesta para dibujar"]
+    classDef mint fill:#63E6BE,color:#101820,stroke:#38505D,stroke-width:1.5px
+    classDef blue fill:#7CB8FF,color:#101820,stroke:#38505D,stroke-width:1.5px
+    classDef amber fill:#FFBF69,color:#101820,stroke:#38505D,stroke-width:1.5px
+    class A,JSON mint
+    class R1,R2,RN blue
+    class DB,S,Fin amber
 ```
 
 No se utiliza paralelismo con cero o una ruta candidata, ni cuando se pide cálculo secuencial. `calculationMilliseconds` mide el bloque de cálculo, no el HTTP completo ni la lectura de la base. Comparar una llamada fría con otra caliente no demuestra una mejora general: repite escenarios equivalentes y comprueba primero que las rutas coinciden. El coste de crear trabajo paralelo puede superar el ahorro en mapas pequeños.
@@ -166,4 +184,15 @@ Con `manualRobotId`, el repositorio comienza una transacción de escritura antes
 
 ---
 
-[← Índice de la guía](README.md) · [Inicio del proyecto](../README.md)
+<p align="center">
+  <a href="arquitectura.md"><img src="assets/nav/architecture.svg" alt="Arquitectura" height="36"></a>
+  <a href="api.md"><img src="assets/nav/api.svg" alt="API REST" height="36"></a>
+  <a href="recorrido-del-codigo.md"><img src="assets/nav/code.svg" alt="Código" height="36"></a>
+  <a href="glosario.md"><img src="assets/nav/glossary.svg" alt="Glosario" height="36"></a>
+</p>
+
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="31"></a>
+  <a href="README.md"><img src="assets/nav/guide.svg" alt="Guía" height="31"></a>
+  <a href="#"><img src="assets/nav/top.svg" alt="Subir" height="31"></a>
+</p>

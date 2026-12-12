@@ -1,3 +1,15 @@
+<p align="center">
+  <img src="assets/headers/operations.svg" alt="Switchyard · El almacén" width="100%">
+</p>
+
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="36"></a>
+  <a href="README.md"><img src="assets/nav/guide.svg" alt="Guía" height="36"></a>
+  <a href="ejecucion.md"><img src="assets/nav/start.svg" alt="Primera entrega" height="36"></a>
+  <a href="api.md"><img src="assets/nav/api.svg" alt="API REST" height="36"></a>
+  <a href="glosario.md"><img src="assets/nav/glossary.svg" alt="Glosario" height="36"></a>
+</p>
+
 # Cómo leer el panel
 
 Al abrir un almacén, verás las secciones que permite tu cuenta. **Actividad** muestra lo que está pasando. **Diseño** permite cambiar el plano. La flecha de la cabecera te devuelve a la lista de almacenes.
@@ -40,6 +52,12 @@ flowchart TD
     Confirmar --> API["API valida y escribe"]
     API -->|"correcto"| Plano["Refrescar zonas guardadas"]
     API -->|"conflicto"| Conservar["Conservar borrador y explicar error"]
+    classDef mint fill:#63E6BE,color:#101820,stroke:#38505D,stroke-width:1.5px
+    classDef blue fill:#7CB8FF,color:#101820,stroke:#38505D,stroke-width:1.5px
+    classDef amber fill:#FFBF69,color:#101820,stroke:#38505D,stroke-width:1.5px
+    class Confirmar,Plano mint
+    class G,R,B,API blue
+    class Conservar amber
 ```
 
 ## Cuándo cambian los datos
@@ -127,4 +145,15 @@ Los textos variables se insertan con `textContent`. Los fragmentos `innerHTML` d
 
 ---
 
-[← Índice de la guía](README.md) · [Inicio del proyecto](../README.md)
+<p align="center">
+  <a href="dominio-y-casos-de-uso.md"><img src="assets/nav/warehouse.svg" alt="Almacén" height="36"></a>
+  <a href="clientes-y-flota.md"><img src="assets/nav/robots.svg" alt="Robots" height="36"></a>
+  <a href="acceso-y-roles.md"><img src="assets/nav/access.svg" alt="Permisos" height="36"></a>
+  <a href="red-local.md"><img src="assets/nav/network.svg" alt="Red local" height="36"></a>
+</p>
+
+<p align="center">
+  <a href="../README.md"><img src="assets/nav/home.svg" alt="Inicio" height="31"></a>
+  <a href="README.md"><img src="assets/nav/guide.svg" alt="Guía" height="31"></a>
+  <a href="#"><img src="assets/nav/top.svg" alt="Subir" height="31"></a>
+</p>
